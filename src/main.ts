@@ -9,4 +9,5 @@ const app = mount(App, {
 
 export default app
 
-inject();
+// Initialize Vercel Analytics
+inject({ mode: import.meta.env.DEV ? 'development' : 'production' });
