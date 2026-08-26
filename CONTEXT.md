@@ -1,8 +1,9 @@
 # Guitar Map — Context
 
 Domain and architecture overview for this repo, per the convention in
-[`docs/agents/domain.md`](docs/agents/domain.md). Read this before exploring the codebase;
-`docs/adr/` (empty so far) is where hard-to-reverse decisions get recorded as they happen.
+[`docs/agents/domain.md`](docs/agents/domain.md). Read this before exploring the codebase.
+Hard-to-reverse decisions are recorded as **wayfinder tickets**, not ADRs — see
+[`wayfinder/TRACKER.md`](wayfinder/TRACKER.md) and the `## Decisions so far` list on each map.
 
 The full design record — including rejected alternatives — lives in
 [`wayfinder/guitar-map/spec.md`](wayfinder/guitar-map/spec.md). This file is the shorter,
