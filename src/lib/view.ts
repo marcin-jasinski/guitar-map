@@ -7,6 +7,7 @@ import type { Content, Display, LabelMode } from './store.svelte';
 import {
   CHORDS,
   LAST_FRET,
+  bassOptions,
   chordNotes,
   diatonicTriads,
   fretMidi,
@@ -93,8 +94,20 @@ export function noteMap(content: Content, mode: LabelMode): Map<number, Dot> {
   if (content.kind !== 'chord') return dots;
 
   if (content.slots.length === 1) {
-    const { root, type } = content.slots[0];
+    const { root, type, bass } = content.slots[0];
     for (const n of chordNotes(root, type)) put(n, [ROLE_COLOR[n.role]], false);
+    // The bass is marked with a badge, not a colour, so a chord tone in the bass
+    // says both things at once: C/E stays the 3rd's colour and gains the B. A
+    // foreign bass belongs to no triad, so it draws as any other non-chord tone
+    // rather than borrowing the colour of the degree it happens to sit on
+    // (§9 — a cue is never carried by colour alone). Marking is pitch-class
+    // level like every other cue here: all E's badge, not only the lowest.
+    if (bass !== undefined) {
+      const n = bassOptions(root, type)[bass];
+      const existing = dots.get(n.pc);
+      if (existing) existing.badge = 'B';
+      else put(n, [ROLE_COLOR.other], false, 'B');
+    }
     return dots;
   }
 
@@ -294,8 +307,15 @@ export function board(
   // A single chord is a shape to hold, so it steps through voicings rather than
   // sliding a window that often returns the same shape twice.
   if (content.kind === 'chord' && content.slots.length === 1) {
-    const shapes = chordVoicings(tuning, dots, notePc(content.slots[0].root));
-    return shapes[clampIndex(display.anchor, shapes.length)] ?? { cells, barre: null, omits: [] };
+    const { root, type, bass } = content.slots[0];
+    const bassPc = bass === undefined ? undefined : bassOptions(root, type)[bass].pc;
+    const shapes = chordVoicings(tuning, dots, notePc(root), bassPc);
+    // A bass can be unreachable — the empty board is the honest answer, and the
+    // caller says so rather than drawing a shape that isn't the chord.
+    return (
+      shapes[clampIndex(display.anchor, shapes.length)] ??
+      { cells, barre: null, omits: [], ghosts: NO_GHOSTS }
+    );
   }
 
   if (display.mode === 'octaves') {
@@ -361,9 +381,19 @@ function fingering(shape: Shape): { fingers: number; barre: Barre | null } {
  * most a couple of frets per string, so this is a few thousand cheap checks.
  *
  * Hard requirements — the root must sound, the played strings must be adjacent
- * (no muted string in the middle), and the shape must fit one hand.
+ * (no muted string in the middle), and the shape must fit one hand. A slash
+ * chord adds one: `bassPc` must be the lowest note sounding. That is the whole
+ * content of the chord, so it is a filter and not a bonus — a preference would
+ * quietly hand back plain shapes for a window where no slash voicing exists
+ * (TICKET-029).
  */
-function voicing(tuning: Tuning, win: FretWindow, dots: Map<number, Dot>, rootPc: number): Board | null {
+function voicing(
+  tuning: Tuning,
+  win: FretWindow,
+  dots: Map<number, Dot>,
+  rootPc: number,
+  bassPc?: number,
+): Board | null {
   const strings = tuning.strings.length;
   const hi = Math.min(LAST_FRET, win.startFret + win.width - 1);
 
@@ -384,8 +414,14 @@ function voicing(tuning: Tuning, win: FretWindow, dots: Map<number, Dot>, rootPc
     if (played.length < 3) return;
     if (played.at(-1)! - played[0] !== played.length - 1) return; // no interior mutes
 
-    const pcs = played.map((s) => fretMidi(tuning, s, shape[s]!) % 12);
+    const midis = played.map((s) => fretMidi(tuning, s, shape[s]!));
+    const pcs = midis.map((m) => m % 12);
     if (!pcs.includes(rootPc)) return;
+
+    // Lowest by pitch, not by string index: a custom tuning may run out of
+    // ascending order (tuningWarnings only warns), and then the two disagree.
+    const lowPc = Math.min(...midis) % 12;
+    if (bassPc !== undefined && lowPc !== bassPc) return;
 
     const frets = played.map((s) => shape[s]!).filter((f) => f > 0);
     const span = frets.length ? Math.max(...frets) - Math.min(...frets) : 0;
@@ -396,7 +432,9 @@ function voicing(tuning: Tuning, win: FretWindow, dots: Map<number, Dot>, rootPc
 
     const score =
       (dots.size === new Set(pcs).size ? COMPLETE : 0) +
-      (pcs[0] === rootPc ? ROOT_IN_BASS : 0) +
+      // Subsumed once a bass is set: the bottom note is already pinned, so the
+      // bonus would only reward the one chord that slashes to its own root.
+      (bassPc === undefined && lowPc === rootPc ? ROOT_IN_BASS : 0) +
       PER_STRING * played.length -
       PER_FINGER * fingers -
       PER_FRET_OF_SPAN * span;
@@ -431,11 +469,16 @@ const VOICING_WINDOW = 5;
  * — which is what a chord view wants to step through, since nudging a window
  * by one fret usually returns the very same shape.
  */
-export function chordVoicings(tuning: Tuning, dots: Map<number, Dot>, rootPc: number): Board[] {
+export function chordVoicings(
+  tuning: Tuning,
+  dots: Map<number, Dot>,
+  rootPc: number,
+  bassPc?: number,
+): Board[] {
   const seen = new Set<string>();
   const out: Board[] = [];
   for (let startFret = 0; startFret + VOICING_WINDOW - 1 <= LAST_FRET; startFret++) {
-    const found = voicing(tuning, { startFret, width: VOICING_WINDOW }, dots, rootPc);
+    const found = voicing(tuning, { startFret, width: VOICING_WINDOW }, dots, rootPc, bassPc);
     if (!found) continue;
     const key = [...found.cells].sort().join('|');
     if (seen.has(key)) continue;
@@ -456,8 +499,17 @@ export function chordVoicings(tuning: Tuning, dots: Map<number, Dot>, rootPc: nu
  * shape; in position or whole mode it is one note per string in the drawn
  * region. A window was only ever right for one of the three.
  */
-export function chordVoicing(tuning: Tuning, cells: Set<string>, root: string, type: string): number[] {
+export function chordVoicing(
+  tuning: Tuning,
+  cells: Set<string>,
+  root: string,
+  type: string,
+  bass?: number,
+): number[] {
   const pcs = new Set(chordNotes(root, type).map((n) => n.pc));
+  // A foreign bass is not a chord tone, so without this it is drawn and never
+  // heard: you would see D♯/E♯ and the strum would sound plain D♯.
+  if (bass !== undefined) pcs.add(bassOptions(root, type)[bass].pc);
   const lowest = new Map<number, number>();
   for (const key of cells) {
     const [s, f] = parseCell(key);

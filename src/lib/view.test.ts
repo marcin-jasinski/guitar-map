@@ -13,7 +13,7 @@ import {
   scaleRun,
   type Board,
 } from './view';
-import { PRESET_TUNINGS, fretMidi, notePc } from './theory';
+import { PRESET_TUNINGS, bassOptions, chordSymbol, fretMidi, notePc } from './theory';
 import type { Content, Display } from './store.svelte';
 
 const standard = PRESET_TUNINGS[0];
@@ -370,6 +370,32 @@ describe('chord voicings are playable', () => {
     expect(new Set(pcs)).toEqual(new Set([9, 0, 3, 6]));
   });
 
+  test('every slash voicing really has the bass on the bottom (TICKET-029)', () => {
+    // The one invariant the whole feature rests on. If the hard filter in
+    // voicing() ever softens back into a score, this is what catches it.
+    const cases: [string, string, number][] = [
+      ['C', 'major', 4],   // C/E — first inversion, bass is a chord tone
+      ['C', 'major', 7],   // C/G — second inversion
+      ['E♭', 'major', 2],  // E♭/F — bass foreign to the chord
+      ['A', 'minor', 5],   // Am/D — foreign, and a fourth up
+    ];
+    for (const [root, type, bass] of cases) {
+      const c: Content = { kind: 'chord', slots: [{ root, type, bass }] };
+      const dots = noteMap(c, 'names');
+      const bassPc = bassOptions(root, type)[bass].pc;
+      const shapes = chordVoicings(standard, dots, notePc(root), bassPc);
+      const label = chordSymbol(root, type, bass);
+
+      expect(shapes.length, label).toBeGreaterThan(0);
+      for (const s of shapes) {
+        const midis = cellMidis(standard, s.cells);
+        expect(midis[0] % 12, `${label} lowest note`).toBe(bassPc);
+        // The chord is still the chord: its root has to sound somewhere.
+        expect(midis.map((m) => m % 12), `${label} root`).toContain(notePc(root));
+      }
+    }
+  });
+
   test('omits reports the truth when nothing complete is reachable', () => {
     const complete = board(
       standard, { startFret: 5, width: 5 },
@@ -418,6 +444,15 @@ describe('playback note selection (§6)', () => {
     const lows = shapes.map((s) => chordVoicing(standard, s.cells, 'C', 'major')[0]);
     expect(new Set(lows).size).toBeGreaterThan(1);
     expect(lows.at(-1)!).toBeGreaterThan(lows[0]);
+  });
+
+  test('a slash chord sounds its bass, chord tone or not (TICKET-029)', () => {
+    // E♭/F: F is no tone of E♭ major, so filtering cells by chord tones alone
+    // drops it — you would see the slash and hear a plain E♭.
+    const c: Content = { kind: 'chord', slots: [{ root: 'E♭', type: 'major', bass: 2 }] };
+    const shape = chordVoicings(standard, noteMap(c, 'names'), notePc('E♭'), notePc('F'))[0];
+    const v = chordVoicing(standard, shape.cells, 'E♭', 'major', 2);
+    expect(v.map((m) => m % 12)).toContain(notePc('F'));
   });
 
   test('a scale run ascends one octave and closes on the root', () => {

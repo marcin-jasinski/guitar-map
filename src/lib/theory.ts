@@ -115,7 +115,35 @@ const notesOf = (root: string, f: Formula) =>
 
 export const scaleNotes = (root: string, scale: string) => notesOf(root, SCALES[scale]);
 export const chordNotes = (root: string, chord: string) => notesOf(root, CHORDS[chord]);
-export const chordSymbol = (root: string, chord: string) => root + CHORDS[chord].suffix;
+
+/**
+ * Semitone → letter step for a slash chord's bass, read chromatically: two
+ * semitones is a 2nd (D♯/E♯), never a diminished 3rd. That keeps every bass to a
+ * single accidental — `R ♭2 2 ♭3 3 4 ♯4 5 ♭6 6 ♭7 7` — at the price of the
+ * spellings sharp roots produce (TICKET-030).
+ */
+const BASS_LETTER_STEPS = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
+
+/**
+ * The 12 basses a chord can take, indexed by semitones above the root. A pitch
+ * class the chord already owns keeps the chord's own spelling, so C°7's bass
+ * list reads B𝄫 like the dot on the neck does rather than contradicting it with
+ * A — the four altered-fifth chords are where the two spellings diverge.
+ */
+export function bassOptions(root: string, chord: string): Note[] {
+  const rootPc = notePc(root);
+  const own = new Map(chordNotes(root, chord).map((n) => [mod(n.pc - rootPc, 12), n]));
+  return BASS_LETTER_STEPS.map((step, semi) => own.get(semi) ?? note(root, semi, step));
+}
+
+/** First inversion, defined for every chord type — sus4 has no 3rd, but every
+ *  formula has a second tone. */
+export const defaultBass = (chord: string) => CHORDS[chord].intervals[1];
+
+/** `bass` is semitones above the root, not a name: a stored name goes stale the
+ *  moment the root changes, an offset never does. */
+export const chordSymbol = (root: string, chord: string, bass?: number) =>
+  root + CHORDS[chord].suffix + (bass === undefined ? '' : `/${bassOptions(root, chord)[bass].name}`);
 
 export type Triad = { degree: number; numeral: string; symbol: string; notes: Note[] };
 

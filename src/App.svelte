@@ -10,7 +10,9 @@
     PRESET_TUNINGS,
     ROOTS,
     SCALES,
+    bassOptions,
     chordSymbol,
+    defaultBass,
     diatonicTriads,
     notePc,
     type Tuning,
@@ -86,9 +88,18 @@
 
   // A single chord steps through shapes; everything else steps through roots.
   let oneChord = $derived(content.kind === 'chord' && content.slots.length === 1);
-  let voicings = $derived(
-    oneChord ? chordVoicings(tuning, dots, notePc(contentRoot(content))) : [],
+  let slot1 = $derived(content.kind === 'chord' ? content.slots[0] : null);
+  let bassPc = $derived(
+    oneChord && slot1 && slot1.bass !== undefined
+      ? bassOptions(slot1.root, slot1.type)[slot1.bass].pc
+      : undefined,
   );
+  let voicings = $derived(
+    oneChord ? chordVoicings(tuning, dots, notePc(contentRoot(content)), bassPc) : [],
+  );
+  // A bass the neck cannot put underneath the chord: there is nothing to step
+  // through, so the stepper goes away and the hint says why (TICKET-029).
+  let noShapes = $derived(oneChord && !selection && display.mode !== 'whole' && !voicings.length);
   let anchors = $derived(
     display.mode === 'octaves' ? usableAnchors(tuning, content, dots, display.octaves) : [],
   );
@@ -297,8 +308,8 @@
             {#each Object.keys(CHORDS) as c}<option value={c}>{c}</option>{/each}
           </select>
           <button
-            class="x" aria-label="Play {chordSymbol(slot.root, slot.type)}"
-            onclick={() => strum(chordVoicing(tuning, cells, slot.root, slot.type))}>▶</button
+            class="x" aria-label="Play {chordSymbol(slot.root, slot.type, oneChord ? slot.bass : undefined)}"
+            onclick={() => strum(chordVoicing(tuning, cells, slot.root, slot.type, oneChord ? slot.bass : undefined))}>▶</button
           >
           {#if slots.length > 1}
             <button
@@ -307,6 +318,29 @@
             >
           {/if}
         </div>
+
+        <!-- Only for a lone chord: the overlay draws pitch classes, not shapes,
+             so there is no bottom for a bass to be. A bass set here survives
+             adding a second chord and comes back when you remove it. -->
+        {#if slots.length === 1}
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={slot.bass !== undefined}
+              onchange={(e) => (
+                (slot.bass = e.currentTarget.checked ? defaultBass(slot.type) : undefined), resetStep()
+              )}
+            />
+            Slash chord — bass note
+          </label>
+          {#if slot.bass !== undefined}
+            <select class="wide" bind:value={slot.bass} aria-label="Bass note" onchange={resetStep}>
+              {#each bassOptions(slot.root, slot.type) as b, semi}
+                <option value={semi}>{b.name} — {b.interval}</option>
+              {/each}
+            </select>
+          {/if}
+        {/if}
       {/each}
       {#if slots.length < 3}
         <button class="wide" onclick={() => (content = { kind: 'chord', slots: [...slots, { root, type: 'major' }] })}>
@@ -359,7 +393,7 @@
       {/if}
     {/if}
 
-    {#if !selection && display.mode !== 'whole'}
+    {#if !selection && display.mode !== 'whole' && !noShapes}
       <div class="row">
         <button class="x" aria-label="Previous" onclick={() => nudge(-1)}>◄</button>
         <span class="readout">
@@ -415,8 +449,12 @@
       {:else if display.mode === 'octaves'}
         {display.octaves} octave{display.octaves > 1 ? 's' : ''} up from {rootLabel}. Dashed roots
         are the other places this shape starts — click one to move there. ← → steps too.
+      {:else if noShapes}
+        No playable {describeContent(content)} in this tuning — try a different bass.
       {:else if oneChord}
-        A shape you can hold: root included{neck.barre
+        A shape you can hold: root included{slot1?.bass !== undefined
+          ? `, ${bassOptions(slot1.root, slot1.type)[slot1.bass].name} in the bass (badged B)`
+          : ''}{neck.barre
           ? `, barred at fret ${neck.barre.fret}`
           : ''}. ← → step through the {steps} shapes up the neck.
       {:else}
@@ -478,6 +516,7 @@
   .seg { display: flex; gap: 4px; margin-top: 6px; }
   .seg button { flex: 1; text-transform: capitalize; }
   .wide { width: 100%; margin-top: 6px; }
+  .check { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 0.82rem; }
   .readout { flex: 1; text-align: center; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
 
   .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }

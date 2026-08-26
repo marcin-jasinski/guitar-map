@@ -6,7 +6,11 @@
 import { PRESET_TUNINGS, autoLabel, chordSymbol, type FretWindow, type Tuning } from './theory';
 import { numeralOf, type Chord, type Key } from './progression';
 
-export type ChordSlot = { root: string; type: string };
+/** `bass` is a slash chord's bass, in semitones above the root (TICKET-029).
+ *  Absent means no slash. Only honoured for a lone slot — an overlay has no
+ *  shape for a bass to be the bottom of, so a bass set before a second chord was
+ *  added is kept but ignored until you drop back to one. */
+export type ChordSlot = { root: string; type: string; bass?: number };
 
 export type Content =
   | { kind: 'scale'; root: string; scale: string; degree: number | null }
@@ -83,7 +87,8 @@ function describeProgression(c: ProgressionContent): string {
 export const describeContent = (c: Content): string =>
   c.kind === 'scale' ? `${c.root} ${c.scale}`
   : c.kind === 'arpeggio' ? `${chordSymbol(c.root, c.chord)} arpeggio`
-  : c.kind === 'chord' ? c.slots.map((s) => chordSymbol(s.root, s.type)).join(' + ')
+  : c.kind === 'chord' ?
+    c.slots.map((s) => chordSymbol(s.root, s.type, c.slots.length === 1 ? s.bass : undefined)).join(' + ')
   : describeProgression(c);
 
 export const favoriteName = (f: Omit<Favorite, 'id' | 'name'>) => {

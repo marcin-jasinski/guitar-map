@@ -19,6 +19,16 @@ or the SVG itself, whichever ends up shorter. No new dependency.
   [`src/lib/store.svelte.ts`](../src/lib/store.svelte.ts) already builds exactly that string.
 - Inline any CSS the SVG relies on — a serialised SVG carries no stylesheet with it.
 
+## B4 — Slash chords on the progression tab
+
+TICKET-029 put slash chords on the Chord tab only. In a progression they are real music —
+descending bass lines, pedal points — but `Chord` there is `{ degree, quality, of? }`, a
+Roman-numeral model with its own UI and rendering path and **no voicing search**, so none of
+TICKET-029's machinery transfers. The bass would have to be a scale degree relative to the key,
+not a semitone offset from the chord root, and the tab draws whole-neck pitch classes rather
+than shapes, so "bass" would need a meaning there before any code is written. Read
+[TICKET-030](tickets/030-slash-bass-spelling.md) first — the spelling question returns.
+
 ## B3 — Reset view to default
 
 A button that returns the app to its startup state: default tuning, default content, default
