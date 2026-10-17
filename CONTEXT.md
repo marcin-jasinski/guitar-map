@@ -1,8 +1,9 @@
 # Guitar Map — Context
 
 Domain and architecture overview for this repo, per the convention in
-[`docs/agents/domain.md`](docs/agents/domain.md). Read this before exploring the codebase;
-`docs/adr/` (empty so far) is where hard-to-reverse decisions get recorded as they happen.
+[`docs/agents/domain.md`](docs/agents/domain.md). Read this before exploring the codebase.
+Hard-to-reverse decisions are recorded as **wayfinder tickets**, not ADRs — see
+[`wayfinder/TRACKER.md`](wayfinder/TRACKER.md) and the `## Decisions so far` list on each map.
 
 The full design record — including rejected alternatives — lives in
 [`wayfinder/guitar-map/spec.md`](wayfinder/guitar-map/spec.md). This file is the shorter,
@@ -61,7 +62,18 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 - **Voicing** — one playable fingering of a single chord, found by brute-force search over a
   5-fret window and scored by completeness, root-in-bass, and hand span/finger count. A single
   chord (not overlay, not scale/arpeggio) steps through its voicings rather than sliding a
-  window.
+  window. Hard requirements — the root sounds, played strings are adjacent, one hand reaches it
+  — are filters, not score; a **bass** adds one more. Root-in-bass is a *score*; bass-in-bass is
+  a *filter*, and the two never both apply.
+- **Slash chord / bass** — a chord with a chosen note underneath it: `C/E`, `E♭/F`. The bass is
+  stored as **semitones above the root** (`ChordSlot.bass`), not a name — a name goes stale the
+  moment the root changes. It may be a chord tone (an inversion) or foreign to the chord (a
+  fourth pitch class); one mechanism covers both. Only honoured for a lone chord slot, since an
+  overlay has no shape for a bass to be the bottom of. Spelled off the root per
+  [TICKET-030](wayfinder/tickets/030-slash-bass-spelling.md), which is why the dropdown can read
+  `E♯` — it extends TICKET-002's no-respelling rule to a name the user picks.
+  Marked on the neck with `Dot.badge = 'B'` rather than a colour, so a chord tone in the bass
+  keeps its role colour and says both things at once (TICKET-029).
 - **Spelling engine** (`theory.ts`'s `spell`/`note`) — the one non-trivial piece of pure logic:
   note names are key-correct (letter-first, then accidental), not just pitch-class-correct, so
   F♯ major spells E♯ and Cdim7's 7th spells B𝄫. Self-checked in `theory.test.ts`.

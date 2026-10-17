@@ -17,6 +17,7 @@
     showWindow,
     win,
     lines = [],
+    muted = [],
     selection = $bindable(null),
     onCenter,
     onPlayNote,
@@ -35,6 +36,8 @@
     win: FretWindow;
     /** Guide-tone lines as cell-key pairs, drawn as arrowed `--accent` strokes (§6). */
     lines?: { from: string; to: string }[];
+    /** Strings drawn with a × at the nut — not played (0 = lowest). */
+    muted?: number[];
     /** Dragged-out region of neck. The parent owns it — it filters `cells` — but
      *  the gesture and the Clear control live here, where the neck is. */
     selection?: NeckSelection | null;
@@ -110,13 +113,19 @@
     const { s, f } = cellAt(e);
     drag = { s0: s, f0: f, s1: s, f1: f };
     dragged = false;
-    svg.setPointerCapture(e.pointerId);
   }
 
   function moved(e: PointerEvent) {
     if (!drag) return;
+    // Released off the neck before it became a drag: nothing captured the up.
+    if (!e.buttons) return up();
     const { s, f } = cellAt(e);
-    if (s !== drag.s0 || f !== drag.f0) dragged = true;
+    // Capture only once it is a drag: captured, the up and click retarget to the
+    // <svg>, and a plain click would never reach the dot or fret it landed on.
+    if (!dragged && (s !== drag.s0 || f !== drag.f0)) {
+      dragged = true;
+      svg.setPointerCapture(e.pointerId);
+    }
     drag = { ...drag, s1: s, f1: f };
   }
 
@@ -135,7 +144,8 @@
 <div class="selbar">
   {#if selection}
     <span>
-      Showing strings {selection.fromString + 1}–{selection.toString + 1}, frets
+      <!-- Guitarists count from the high string down, so the higher index is the lower number. -->
+      Showing strings {count - selection.toString}–{count - selection.fromString}, frets
       {selection.fromFret}–{selection.toFret}.
     </span>
     <button onclick={() => (selection = null)}>Clear selection</button>
@@ -218,7 +228,7 @@
       <rect
         x={x(barre.fret) - 13} y={y(barre.to) - 13}
         width="26" height={y(barre.from) - y(barre.to) + 26}
-        rx="13" fill="var(--ink)" opacity=".22"
+        rx="13" fill="var(--inlay)" opacity=".3"
       />
     {/if}
 
@@ -242,8 +252,8 @@
             role="button" tabindex="0"
             class="dot" class:faded={dot.faded && played && !outline} class:ghost class:outline
             aria-label={ghost
-              ? `Start the shape from ${dot.name}, string ${s + 1} fret ${f}`
-              : `${dot.name}, ${dot.role}, ${open ? `open string ${s + 1}` : `string ${s + 1} fret ${f}`}${outline ? ', next chord' : ''}${dot.cutRing ? ', held into the next chord' : ''}${barred(s, f) ? ', barred' : ''}`}
+              ? `Start the shape from ${dot.name}, string ${count - s} fret ${f}`
+              : `${dot.name}, ${dot.role}, ${open ? `open string ${count - s}` : `string ${count - s} fret ${f}`}${outline ? ', next chord' : ''}${dot.cutRing ? ', held into the next chord' : ''}${barred(s, f) ? ', barred' : ''}`}
             onclick={() => (ghost ? onPickRoot(ghosts.get(key)!) : onPlayNote(midi))}
             onkeydown={(e) =>
               (e.key === 'Enter' || e.key === ' ') &&
@@ -282,12 +292,18 @@
             <!-- Every dot always carries its text label, so nothing is encoded by colour alone (§1). -->
             <text x={x(f)} y={y(s) + 3.5} text-anchor="middle" class="lbl" class:ink={dashed || open}>{dot.label}</text>
             {#if dot.badge && !dashed}
-              <circle cx={x(f) + r} cy={y(s) - r} r="7" fill="var(--panel)" stroke={dot.colors[0]} stroke-width="1.2" />
+              <!-- A pill, not a circle: overlay badges like "1·2·3" outgrow a fixed round. -->
+              {@const bw = Math.max(14, dot.badge.length * 5 + 6)}
+              <rect x={x(f) + r - bw / 2} y={y(s) - r - 7} width={bw} height="14" rx="7" fill="var(--panel)" stroke={dot.colors[0]} stroke-width="1.2" />
               <text x={x(f) + r} y={y(s) - r + 3} text-anchor="middle" class="badge">{dot.badge}</text>
             {/if}
           </g>
         {/if}
       {/each}
+    {/each}
+
+    {#each muted as s}
+      <text x={x(0)} y={y(s) + 6} text-anchor="middle" class="mute" aria-hidden="true">×</text>
     {/each}
 
     <!-- Outline only, drawn over everything: the region it frames is the only one
@@ -323,13 +339,15 @@
   .marquee { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
   /* Grows to fill the column; below min-width the neck scrolls rather than
      shrinking the dots into illegibility. */
-  svg { display: block; width: 100%; min-width: 1040px; font-family: var(--font-mono); }
+  svg { display: block; width: 100%; min-width: 1040px; font-family: var(--font-mono); user-select: none; }
   .edge, .fretnum { fill: var(--muted); font-size: 11px; }
   .fretnum.on { fill: var(--accent); font-weight: 700; }
   .fretzone { cursor: pointer; }
   .fretzone:hover { fill: var(--accent); opacity: 0.07; }
   .dot { cursor: pointer; }
-  .dot.faded { opacity: 0.5; }
+  .dot.faded { opacity: 0.8; }
+  /* Dark, not var(--ink): ink flips in dark mode but the wood behind it doesn't. */
+  .dot.faded .lbl { fill: #26221c; }
   .dot.ghost { opacity: 0.4; }
   .dot.ghost:hover { opacity: 0.95; }
   .dot.outline { opacity: 0.7; }
@@ -338,5 +356,6 @@
   .dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .lbl { fill: #fff; font-size: 11px; font-weight: 700; paint-order: stroke; }
   .lbl.ink { fill: var(--ink); font-size: 10px; }
+  .mute { fill: var(--inlay); font-size: 18px; font-weight: 700; pointer-events: none; }
   .badge { fill: var(--ink); font-size: 8px; font-weight: 700; }
 </style>
