@@ -519,14 +519,12 @@ export function chordVoicing(
   return [...lowest].map(([s, f]) => fretMidi(tuning, s, f)).sort((a, b) => a - b);
 }
 
-/** The scale ascending from `startMidi`, closing on the root `octaves` up, so
- *  playback matches however many octaves the board is showing. */
-export function scaleRun(root: string, scale: string, startMidi: number, octaves = 1): number[] {
-  const intervals = scaleNotes(root, scale).map((n, _, all) => (n.pc - all[0].pc + 12) % 12);
-  const run: number[] = [];
-  for (let o = 0; o < octaves; o++) run.push(...intervals.map((iv) => startMidi + iv + 12 * o));
-  run.push(startMidi + 12 * octaves);
-  return run;
+/** What a scale or arpeggio plays: exactly the distinct pitches drawn, ascending.
+ *  The whole neck is too much to run, so there it is one octave from the lowest root. */
+export function playedPitches(tuning: Tuning, cells: Set<string>, rootPc: number, whole: boolean): number[] {
+  const midis = [...new Set(cellMidis(tuning, cells))];
+  const lo = midis.find((m) => m % 12 === rootPc);
+  return whole && lo !== undefined ? midis.filter((m) => m >= lo && m <= lo + 12) : midis;
 }
 
 export const chordTypes = Object.keys(CHORDS);

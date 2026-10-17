@@ -50,6 +50,22 @@ test('a selection frames the region it isolates', () => {
   // Pins the cell→pixel geometry, and with it the string axis: string 3 is nearer
   // the top than string 1, so the box hangs off the *higher* index.
   expect(body).toContain('x="115" y="90" width="230" height="102"');
+  // Indices 1–3 from the bottom are strings 3–5 as a guitarist counts them.
+  expect(body).toContain('Showing strings 3–5');
+});
+
+test('strings are numbered from the high e down, and muted ones get a ×', () => {
+  const dots = noteMap(chord, 'names');
+  const neck = board(tuning, win, chord, dots, { mode: 'whole', octaves: 1, anchor: 0 });
+  const body = render(Fretboard, {
+    props: {
+      tuning, dots, win, muted: [0, 5], cells: neck.cells, barre: null, ghosts: neck.ghosts,
+      showWindow: false, onCenter: () => {}, onPlayNote: () => {}, onPickRoot: () => {},
+    },
+  }).body;
+  // F on the low E (index 0) at fret 1 is string 6.
+  expect(body).toContain('string 6 fret 1"');
+  expect(body.match(/>×</g)).toHaveLength(2);
 });
 
 test('position mode keeps the window band', () => {

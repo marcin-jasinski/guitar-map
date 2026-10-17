@@ -3,7 +3,7 @@
   import Fretboard from './lib/Fretboard.svelte';
   import Progression from './lib/Progression.svelte';
   import TuningPicker from './lib/TuningPicker.svelte';
-  import { audioStatus, playNote, playSequence, strum } from './lib/audio.svelte';
+  import { audioStatus, playNote, playSequence, preloadAudio, stopSequence, strum } from './lib/audio.svelte';
   import {
     CHORDS,
     LAST_FRET,
@@ -17,6 +17,7 @@
     notePc,
     type Tuning,
   } from './lib/theory';
+  import { voicingReadout } from './lib/progression';
   import {
     describeContent,
     type Content,
@@ -27,14 +28,14 @@
   import {
     CHORD_COLORS,
     board,
-    cellMidis,
     chordVoicing,
     chordVoicings,
     contentRoot,
     effectiveLabelMode,
     inSelection,
     noteMap,
-    scaleRun,
+    parseCell,
+    playedPitches,
     usableAnchors,
     type NeckSelection,
   } from './lib/view';
@@ -106,13 +107,21 @@
   let steps = $derived(oneChord ? voicings.length : anchors.length);
   let step = $derived(Math.max(0, Math.min(steps - 1, display.anchor)));
 
-  let anchorMidi = $derived(anchors[step]?.midi ?? 0);
+  let anchor = $derived(anchors[step] ?? { string: 0, fret: 0, midi: 0 });
   // Scientific pitch notation, so the readout names an actual pitch: "C3 → C5".
-  let anchorOctave = $derived(Math.floor(anchorMidi / 12) - 1);
+  let anchorOctave = $derived(Math.floor(anchor.midi / 12) - 1);
   let rootLabel = $derived(`${contentRoot(content)}${anchorOctave}`);
   let topLabel = $derived(`${contentRoot(content)}${anchorOctave + display.octaves}`);
-  let voicingFrets = $derived(
-    [...(voicings[step]?.cells ?? [])].map((k) => Number(k.split(':')[1])).filter((f) => f > 0),
+  // Per string, low to high: the fret the shape stops it at, or null if unplayed.
+  let voicingShape = $derived.by(() => {
+    const frets: (number | null)[] = tuning.strings.map(() => null);
+    for (const [s, f] of [...(voicings[step]?.cells ?? [])].map(parseCell)) frets[s] = f;
+    return frets;
+  });
+  let muted = $derived(
+    oneChord && !selection && display.mode !== 'whole'
+      ? voicingShape.flatMap((f, s) => (f === null ? [s] : []))
+      : [],
   );
   let activeLabel = $derived(effectiveLabelMode(content, labelMode));
   let triads = $derived(content.kind === 'scale' ? diatonicTriads(content.root, content.scale) : []);
@@ -158,6 +167,7 @@
    *  stay app-global. */
   function switchTab(next: Tab) {
     if (next === tab) return;
+    stopSequence();
     stash[tab] = content;
     content = stash[next] ?? structuredClone(DEFAULT_CONTENT[next]);
     tab = next;
@@ -178,25 +188,15 @@
     content = { ...content, degree: content.degree === degree ? null : degree };
   }
 
-  /** Where a scale run begins: the chosen root in octave mode, else the lowest
-   *  root actually on screen — which is what makes playback track the position
-   *  rather than jumping only when the window crosses an octave. */
-  let startMidi = $derived(
-    display.mode === 'octaves'
-      ? anchorMidi
-      : cellMidis(tuning, cells).find((m) => m % 12 === notePc(root)) ??
-        cellMidis(tuning, cells)[0] ??
-        60,
-  );
+  /** Run back down too, the way a scale is practised. Session-only, like the layers. */
+  let upDown = $state(false);
 
+  /** One button both starts a run and, while it sounds, stops it. */
   function play() {
-    // In octave mode play exactly what is drawn: the span from the anchor root.
-    const octaves = display.mode === 'octaves' ? display.octaves : 1;
-    if (content.kind === 'scale') {
-      playSequence(scaleRun(content.root, content.scale, startMidi, octaves));
-    } else if (content.kind === 'arpeggio') {
-      playSequence(chordVoicing(tuning, cells, content.root, content.chord));
-    }
+    if (audioStatus.sequencing) return stopSequence();
+    if (content.kind !== 'scale' && content.kind !== 'arpeggio') return;
+    const run = playedPitches(tuning, cells, notePc(root), !selection && display.mode === 'whole');
+    playSequence(upDown ? [...run, ...run.slice(0, -1).reverse()] : run);
   }
 
   const snapshot = () => {
@@ -233,7 +233,9 @@
 </script>
 
 <svelte:window
+  onpointerdown={preloadAudio}
   onkeydown={(e) => {
+    preloadAudio();
     if (e.target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (e.key === 'ArrowLeft') nudge(-1);
     if (e.key === 'ArrowRight') nudge(1);
@@ -243,7 +245,9 @@
 <header>
   <h1>Guitar Map</h1>
   <p>Scale, chord and arpeggio shapes in any tuning — computed, never authored.</p>
-  {#if audioStatus.loading}<p class="loading-note">Loading guitar sounds… play again in a second.</p>{/if}
+  <!-- Always laid out: the preload fires on pointerdown, and a line appearing
+       mid-click would shift the page and make that click miss its target. -->
+  <p class="loading-note" style:visibility={audioStatus.loading ? 'visible' : 'hidden'}>Loading guitar sounds…</p>
 </header>
 
 <div class="tabs" role="tablist" aria-label="View">
@@ -251,6 +255,13 @@
     <button role="tab" aria-selected={tab === t} onclick={() => switchTab(t)}>{t}</button>
   {/each}
 </div>
+
+{#snippet playRow(what: string)}
+  <div class="row">
+    <button class="grow" onclick={play}>{audioStatus.sequencing ? '■ Stop' : `▶ Play ${what}`}</button>
+    <button class="x" aria-pressed={upDown} onclick={() => (upDown = !upDown)} aria-label="Up and back down" title="Up and back down">↑↓</button>
+  </div>
+{/snippet}
 
 <main>
   {#if content.kind === 'progression'}
@@ -266,7 +277,7 @@
           {#each Object.keys(SCALES) as s}<option value={s}>{s}</option>{/each}
         </select>
       </div>
-      <button class="wide" onclick={play}>▶ Play scale</button>
+      {@render playRow('scale')}
 
       <!-- Seven-note scales only; for pentatonic/blues the selector is hidden, not disabled (§7). -->
       {#if triads.length}
@@ -294,7 +305,7 @@
           {#each Object.keys(CHORDS) as c}<option value={c}>{c}</option>{/each}
         </select>
       </div>
-      <button class="wide" onclick={play}>▶ Play arpeggio</button>
+      {@render playRow('arpeggio')}
     {:else}
       {#each slots as slot, i}
         <div class="row">
@@ -398,9 +409,9 @@
         <button class="x" aria-label="Previous" onclick={() => nudge(-1)}>◄</button>
         <span class="readout">
           {#if oneChord}
-            {voicingFrets.length ? `frets ${Math.min(...voicingFrets)}–${Math.max(...voicingFrets)}` : 'open'}
+            {voicingReadout(voicingShape)}
           {:else if display.mode === 'octaves'}
-            {rootLabel} → {topLabel}
+            {rootLabel} → {topLabel} · str {tuning.strings.length - anchor.string}, fr {anchor.fret}
           {:else}
             frets {win.startFret}–{win.startFret + win.width - 1}
           {/if}
@@ -433,10 +444,10 @@
   <section>
     <h2>{describeContent(content)}</h2>
     <Fretboard
-      {tuning} {dots} {win} {cells} {ghosts}
+      {tuning} {dots} {win} {cells} {ghosts} {muted}
       bind:selection
       barre={neck.barre}
-      showWindow={!selection && display.mode === 'position'}
+      showWindow={!selection && display.mode === 'position' && !oneChord}
       onCenter={center}
       onPlayNote={playNote}
       onPickRoot={(anchor) => (display.anchor = anchor)}
@@ -474,9 +485,14 @@
         <li><i style="background:var(--c-root)"></i>root</li>
         <li><i style="background:var(--c-triad)"></i>3rd</li>
         <li><i style="background:var(--c-fifth)"></i>5th</li>
-        <li><i style="background:var(--c-seventh)"></i>7th</li>
-        <li><i style="background:var(--c-ext)"></i>other chord tone</li>
-        {#if content.kind === 'scale'}<li><i style="background:var(--c-scale)"></i>scale tone</li>{/if}
+        <!-- A selected triad fades the rest of the scale back, so 7th and the
+             extensions only exist as colours when no triad is selected. -->
+        {#if content.kind === 'scale' && content.degree}
+          <li><i style="background:var(--c-scale)"></i>scale tone</li>
+        {:else}
+          <li><i style="background:var(--c-seventh)"></i>7th</li>
+          <li><i style="background:var(--c-ext)"></i>other {content.kind === 'scale' ? 'scale' : 'chord'} tone</li>
+        {/if}
       {/if}
       <li><i class="open"></i>open string</li>
     </ul>
@@ -507,7 +523,8 @@
     background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700;
   }
   main { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 20px; padding: 16px 24px 60px; align-items: start; flex: 1; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  /* Narrow screens stack: the neck first, the controls under it. */
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } section { order: -1; } }
 
   aside { background: var(--panel); border: 1px solid var(--hair); border-radius: 12px; padding: 14px; }
   section { min-width: 0; }
@@ -516,6 +533,7 @@
   .seg { display: flex; gap: 4px; margin-top: 6px; }
   .seg button { flex: 1; text-transform: capitalize; }
   .wide { width: 100%; margin-top: 6px; }
+  .grow { flex: 1; }
   .check { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 0.82rem; }
   .readout { flex: 1; text-align: center; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
 

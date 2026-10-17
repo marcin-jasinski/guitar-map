@@ -5,7 +5,7 @@
   --muted: #736c60;
   --hair: #d8d3c8;
   --accent: #c08a2d;
-  --accent-ink: #ffffff;
+  --accent-ink: #1f1a12;
   --warn: #b3541e;
 
   /* Interval roles (§3) — constant across themes, they sit on wood. */
@@ -13,7 +13,7 @@
   --c-triad: #30a46c;
   --c-fifth: #4c8dff;
   --c-seventh: #a86ddf;
-  --c-ext: #0f7d8c;
+  --c-ext: #64748b;
   --c-scale: #a8916a;
 
   /* Overlay chord identity (§9): blue / orange / purple stay distinguishable

@@ -2,14 +2,16 @@
   /**
    * The chord-progression tab (spec §4): a left rail of numerals read top to
    * bottom, and a whole-neck view of the current chord's tones. No position
-   * window, no octave view, no audio — a soloist over changes wants every
+   * window, no octave view — a soloist over changes wants every
    * occurrence, not a box (§4.4). The app-global label/display/audio controls are
    * simply not rendered here, so other tabs find them untouched (§4.2).
    */
   import Favorites from './Favorites.svelte';
   import Fretboard from './Fretboard.svelte';
   import TuningPicker from './TuningPicker.svelte';
-  import { ROOTS, type Tuning } from './theory';
+  import { onDestroy } from 'svelte';
+  import { playNote, strum } from './audio.svelte';
+  import { ROOTS, fretMidi, type Tuning } from './theory';
   import { store, type Content, type Favorite, type ProgressionContent } from './store.svelte';
   import {
     ALL_LAYERS,
@@ -102,6 +104,37 @@
   // This tab draws the whole neck, so it is where isolating a box helps most.
   let selection = $state<NeckSelection | null>(null);
   let cells = $derived(new Set([...neck.cells].filter((k) => inSelection(selection, k))));
+
+  const strumFrets = (frets: (number | null)[]) =>
+    strum(frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f)])));
+
+  // ponytail: setTimeout per chord, no Tone.Transport — drifts a few ms, fine for a run-through.
+  let timers: ReturnType<typeof setTimeout>[] = [];
+  let playing = $state(false);
+  let loop = $state(false);
+  function stopProgression() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    playing = false;
+  }
+  /** One pass. The chain is re-read each lap, so an edit made while looping is
+   *  heard on the next time round rather than never. */
+  function lap() {
+    const chain = voicings;
+    timers = chain.map((v, i) =>
+      setTimeout(() => {
+        prog.step = i;
+        strumFrets(v.frets);
+      }, i * 1200),
+    );
+    timers.push(setTimeout(() => (loop && voicings.length ? lap() : stopProgression()), chain.length * 1200));
+  }
+  function playProgression() {
+    if (playing) return stopProgression();
+    playing = true;
+    lap();
+  }
+  onDestroy(stopProgression);
 
   /** Stepping wraps — the progression is a loop (§4.3). */
   function nudge(d: number) {
@@ -239,8 +272,7 @@
             <span>{chordSymbolOf(prog.key, ch)}</span>
             {#if advice?.labels[i]}<em>{advice.labels[i]}</em>{/if}
           </button>
-          <!-- A bridge, not a speaker: this tab has no audio (§4.4), so the glyph
-               says "goes somewhere" rather than borrowing ▶ from playback. -->
+          <!-- A bridge, not a speaker: ▶ is playback, so the glyph says "goes somewhere". -->
           <button class="x play" onclick={() => playChord(ch)} aria-label="Open {chordSymbolOf(prog.key, ch)} in the Chord tab">↗</button>
         </div>
         {#if editing}
@@ -280,6 +312,10 @@
     </li>
   </ol>
 
+  <div class="row">
+    <button class="grow" onclick={playProgression} disabled={!voicings.length}>{playing ? '■ Stop' : '▶ Play progression'}</button>
+    <button class="x" aria-pressed={loop} onclick={() => (loop = !loop)} aria-label="Loop" title="Loop">⟳</button>
+  </div>
   <button class="wide" onclick={() => (editing = !editing)}>{editing ? 'Done' : 'Edit progression'}</button>
   {#if editing}
     <div class="row">
@@ -334,7 +370,7 @@
     showWindow={false}
     win={WIN}
     onCenter={noop}
-    onPlayNote={noop}
+    onPlayNote={playNote}
     onPickRoot={noop}
   />
 
@@ -358,6 +394,7 @@
        override stepper (§5). -->
   {#if currentVoicing}
     <div class="voicing">
+      <button class="x" onclick={() => strumFrets(currentVoicing.frets)} aria-label="Play {chordSymbolOf(prog.key, current)}">▶</button>
       <span class="readout">{voicingReadout(currentVoicing.frets)}</span>
       <button class="x" onclick={() => stepShape(-1)} disabled={shapeIndex <= 0} aria-label="Lower voicing">◄</button>
       <span class="shape">
@@ -430,6 +467,7 @@
   .edit select { width: auto; flex: 1 1 auto; min-width: 0; margin-top: 0; padding: 3px 4px; font-size: 0.72rem; }
   .edit .x { padding: 3px 6px; }
   .seg { display: flex; gap: 4px; margin-top: 6px; }
+  .grow { flex: 1; }
   .seg button { flex: 1; text-transform: capitalize; }
   .hint { color: var(--muted); font-size: 0.78rem; margin: 8px 0 0; }
 </style>

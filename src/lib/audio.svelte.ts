@@ -50,12 +50,22 @@ export const scheduleSequence = (s: Sampler, now: number, midis: number[], gap: 
 
 // ---- lazy load & the fire-and-forget surface -----------------------------------
 
+/** The slice of `Tone.Transport` used to make a sequence stoppable mid-run. */
+type Transport = {
+  schedule(cb: (time: number) => void, time: number): number;
+  cancel(): void;
+  start(): void;
+  stop(): void;
+};
+
 let sampler: Sampler | undefined;
+let transport: Transport | undefined;
 let now: (() => number) | undefined;
 let loadingPromise: Promise<void> | undefined;
 
-/** Reactive flag so the UI can say *why* the first click made no sound. */
-export const audioStatus = $state({ loading: false });
+/** Reactive flags: *why* the first click made no sound, and whether a sequence
+ *  is still running (so its Play button can offer Stop). */
+export const audioStatus = $state({ loading: false, sequencing: false });
 
 /** Lazy, once. Runs inside the first user gesture, so `Tone.start()` is allowed. */
 function ensureLoaded(): void {
@@ -67,10 +77,14 @@ function ensureLoaded(): void {
     const s = new Tone.Sampler({ urls: SAMPLES, baseUrl: BASE_URL }).toDestination();
     await Tone.loaded();
     now = () => Tone.now();
+    transport = Tone.getTransport();
     sampler = s;
     audioStatus.loading = false;
   })();
 }
+
+/** Start loading on the first gesture of any kind, so the first Play has a sampler. */
+export const preloadAudio = ensureLoaded;
 
 /** Kick the load, then run `fn` only if the sampler is ready — else drop the note. */
 function withSampler(fn: (s: Sampler, now: number) => void): void {
@@ -83,6 +97,28 @@ export const playNote = (midi: number) => withSampler((s, t) => scheduleNote(s, 
 /** Chords: a quick low→high strum. */
 export const strum = (midis: number[]) => withSampler((s, t) => scheduleStrum(s, t, midis));
 
-/** Scales and arpeggios: ascending, note by note. */
+/** Cancel a running sequence's pending notes. Sampler.releaseAll can't do this:
+ *  triggerAttackRelease forgets its sources the moment it schedules them. */
+export function stopSequence(): void {
+  transport?.cancel();
+  transport?.stop();
+  audioStatus.sequencing = false;
+}
+
+/**
+ * Scales and arpeggios, note by note. Notes go through the Transport rather than
+ * straight onto the audio clock, so `stopSequence` can still cancel the ones not
+ * yet sounded; a new run replaces any old one instead of playing over it.
+ */
 export const playSequence = (midis: number[], gap = 0.3) =>
-  withSampler((s, t) => scheduleSequence(s, t, midis, gap));
+  withSampler((s) => {
+    const tr = transport!;
+    stopSequence();
+    const deferred: Sampler = {
+      triggerAttackRelease: (hz, dur, t) => tr.schedule((time) => s.triggerAttackRelease(hz, dur, time), t),
+    };
+    scheduleSequence(deferred, 0, midis, gap);
+    tr.schedule(() => (audioStatus.sequencing = false), midis.length * gap);
+    audioStatus.sequencing = true;
+    tr.start();
+  });
