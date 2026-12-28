@@ -1,7 +1,7 @@
 ---
 id: P3-05
 title: Set tempo, meter and chord lengths on the Progression tab
-status: ready
+status: done
 plan_tasks: [3.3]
 decisions: []
 spec: []
@@ -62,16 +62,16 @@ Implementation notes:
 - Every control needs an accessible name of its own: the number input and the slider must differ, as must "Beats per bar" and the chord's "Beats" select.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-033): the Progression tab has a BPM number input and slider that always show the same value, and a beats-per-bar select with 2, 3, 4 and 6.
+- [x] AC1 (TICKET-033): the Progression tab has a BPM number input and slider that always show the same value, and a beats-per-bar select with 2, 3, 4 and 6.
       Without stored values they show 100 and 4.
-- [ ] AC2: typing 300 stores and shows 240, 1 gives 40, 99.5 gives 100, and an empty field returns to the last valid value. No invalid value reaches the content, even while typing.
-- [ ] AC3 (TICKET-033): in edit mode each chord has a "beats" select from 1 to 16. The rail shows the length as text only when it is not 4.
-- [ ] AC4 (Q10): changing the length keeps the chord's pinned voicing, and moving the chord carries its length.
-- [ ] AC5 (TICKET-033): a tempo change during a lap leaves that lap as it is and applies from the next one.
-- [ ] AC6 (TICKET-033): a saved favorite brings back its tempo, meter and lengths, also after a refresh. A favorite without them shows and plays the defaults.
-- [ ] AC7 (Q07): loading a preset keeps the tempo and meter.
-- [ ] AC8: `docs/USER_GUIDE.md` describes the three controls, the ranges, and that changes are heard from the next lap. `CONTEXT.md` mentions them where it describes `Progression.svelte`.
-- [ ] AC9 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC2: typing 300 stores and shows 240, 1 gives 40, 99.5 gives 100, and an empty field returns to the last valid value. No invalid value reaches the content, even while typing.
+- [x] AC3 (TICKET-033): in edit mode each chord has a "beats" select from 1 to 16. The rail shows the length as text only when it is not 4.
+- [x] AC4 (Q10): changing the length keeps the chord's pinned voicing, and moving the chord carries its length.
+- [x] AC5 (TICKET-033): a tempo change during a lap leaves that lap as it is and applies from the next one.
+- [x] AC6 (TICKET-033): a saved favorite brings back its tempo, meter and lengths, also after a refresh. A favorite without them shows and plays the defaults.
+- [x] AC7 (Q07): loading a preset keeps the tempo and meter.
+- [x] AC8: `docs/USER_GUIDE.md` describes the three controls, the ranges, and that changes are heard from the next lap. `CONTEXT.md` mentions them where it describes `Progression.svelte`.
+- [x] AC9 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - Vitest, `src/lib/transport.test.ts`: AC2 for the pure function.
@@ -93,3 +93,23 @@ Implementation notes:
 - Ticking task 3.3 in `docs/plan.md`: P3-06 completes it.
 
 ## Notes
+- Decided: control names are "BPM", "BPM slider", "Beats per bar" and "Beats", because each control needs its own name and "BPM" matches the visible label.
+- Decided: Enter also commits a typed BPM, because the browser's `change` event fires on Enter as well as on leaving the field.
+- Decided: `commitBpm` returns the last value for any text without a number, not only for an empty one.
+- `ProgressionTab.test.ts`: the rendering inside `pinNote` moved to a shared `html` helper; no existing assertion changed.
+- AC1: `ProgressionTab.test.ts` "tempo and meter show the stored values ...", and the `app.spec.ts` test below.
+- AC2: `transport.test.ts` "a typed tempo is rounded ...", "a tempo field without a number ..."; `app.spec.ts` for the real field.
+- AC3: `ProgressionTab.test.ts` "the rail shows the length ..."; `app.spec.ts` for the select.
+- AC4, AC6, AC7: `app.spec.ts` "tempo, meter and chord lengths are set on the Progression tab and saved with it".
+- AC5: `playback.spec.ts` "a tempo change is heard from the next lap".
+- Decided: slightly tighter padding in the `.edit` row of `Progression.svelte`, because the added select pushed the remove button onto a line of its own.
+Tester, round 1 (AC -> test):
+- AC1: `ProgressionTab.test.ts` "tempo and meter show the stored values ..."; `app.spec.ts` "tempo, meter and chord lengths ..."
+- AC2: `transport.test.ts` "a typed tempo ...", "a tempo field without a number ..."; same `app.spec.ts` test (real field, half-typed value)
+- AC3: `ProgressionTab.test.ts` "the rail shows the length ..."; same `app.spec.ts` test (ADDED: one "Beats" select per chord, options 1-16, default 4)
+- AC4: same `app.spec.ts` test
+- AC5: `playback.spec.ts` "a tempo change is heard from the next lap"
+- AC6: same `app.spec.ts` test
+- AC7: same `app.spec.ts` test
+- AC8: diff of `docs/USER_GUIDE.md` and `CONTEXT.md` read
+- AC9: gate run: check ok, 368 unit and 43 browser tests passed

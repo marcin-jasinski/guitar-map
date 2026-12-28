@@ -22,8 +22,13 @@
   } from './store.svelte';
   import {
     ALL_LAYERS,
+    BEATS_PER_BAR,
+    DEFAULT_BEATS,
     DEFAULT_BEATS_PER_BAR,
     DEFAULT_BPM,
+    MAX_BEATS,
+    MAX_BPM,
+    MIN_BPM,
     PRESET_PROGRESSIONS,
     PROG_CAP,
     SUPPORTED_SUFFIXES,
@@ -41,12 +46,13 @@
     shiftPins,
     solveChain,
     voicingReadout,
+    type BeatsPerBar,
     type Chord,
     type Layers,
     type Preset,
     type Tonality,
   } from './progression';
-  import { planLap } from './transport';
+  import { commitBpm, planLap } from './transport';
   import { board, chordTypes, inSelection, type NeckSelection } from './view';
 
   let {
@@ -127,12 +133,14 @@
   const midisOf = (frets: (number | null)[]) => frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f)]));
 
   let loop = $state(false);
+  let bpm = $derived(prog.bpm ?? DEFAULT_BPM);
+  let beatsPerBar = $derived(prog.beatsPerBar ?? DEFAULT_BEATS_PER_BAR);
   /** Read afresh for each lap, so an edit made while playing is heard from the next one (TICKET-033). */
   const nextLap = () => ({
     ...planLap({
       chords: prog.chords,
-      bpm: prog.bpm ?? DEFAULT_BPM,
-      beatsPerBar: prog.beatsPerBar ?? DEFAULT_BEATS_PER_BAR,
+      bpm,
+      beatsPerBar,
       countIn: false,
     }),
     midis: voicings.map((v) => midisOf(v.frets)),
@@ -226,6 +234,10 @@
   const edit = (i: number, patch: Partial<Chord>) =>
     (prog.chords = prog.chords.map((ch, k) => (k === i ? { ...ch, ...patch, pin: undefined } : ch)));
 
+  /** Not through `edit`: the length leaves the shape alone, so the pin stays (§5, TICKET-033). */
+  const setBeats = (i: number, beats: number) =>
+    (prog.chords = prog.chords.map((ch, k) => (k === i ? { ...ch, beats: beats === DEFAULT_BEATS ? undefined : beats } : ch)));
+
   function addBySymbol() {
     const ch = parseChord(prog.key, symbolInput);
     if (!ch) {
@@ -287,6 +299,7 @@
           <button class="entry" class:on={i === prog.step} onclick={() => (prog.step = i)}>
             <b>{numeralOf(prog.key, ch)}</b>
             <span>{chordSymbolOf(prog.key, ch)}</span>
+            {#if ch.beats && ch.beats !== DEFAULT_BEATS}<span>{ch.beats} {ch.beats === 1 ? 'beat' : 'beats'}</span>{/if}
             {#if advice?.labels[i]}<em>{advice.labels[i]}</em>{/if}
           </button>
           <!-- A bridge, not a speaker: ▶ is playback, so the glyph says "goes somewhere". -->
@@ -315,6 +328,9 @@
               <option value={0}>/—</option>
               {#each [1, 2, 3, 4, 5, 6, 7] as d}<option value={d}>/{d}</option>{/each}
             </select>
+            <select value={ch.beats ?? DEFAULT_BEATS} onchange={(e) => setBeats(i, +e.currentTarget.value)} aria-label="Beats" title="Beats">
+              {#each { length: MAX_BEATS } as _, n}<option value={n + 1}>{n + 1}</option>{/each}
+            </select>
             <button class="x" onclick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">↑</button>
             <button class="x" onclick={() => move(i, 1)} disabled={i === prog.chords.length - 1} aria-label="Move down">↓</button>
             <button class="x" onclick={() => remove(i)} aria-label="Remove chord">✕</button>
@@ -333,6 +349,42 @@
     <button class="grow" onclick={play} disabled={!audioStatus.sequencing && !voicings.length}>{audioStatus.sequencing ? '■ Stop' : '▶ Play progression'}</button>
     <button class="x" aria-pressed={loop} onclick={() => (loop = !loop)} aria-label="Loop" title="Loop">⟳</button>
   </div>
+  <!-- A half-typed tempo must not reach the content, where it would cost the session, so the
+       field commits on `change`. It is rewritten by hand: 300 typed at 240 changes no state. -->
+  <div class="row tempo">
+    <label for="bpm">BPM</label>
+    <input
+      id="bpm"
+      class="bpm"
+      type="number"
+      min={MIN_BPM}
+      max={MAX_BPM}
+      value={bpm}
+      onchange={(e) => {
+        prog.bpm = commitBpm(e.currentTarget.value, bpm);
+        e.currentTarget.value = String(prog.bpm);
+      }}
+    />
+    <input
+      class="slider"
+      type="range"
+      min={MIN_BPM}
+      max={MAX_BPM}
+      value={bpm}
+      oninput={(e) => (prog.bpm = +e.currentTarget.value)}
+      aria-label="BPM slider"
+    />
+  </div>
+  <label class="row tempo">
+    Beats per bar
+    <select
+      value={beatsPerBar}
+      onchange={(e) => (prog.beatsPerBar = +e.currentTarget.value as BeatsPerBar)}
+      aria-label="Beats per bar"
+    >
+      {#each BEATS_PER_BAR as n}<option value={n}>{n}</option>{/each}
+    </select>
+  </label>
   <button class="wide" onclick={() => (editing = !editing)}>{editing ? 'Done' : 'Edit progression'}</button>
   {#if editing}
     <div class="row">
@@ -487,11 +539,15 @@
   .swaps .deg { color: var(--muted); font-family: var(--font-mono); font-size: 0.74rem; }
   .add { width: 100%; color: var(--muted); }
   .wide { width: 100%; margin-top: 8px; }
+  .tempo { font-size: 0.82rem; }
+  .tempo select { margin-top: 0; }
+  .bpm { width: 5em; }
+  .slider { flex: 1; min-width: 0; padding: 0; accent-color: var(--accent); }
   .symbol { flex: 1; min-width: 0; margin-top: 0; }
 
   .edit { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0 2px; }
-  .edit select { width: auto; flex: 1 1 auto; min-width: 0; margin-top: 0; padding: 3px 4px; font-size: 0.72rem; }
-  .edit .x { padding: 3px 6px; }
+  .edit select { width: auto; flex: 1 1 auto; min-width: 0; margin-top: 0; padding: 3px 1px; font-size: 0.72rem; }
+  .edit .x { padding: 3px 4px; }
   .seg { display: flex; gap: 4px; margin-top: 6px; }
   .grow { flex: 1; }
   .seg button { flex: 1; text-transform: capitalize; }

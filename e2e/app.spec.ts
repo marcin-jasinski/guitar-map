@@ -138,6 +138,82 @@ test('a refresh brings back a progression with its key, chords, step and pin', a
   await expect(readout).toHaveText(pinned);
 });
 
+test('tempo, meter and chord lengths are set on the Progression tab and saved with it', async ({ app }) => {
+  const bpm = app.getByLabel('BPM', { exact: true });
+  const slider = app.getByLabel('BPM slider');
+  const meter = app.getByLabel('Beats per bar');
+  const entries = app.locator('.rail .entry');
+  const pinned = app.getByText('· pinned');
+  const readout = app.locator('.voicing .readout');
+  const save = app.getByRole('button', { name: '★ Save this view' });
+  const saved = app.getByTitle('Load this view');
+  const showsTempo = async (tempo: string, beatsPerBar: string) => {
+    await expect(bpm).toHaveValue(tempo);
+    await expect(slider).toHaveValue(tempo);
+    await expect(meter).toHaveValue(beatsPerBar);
+  };
+
+  await tab(app, 'progression').click();
+  await showsTempo('100', '4');
+  await save.click(); // a favorite without the new fields
+
+  // The slider follows the content, so it shows that a half-typed tempo stays out of it.
+  await bpm.fill('300');
+  await expect(slider).toHaveValue('100');
+  await bpm.press('Enter');
+  await showsTempo('240', '4');
+  for (const text of ['300', '']) {
+    await bpm.fill(text);
+    await bpm.press('Enter');
+    await showsTempo('240', '4');
+  }
+  await slider.fill('120');
+  await meter.selectOption('3');
+  await showsTempo('120', '3');
+
+  await entries.nth(2).click();
+  await app.getByRole('button', { name: 'Higher voicing' }).click();
+  await expect(pinned).toBeVisible();
+  const shape = await readout.innerText();
+  await app.getByRole('button', { name: 'Edit progression' }).click();
+  const lengths = app.getByLabel('Beats', { exact: true });
+  await expect(lengths).toHaveCount(await entries.count()); // one per chord
+  await expect(lengths.nth(2).locator('option')).toHaveText(Array.from({ length: 16 }, (_, n) => String(n + 1)));
+  await expect(lengths.nth(2)).toHaveValue('4');
+  await lengths.nth(2).selectOption('8');
+  await expect(entries.nth(2)).toContainText('8 beats');
+  await app.getByRole('button', { name: 'Move up' }).nth(2).click();
+  const showsLength = async () => {
+    await expect(entries.nth(1)).toHaveText(/^V7\s*G7\s*8 beats/);
+    await expect(app.locator('.rail').getByText(/\d beats?$/)).toHaveCount(1);
+    await expect(pinned).toBeVisible();
+    await expect(readout).toHaveText(shape);
+  };
+  await showsLength();
+  await save.click();
+
+  await app.getByLabel('Load a progression').selectOption('preset:ii–V–I');
+  await expect(entries).toHaveCount(3);
+  await showsTempo('120', '3');
+
+  await saved.first().click();
+  await showsTempo('100', '4');
+  await saved.last().click();
+  await showsTempo('120', '3');
+  await showsLength();
+  await expect.poll(() => session(app)).toMatchObject({ content: { bpm: 120, beatsPerBar: 3, chords: { 1: { beats: 8 } } } });
+  await app.reload();
+  await showsTempo('120', '3');
+  await showsLength();
+
+  // The favorites themselves survived the refresh too.
+  await saved.first().click();
+  await showsTempo('100', '4');
+  await saved.last().click();
+  await showsTempo('120', '3');
+  await showsLength();
+});
+
 test('a refresh brings back a progression that was shortened while it played', async ({ app }) => {
   const chords = app.getByRole('button', { name: /in the Chord tab$/ });
 

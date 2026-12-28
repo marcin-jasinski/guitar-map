@@ -1,8 +1,18 @@
 /**
  * When things sound in one lap of a progression (TICKET-033). Pure timing rules,
- * with no audio: `planLap` gives the beats and strums, the caller plays them.
+ * with no audio: `planLap` gives the beats and strums, the caller plays them, and
+ * `commitBpm` keeps a typed tempo valid.
  */
-import { DEFAULT_BEATS, type BeatsPerBar, type Chord } from './progression';
+import { DEFAULT_BEATS, MAX_BPM, MIN_BPM, type BeatsPerBar, type Chord } from './progression';
+
+/**
+ * The tempo a typed text stands for: whole and within the limits, or `last` when the
+ * text is no number. A stored view with any other tempo would be refused on refresh.
+ */
+export function commitBpm(text: string, last: number): number {
+  const typed = parseFloat(text);
+  return Number.isNaN(typed) ? last : Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(typed)));
+}
 
 /** The longest a strum rings, in seconds. */
 const MAX_RING = 4;

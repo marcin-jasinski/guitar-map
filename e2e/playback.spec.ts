@@ -130,6 +130,28 @@ test('a progression loops in time without a gap, and the highlight follows it', 
   await expect(button).toBeDisabled();
 });
 
+test('a tempo change is heard from the next lap', async ({ app }) => {
+  await loadAudio(app);
+  // At 240 BPM both chords last 0.5 s, so a lap is two strums.
+  await openProgression(app, [{ ...I, beats: 2 }, { ...V, beats: 2 }]);
+  const button = app.locator('button.grow');
+  const bpm = app.getByLabel('BPM', { exact: true });
+  await app.getByRole('button', { name: 'Loop' }).click();
+  await button.click();
+  await expect.poll(async () => (await strums(app)).length).toBeGreaterThan(0);
+  await bpm.fill('120');
+  await bpm.press('Enter');
+  const before = (await strums(app)).length;
+  await expect.poll(async () => (await strums(app)).length, { timeout: 10_000 }).toBeGreaterThan(before + 3);
+
+  // The old spacing runs to the end of a whole lap, however late the change came; then all is slower.
+  const spacing = gaps(await strums(app));
+  const slower = spacing.findIndex((gap) => gap > 0.75);
+  expect(slower).toBeGreaterThanOrEqual(2);
+  expect(slower % 2).toBe(0);
+  spacing.forEach((gap, i) => expect(Math.abs(gap - (i < slower ? 0.5 : 1))).toBeLessThan(0.01));
+});
+
 test('Stop silences a progression, pending and ringing, and leaves the step', async ({ app }) => {
   await loadAudio(app);
   await openProgression(app, [{ ...I, beats: 1 }, { ...V, beats: 8 }], { bpm: 60 });

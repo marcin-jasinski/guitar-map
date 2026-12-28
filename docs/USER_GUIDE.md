@@ -105,11 +105,19 @@ Click any note to hear it. Chords strum low-to-high; scales and arpeggios play t
 sequence. Playback follows what's actually drawn — step to a different voicing or octave and the
 sound moves with it.
 
-**Play progression** plays the chords in time, at 100 beats per minute and four beats per chord
-unless the progression says otherwise, and the highlighted chord follows the sound. A chord longer
-than a bar is strummed again at every bar's length. With **⟳** on, the progression repeats without
-a gap; switch it off and playback ends with the lap under way. Changes to the chords or their
-voicings are heard from the next lap.
+**Play progression** plays the chords in time, and the highlighted chord follows the sound. A chord
+longer than a bar is strummed again at every bar's length. With **⟳** on, the progression repeats
+without a gap; switch it off and playback ends with the lap under way. Three controls set the time:
+
+- **BPM**, below Play — the tempo, 40 to 240 beats per minute, 100 to begin with. Type it or drag the
+  slider. A typed number takes effect when you press Enter or leave the field; one outside the range
+  becomes the nearest allowed tempo.
+- **Beats per bar** — 2, 3, 4 or 6; 4 to begin with.
+- **Beats**, on each chord after **Edit progression** — how long that chord lasts, 1 to 16 beats. A new
+  chord lasts 4, whatever the beats per bar. The list shows the length only when it is not 4.
+
+Changes to these, to the chords or to their voicings are heard from the next lap. Tempo, beats per
+bar and lengths are saved with favorites and links; loading a preset keeps the tempo and beats per bar.
 
 **Stop** cuts a scale, arpeggio or progression at once, including what is still sounding, and so
 does switching tabs or loading a favorite. Notes and chords you click yourself ring on.

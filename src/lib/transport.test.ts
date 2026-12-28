@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { planLap, type Lap } from './transport';
+import { commitBpm, planLap, type Lap } from './transport';
 
 const plan = (lengths: (number | undefined)[], opts: Partial<Parameters<typeof planLap>[0]> = {}) =>
   planLap({ chords: lengths.map((beats) => ({ beats })), bpm: 100, beatsPerBar: 4, countIn: false, ...opts });
@@ -85,4 +85,15 @@ test('a chord without beats lasts 4 beats in every meter', () => {
 test('no chords give an empty lap, even with a count-in', () => {
   expect(plan([])).toEqual({ events: [], duration: 0 });
   expect(plan([], { countIn: true })).toEqual({ events: [], duration: 0 });
+});
+
+test('a typed tempo is rounded and kept within 40–240', () => {
+  const cases: [string, number][] = [
+    ['300', 240], ['240', 240], ['1', 40], ['40', 40], ['0', 40], ['-5', 40], ['99.5', 100], ['99.4', 99], ['120', 120],
+  ];
+  for (const [text, bpm] of cases) expect(commitBpm(text, 77), text).toBe(bpm);
+});
+
+test('a tempo field without a number returns to the last tempo', () => {
+  for (const text of ['', ' ', '-']) expect(commitBpm(text, 77)).toBe(77);
 });
