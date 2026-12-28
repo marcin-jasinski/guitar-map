@@ -1,7 +1,7 @@
 ---
 id: P2-06
 title: Parse backup files and merge them into the favorites
-status: ready
+status: done
 plan_tasks: [2.5]
 decisions: [D01, D02]
 spec: []
@@ -95,18 +95,18 @@ Implementation notes:
 - Also add the two pure helpers export needs: the file text from a `Store`, and the file name from a `Date`. Use the local date, not `toISOString()`, which is UTC.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-045): export then import into an empty store gives identical favorites and tunings.
-- [ ] AC2 (TICKET-045): importing the same file twice adds nothing the second time.
-- [ ] AC3 (TICKET-045): an `id` clash with different content keeps both, with unique ids.
-- [ ] AC4 (TICKET-045): one corrupt entry among good ones is skipped and counted, for favorites and for tunings.
-- [ ] AC5 (TICKET-045): `parseBackup` returns `null`, without throwing, for text that is not JSON, a wrong `app`, `version: 2` and an empty file.
-- [ ] AC6 (TICKET-045): imported data is plain: `structuredClone` works on it.
-- [ ] AC7 (D01): the listed D01 cases hold (see Test plan).
-- [ ] AC8 (D02): the listed D02 cases hold (see Test plan).
-- [ ] AC9 (TICKET-045): a tuning whose strings are already stored keeps the stored name; one equal to a preset is not added; both count as already here.
-- [ ] AC10: the file text holds only `app`, `version`, `favorites` and `customTunings`, and the file name uses the local date.
-- [ ] AC11: `mergeBackup` changes neither argument.
-- [ ] AC12: `CONTEXT.md` (module map, and a "Backup" glossary entry with the merge rule) and `README.md` (file table) name
+- [x] AC1 (TICKET-045): export then import into an empty store gives identical favorites and tunings.
+- [x] AC2 (TICKET-045): importing the same file twice adds nothing the second time.
+- [x] AC3 (TICKET-045): an `id` clash with different content keeps both, with unique ids.
+- [x] AC4 (TICKET-045): one corrupt entry among good ones is skipped and counted, for favorites and for tunings.
+- [x] AC5 (TICKET-045): `parseBackup` returns `null`, without throwing, for text that is not JSON, a wrong `app`, `version: 2` and an empty file.
+- [x] AC6 (TICKET-045): imported data is plain: `structuredClone` works on it.
+- [x] AC7 (D01): the listed D01 cases hold (see Test plan).
+- [x] AC8 (D02): the listed D02 cases hold (see Test plan).
+- [x] AC9 (TICKET-045): a tuning whose strings are already stored keeps the stored name; one equal to a preset is not added; both count as already here.
+- [x] AC10: the file text holds only `app`, `version`, `favorites` and `customTunings`, and the file name uses the local date.
+- [x] AC11: `mergeBackup` changes neither argument.
+- [x] AC12: `CONTEXT.md` (module map, and a "Backup" glossary entry with the merge rule) and `README.md` (file table) name
       `src/lib/backup.ts`. Task 2.5 is ticked in `docs/plan.md`.
 
 ## Test plan
@@ -142,3 +142,17 @@ All in Vitest, `src/lib/backup.test.ts` (new), except AC12 (read the diff). "Twi
 ## Notes
 - Accepted limits (D02), none of which loses data: if the original `a` is deleted and the file imported again, its view returns under
   `a` beside the earlier copy; passing backups between two devices after a clash can add a same-view twin.
+- Decided: any `version` other than `1` is refused, including `0`, because no other version was ever written.
+- AC mapping (tester, round 1; tests in `src/lib/backup.test.ts`):
+  - AC1: 'export then import into an empty store gives identical favorites and tunings'
+  - AC2: 'importing the same file twice adds nothing the second time'
+  - AC3: 'an id clash with a different %s keeps both, with unique ids'
+  - AC4: 'a corrupt favorite among good ones is skipped and counted', 'a corrupt tuning among good ones is skipped and counted, together with favorites'
+  - AC5: 'a file that is not a backup is null: %s' (version 0 row added by tester)
+  - AC6: 'imported data is plain, with the known fields only'
+  - AC7: the D01 block ('renamed since the backup', 'over 200 characters', 'different %s', 'another key order', 'unreadable stored favorite')
+  - AC8: the D02 block ('a clash imported twice' through 'two favorites of one file'), plus 'unreadable stored favorite'
+  - AC9: 'a tuning with stored strings keeps the stored name, and a preset is not added'
+  - AC10: 'the file holds the app, the version and the two lists only', 'the file name has the local date' (+ tester's two time-zone rows, which also work on a UTC machine)
+  - AC11: 'merging changes neither the store nor the backup'
+  - AC12: diff read: `CONTEXT.md` module map and Backup entry, `README.md` file table, `docs/plan.md` 2.5 ticked

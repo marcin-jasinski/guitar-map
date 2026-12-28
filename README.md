@@ -33,6 +33,7 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 | `src/lib/store.svelte.ts` | Favorites, custom tunings and the last active view in `localStorage`; validates untrusted views |
 | `src/lib/share.ts` | A view as a URL hash and back, for share links |
 | `src/lib/export.ts` | The neck as a standalone SVG or a PNG, and the file download |
+| `src/lib/backup.ts` | Favorites and custom tunings as a backup file, and merging one back in |
 | `src/lib/audio.ts` | Tone.js sampler playback: single note, strum, sequence |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render with the position window in place |
 | `src/lib/Progression.svelte` | Progression tab UI |

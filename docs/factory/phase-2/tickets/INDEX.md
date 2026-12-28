@@ -10,5 +10,5 @@ In execution order, one after another. Briefs: `wayfinder/tickets/034-share-link
 | [P2-03](P2-03-open-links-and-close-brief.md) | Open shared links at startup and in a running tab, and close TICKET-034 | P2-01, P2-02 | M | done |
 | [P2-04](P2-04-export-svg-and-png.md) | Export the neck as a standalone SVG and a 2x PNG | — | M | done |
 | [P2-05](P2-05-print-and-close-brief.md) | Print the neck on a clean landscape page, and close TICKET-035 | P2-03, P2-04 | M | done |
-| [P2-06](P2-06-parse-and-merge-backup.md) | Parse backup files and merge them into the favorites | — | M | ready |
+| [P2-06](P2-06-parse-and-merge-backup.md) | Parse backup files and merge them into the favorites | — | M | done |
 | [P2-07](P2-07-export-and-import-favorites.md) | Export and import favorites from the panel, and close TICKET-045 | P2-02, P2-04, P2-06 | M | ready |

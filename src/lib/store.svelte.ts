@@ -202,7 +202,7 @@ function parsePitch(raw: unknown): Pitch | null {
   return { note: p.note, octave: p.octave };
 }
 
-function parseTuning(raw: unknown): Tuning | null {
+export function parseTuning(raw: unknown): Tuning | null {
   const t = asRecord(raw);
   if (!t || (t.name !== undefined && typeof t.name !== 'string')) return null;
   const strings = parseList(t.strings, 4, 8, parsePitch);
