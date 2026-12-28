@@ -2,11 +2,11 @@
   "run_id": "phase-6",
   "unit": "Phase 6",
   "mode": "unit",
-  "status": "running",
-  "stage": "plan",
+  "status": "halted",
+  "stage": "decide",
   "current": {
     "ticket": null,
-    "step": "replan",
+    "step": "judge Q04 round 1",
     "round": 1
   },
   "base_commit": "44cdd39f49efcd1f4cac602d154c9b673fb12085",
@@ -22,7 +22,7 @@
   "max_stalled_continuations": 5,
   "max_agent_calls": 300,
   "started": "2026-12-28T22:40:59.968Z",
-  "halt_reason": null,
+  "halt_reason": "paused by the user",
   "project": {
     "until": null,
     "max_units": 5,

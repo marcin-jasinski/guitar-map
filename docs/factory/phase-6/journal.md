@@ -1,2 +1,11 @@
 2026-12-28T23:41:00+01:00 - run started: Phase 6, base 44cdd39; baseline gate PASS (890 unit, 65 e2e); check-plan ok, no warnings; project unit 5 of 5
 2026-12-28T23:41:45+01:00 - replan@opus unchanged, no follow-ups; notes on Practice and LAST_FRET passed to the planner
+2026-12-28T23:46:26+01:00 - planner@opus: 4 answered, 4 open (Q01-Q04, medium), 0 blockers, 10 work items
+2026-12-28T23:48:03+01:00 Q01 round 1 solvers@sonnet: B/B/B
+2026-12-28T23:48:03+01:00 Q02 round 1 solvers@sonnet: A/A/A
+2026-12-28T23:48:03+01:00 Q03 round 1 solvers@sonnet: A/A/A
+2026-12-28T23:48:19+01:00 Q04 round 1 solvers@sonnet: E/B/E (the two E are different options: cut with A#3 whole; cut with a fade inside the MP3)
+2026-12-28T23:49:28+01:00 Q01 decided unanimous votes=B/B/B judge@opus -> the heading adds the full shape symbol and the capo
+2026-12-28T23:49:28+01:00 Q02 decided unanimous votes=A/A/A judge@opus -> only Identify strings above lastFret are muted, for good
+2026-12-28T23:49:28+01:00 Q03 decided unanimous votes=A/A/A judge@opus -> the next lap takes the new instrument; notes are dropped until its samples are ready
+2026-12-28T23:49:44+01:00 - halted: paused by the user; judge for Q04 stopped before it wrote a tally or decision. Next: judge Q04 again (three ballots exist), then ticket-writer
