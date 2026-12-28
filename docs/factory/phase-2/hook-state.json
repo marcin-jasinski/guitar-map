@@ -1,0 +1,14 @@
+{
+  "run_id": "phase-2",
+  "owner_session": "b06c1863-18c9-4f6c-b78c-f40e90a1cf4a",
+  "continuations": 1,
+  "stalled": 0,
+  "agent_calls": 12,
+  "by_agent": {
+    "dark-factory:planner@opus": 1,
+    "dark-factory:solver@sonnet": 7,
+    "dark-factory:judge@opus": 3,
+    "dark-factory:ticket-writer@opus": 1
+  },
+  "last_mark": "1:fa31c50963684a75257ea9af89a79929a652de1c"
+}

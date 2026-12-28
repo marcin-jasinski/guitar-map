@@ -1,0 +1,32 @@
+{
+  "run_id": "phase-2",
+  "unit": "Phase 2",
+  "mode": "unit",
+  "status": "running",
+  "stage": "ticket",
+  "current": {
+    "ticket": null,
+    "step": "tickets",
+    "round": 0
+  },
+  "base_commit": "fa31c50963684a75257ea9af89a79929a652de1c",
+  "phase_branch": "factory/phase-2",
+  "integration_branch": "develop",
+  "protected_branches": [
+    "master",
+    "main"
+  ],
+  "baseline_failures": [],
+  "tracking_issue": null,
+  "max_continuations": 40,
+  "max_stalled_continuations": 5,
+  "max_agent_calls": 300,
+  "started": "2026-12-28T14:52:29+01:00",
+  "halt_reason": null,
+  "project": {
+    "until": null,
+    "max_units": 5,
+    "units_run": 1,
+    "previous_run": null
+  }
+}
