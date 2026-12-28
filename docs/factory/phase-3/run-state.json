@@ -6,7 +6,7 @@
   "stage": "close",
   "current": {
     "ticket": null,
-    "step": "holistic fix",
+    "step": "scribe",
     "round": 1
   },
   "base_commit": "fb4312b70180f609621ea1e4bad06105a62a9628",

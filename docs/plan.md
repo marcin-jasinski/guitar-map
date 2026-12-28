@@ -57,7 +57,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [ ] Exported SVG and PNG look like the neck on screen, in light and dark theme (manual)
 - [x] The printed page holds only heading, neck, legend and notes
 
-## [ ] Phase 3 — Tempo and metronome
+## [x] Phase 3 — Tempo and metronome
 **Kind:** feature
 **Depends on:** —
 **Goal:** A progression plays in time at a chosen tempo, meter and chord length, with an optional click and count-in.
@@ -74,11 +74,11 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] 3.4 Add tempo and loop to scale and arpeggio playback — TICKET-033
 
 ### Done when
-- [ ] All acceptance criteria of TICKET-033 are met, and each brief is closed with a Resolution
-- [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] The highlighted chord follows the sound, and Stop silences everything
+- [x] All acceptance criteria of TICKET-033 are met, and each brief is closed with a Resolution
+- [x] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
+- [x] The highlighted chord follows the sound, and Stop silences everything
 - [ ] By ear, looping has no gap and the click sits with the chords (manual)
-- [ ] With chords off and click on it works as a plain metronome
+- [x] With chords off and click on it works as a plain metronome
 
 ## [ ] Phase 4 — More chords and scales
 **Kind:** feature
