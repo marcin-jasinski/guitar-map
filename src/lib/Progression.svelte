@@ -79,7 +79,7 @@
   // forward layers draw nothing (§4.3, §4.6).
   let nextChord = $derived(prog.chords.length > 1 ? prog.chords[(prog.step + 1) % prog.chords.length] : undefined);
   let advice = $derived(inferParent(prog));
-  // The exported image shows one chord, so its title names that chord, unlike the heading.
+  // The exported image and the printed page show one chord, so their title names that chord, unlike the heading.
   let exportTitle = $derived.by(() => {
     const tuningPart = tuning.name || autoLabel(tuning);
     return advice && current
@@ -385,6 +385,7 @@
       Add a chord to begin
     {/if}
   </h2>
+  <h2 class="printed">{exportTitle}</h2>
   <Fretboard
     {tuning}
     {dots}
@@ -464,6 +465,7 @@
   section { min-width: 0; }
   section h2 { font-size: 1rem; margin: 0 0 10px; font-family: var(--font-mono); }
   .parent { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .printed { display: none; }
   .solo { font-family: var(--font-ui); font-size: 0.74rem; padding: 3px 9px; }
 
   .rail { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 4px; }
@@ -503,4 +505,10 @@
   .grow { flex: 1; }
   .seg button { flex: 1; text-transform: capitalize; }
   .hint { color: var(--muted); font-size: 0.78rem; margin: 8px 0 0; }
+
+  /* Paper keeps the neck, the swap sentences and the warnings (TICKET-035). */
+  @media print {
+    aside, .parent, .layers, .hint, .voicing { display: none; }
+    .printed { display: block; }
+  }
 </style>

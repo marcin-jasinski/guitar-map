@@ -40,7 +40,7 @@ shape is derived at runtime from an interval formula and a tuning definition.
 | `src/lib/export.ts` | The neck as a file: `standaloneSvg` copies the drawn neck with its styles inline and a title above it, `pngBlob` draws that at 2×, `fileSlug` makes the file name, and `downloadBlob` saves any blob. |
 | `src/lib/audio.ts` | Sampler playback: single note, strum (chord), sequence (scale/arpeggio). Pure scheduling functions are unit-tested against a stubbed sampler. |
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, wires `view.ts` output into `Fretboard.svelte`. |
-| `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG and PNG download buttons. |
+| `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG, PNG and Print buttons. Each component's own `@media print` rules hide what does not go on paper; `app.css` sets the page and its light colours. |
 | `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs). |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and the custom tuning builder. |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. |

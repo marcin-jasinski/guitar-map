@@ -195,6 +195,9 @@ test('a progression is titled with its current chord', async ({ app }) => {
   }
   await expect(heading).toHaveText('Add a chord to begin');
   expect(await title()).toBe('C major — Standard');
+  // On paper the same title stands in for "Add a chord to begin".
+  await app.emulateMedia({ media: 'print' });
+  await expect(heading).toHaveText('C major — Standard');
 });
 
 test('a long tuning name from a link is cut to fit, and stays text', async ({ app }) => {
@@ -221,4 +224,94 @@ test('a failed export says so', async ({ app }) => {
   await expect(message).toBeVisible();
   await save(app, 'SVG');
   await expect(message).toBeHidden();
+});
+
+/** Clicks Print, with the browser's dialog replaced by a counter. */
+async function print(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { printed: number };
+    w.printed = 0;
+    window.print = () => { w.printed++; };
+  });
+  await page.locator('.selbar').getByRole('button', { name: 'Print', exact: true }).click();
+  expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
+}
+
+/** Switches to the page as printed from a dark system theme, and checks what every tab has in common. */
+async function toPaper(page: Page) {
+  // About A4 landscape inside its margins, and narrower than the neck's minimum on screen.
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+  // Not by role: the note dots are buttons too, and they print.
+  await expect(page.locator('button:visible, select:visible, input:visible')).toHaveCount(0);
+  for (const hidden of ['header', '.tabs', 'aside', '.selbar', '.hint', 'footer'])
+    await expect(page.locator(hidden), hidden).toBeHidden();
+  await expect(neck(page)).toBeVisible();
+  await expect(neck(page).getByRole('button').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCSS('color', 'rgb(38, 34, 28)');
+  const box = (await neck(page).boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(1000);
+  expect(await neck(page).evaluate((el) => el.parentElement!.scrollWidth <= el.parentElement!.clientWidth)).toBe(true);
+}
+
+test('a sidebar tab prints only its heading, neck and legend, in light colours', async ({ app }) => {
+  for (const name of ['chord', 'arpeggio', 'scale']) {
+    await tab(app, name).click();
+    await print(app);
+  }
+  await drag(app, 'string 4 fret 5', 'string 2 fret 8');
+  await expect(app.locator('.marquee')).toBeVisible();
+  // Both messages the app can show around the neck, so that there is something to hide.
+  await app.evaluate(() => {
+    HTMLCanvasElement.prototype.toBlob = (done) => done(null);
+    location.hash = '#v1=unreadable';
+  });
+  await app.getByRole('button', { name: 'PNG', exact: true }).click();
+  const messages = ['This link could not be read.', 'The image could not be saved.'].map((text) => app.getByText(text));
+  for (const message of messages) await expect(message).toBeVisible();
+  await toPaper(app);
+  for (const message of messages) await expect(message).toBeHidden();
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C Major (Ionian)');
+  await expect(app.locator('.legend')).toBeVisible();
+  await expect(app.locator('.marquee')).toBeHidden();
+  await expect(neck(app)).toHaveCSS('print-color-adjust', 'exact');
+  await expect(app.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  // One page, wider than it is tall: the stylesheet, not the dialog's default, sets the orientation.
+  const pdf = (await app.pdf({ preferCSSPageSize: true })).toString('latin1');
+  const pages = [...pdf.matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/g)];
+  expect(pages).toHaveLength(1);
+  expect(Number(pages[0][1])).toBeGreaterThan(Number(pages[0][2]));
+});
+
+test('the Progression tab prints its current chord, swaps and warnings', async ({ app }) => {
+  const view = {
+    tuning: {
+      name: 'Standard',
+      strings: [['E', 2], ['A', 2], ['D', 3], ['G', 3], ['B', 3], ['E', 4]].map(([note, octave]) => ({ note, octave })),
+    },
+    content: {
+      kind: 'progression',
+      key: { root: 'C', tonality: 'major' },
+      // The pin is a G7 shape, so on D7 it is ignored and named under the neck.
+      chords: [
+        { degree: 1, quality: 'major' },
+        { degree: 5, quality: 'dom7', of: { degree: 5 }, pin: [null, null, 9, 10, 8, 10] },
+        { degree: 5, quality: 'dom7' },
+      ],
+      step: 1,
+    },
+  };
+  const hash = `#v1=${Buffer.from(JSON.stringify(view)).toString('base64url')}`;
+  await app.evaluate((h) => { location.hash = h; }, hash);
+  const heading = app.getByRole('heading', { level: 2 });
+  await expect(heading).toHaveText(/^\s*parent: C Ionian\s+♪ Solo on C Ionian\s*$/);
+  await expect(app.locator('.printed')).toBeHidden();
+  await print(app);
+  await toPaper(app);
+  await expect(heading).toHaveText('D7 (V7/V) — parent: C Ionian — Standard');
+  await expect(app.locator('.layers')).toBeHidden();
+  await expect(app.locator('.voicing')).toBeHidden();
+  await expect(app.locator('.swaps')).toBeVisible();
+  await expect(app.locator('.warn').filter({ hasText: 'Pinned voicing ignored on D7' })).toBeVisible();
 });

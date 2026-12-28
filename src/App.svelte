@@ -609,4 +609,9 @@
   }
   footer .button { color: var(--muted); text-decoration: none; }
   footer .button:hover { text-decoration: underline; }
+
+  @media print {
+    header, .link-error, .tabs, aside, .hint, footer { display: none; }
+    main { display: block; padding: 0; }
+  }
 </style>

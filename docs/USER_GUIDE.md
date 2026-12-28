@@ -47,6 +47,11 @@ view, with the notes you see now: a dragged region, a voicing or the progression
 they are. Its colours follow your light or dark theme. A title above the neck names what is shown and
 the tuning; on the Progression tab it also names the current chord. A very long title is cut to fit.
 
+**Print**, beside them, opens the browser's print dialog for a landscape page, always in light colours.
+The page holds only the heading, the whole neck with the notes you see now, and the legend. The
+Progression tab has no legend: its page has the same title as the image, and under the neck the notes
+to swap and any warnings.
+
 ## Labels
 
 Toggle note **names**, scale **degrees**, or **intervals**. Degrees need a key, so they're only

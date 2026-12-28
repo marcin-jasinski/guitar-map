@@ -175,9 +175,10 @@
   {:else}
     <span>Drag across the neck to show only that part of it.</span>
   {/if}
-  <div class="export" role="group" aria-label="Download the neck">
+  <div class="export" role="group" aria-label="Download or print the neck">
     <button onclick={() => save('svg')} title="Download the neck as an SVG image">SVG</button>
     <button onclick={() => save('png')} title="Download the neck as a PNG image">PNG</button>
+    <button onclick={() => window.print()} title="Print the neck">Print</button>
   </div>
 </div>
 {#if exportFailed}
@@ -389,4 +390,11 @@
   .lbl.ink { fill: var(--ink); font-size: 10px; }
   .mute { fill: var(--inlay); font-size: 18px; font-weight: 700; pointer-events: none; }
   .badge { fill: var(--ink); font-size: 8px; font-weight: 700; }
+
+  /* On paper the whole neck shrinks to the page width: nothing can scroll there (TICKET-035). */
+  @media print {
+    .selbar, .warn, .marquee { display: none; }
+    .scroll { overflow: visible; }
+    svg { min-width: 0; }
+  }
 </style>

@@ -1,7 +1,7 @@
 ---
 id: P2-05
 title: Print the neck on a clean landscape page, and close TICKET-035
-status: ready
+status: done
 plan_tasks: [2.4]
 decisions: [D03]
 spec: []
@@ -70,19 +70,19 @@ Implementation notes:
 - `print-color-adjust` is inherited, so setting it on `:root` covers the neck and the legend swatches (add the `-webkit-` form).
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-035): printing shows no sidebar, tabs, buttons or footer. The page header, the neck's top bar, hints and
+- [x] AC1 (TICKET-035): printing shows no sidebar, tabs, buttons or footer. The page header, the neck's top bar, hints and
       messages from the app are hidden too.
-- [ ] AC2 (TICKET-035): a "Print" button beside PNG and SVG, on all four tabs, calls `window.print()`.
-- [ ] AC3 (TICKET-035): in print the heading, the neck and the legend are visible, and on the Progression tab also the swap sentences and `.warn` lines.
-- [ ] AC4 (TICKET-035): print uses the light colours even when the system theme is dark, with `print-color-adjust: exact`, on a landscape page.
-- [ ] AC5: the whole neck fits the page width; nothing is cut off or scrolls.
-- [ ] AC6 (D03): in print the Progression heading is exactly the export title and "Solo on" is hidden. On screen the heading is
+- [x] AC2 (TICKET-035): a "Print" button beside PNG and SVG, on all four tabs, calls `window.print()`.
+- [x] AC3 (TICKET-035): in print the heading, the neck and the legend are visible, and on the Progression tab also the swap sentences and `.warn` lines.
+- [x] AC4 (TICKET-035): print uses the light colours even when the system theme is dark, with `print-color-adjust: exact`, on a landscape page.
+- [x] AC5: the whole neck fits the page width; nothing is cut off or scrolls.
+- [x] AC6 (D03): in print the Progression heading is exactly the export title and "Solo on" is hidden. On screen the heading is
       unchanged and the print-only text is hidden.
-- [ ] AC7 (TICKET-035): the B2 entry in `wayfinder/backlog.md` still points to TICKET-035.
-- [ ] AC8: `docs/USER_GUIDE.md` describes Print and what appears on paper. `CONTEXT.md` mentions print where it describes the export or `Fretboard.svelte`.
-- [ ] AC9 (brief, "Done when"): `wayfinder/tickets/035-export-diagram.md` has its proven boxes ticked (the manual check stays unticked),
+- [x] AC7 (TICKET-035): the B2 entry in `wayfinder/backlog.md` still points to TICKET-035.
+- [x] AC8: `docs/USER_GUIDE.md` describes Print and what appears on paper. `CONTEXT.md` mentions print where it describes the export or `Fretboard.svelte`.
+- [x] AC9 (brief, "Done when"): `wayfinder/tickets/035-export-diagram.md` has its proven boxes ticked (the manual check stays unticked),
       ends with `## Resolution` (what changed, decisions taken, manual checks still open) and has `status: closed`. Task 2.4 is ticked in `docs/plan.md`.
-- [ ] AC10 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC10 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - Playwright, `e2e/export.spec.ts`, two tests at most: a sidebar tab and the Progression tab.
@@ -111,3 +111,19 @@ For the Resolution, check against the code and the Notes of P2-04, and include:
 - Decisions: D03 (current chord in the Progression title and printed heading); the PNG is 2× the exported SVG with its title band;
   what prints below the neck (Q06); the three local choices above.
 - Manual check still open, also for `REPORT.md`: by eye, the SVG opened on its own looks like the neck on screen, in light and dark theme.
+- Decided: the button group's ARIA label is now "Download or print the neck", because Print is not a download.
+- Decided: the printed Progression heading is a second `<h2 class="printed">`, because hidden text inside the on-screen one would break the existing `toHaveText` check.
+- Checked once by hand with Chromium's PDF output, dark theme, scale and Progression tabs: one landscape page each, light colours, whole neck.
+- No existing test changed.
+
+Test mapping (tester, round 1; SIDEBAR = e2e/export.spec.ts "a sidebar tab prints only its heading, neck and legend, in light colours", PROG = e2e/export.spec.ts "the Progression tab prints its current chord, swaps and warnings"):
+- AC1: SIDEBAR and PROG (shared `toPaper`); SIDEBAR also the unreadable-link and failed-export messages (added).
+- AC2: SIDEBAR (chord, arpeggio, scale) and PROG, `window.print` counted.
+- AC3: SIDEBAR (heading, neck, legend); PROG (heading, neck, swaps, pin warning).
+- AC4: `toPaper` heading colour; SIDEBAR `print-color-adjust`, white body, one landscape PDF page (added).
+- AC5: `toPaper` at 1000 px wide (SIDEBAR and PROG).
+- AC6: PROG; empty progression heading in the "a progression is titled with its current chord" test of the same file (added print check).
+- AC7, AC8, AC9: read in the diff and `wayfinder/backlog.md`. AC10: gate, log `.tmp/P2-05.r1.gate.log`.
+
+### Deferred findings
+- correctness/C1 nit 0.6 src/lib/Progression.svelte:388: The printed Progression heading runs off the right edge of the page when the tuning name is one very long unbroken word.
