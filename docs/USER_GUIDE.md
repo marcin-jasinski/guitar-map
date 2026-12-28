@@ -67,6 +67,12 @@ changes neither your favorites nor your custom tunings. A custom region dragged 
 part of the link. If the browser does not allow copying, the link appears selected in a box below
 the button, ready to copy by hand.
 
+**Opening a link** shows the view it holds, in place of the view you were on, and stops any playback.
+It saves nothing to your favorites or custom tunings: use **Save** if you want to keep the view. The
+link then leaves the address bar, so refreshing the page brings back the view as you last changed it.
+"This link could not be read." means the link is incomplete or damaged, or was not made by Guitar
+Map. Your own view stays, and **Dismiss** hides the message; ask for the link again.
+
 ## Playback
 
 Click any note to hear it. Chords strum low-to-high; scales, arpeggios and progressions play

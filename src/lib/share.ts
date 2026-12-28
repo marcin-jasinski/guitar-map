@@ -29,3 +29,16 @@ export function decodeView(hash: string): Snapshot | null {
     return null;
   }
 }
+
+/**
+ * The view in the address bar's hash, taken out of it so that a refresh restores
+ * the session rather than the old link (TICKET-034). `null` is a hash that cannot
+ * be read, and `undefined` no hash at all.
+ */
+export function takeLink(): Snapshot | null | undefined {
+  // Server rendering has no address bar.
+  if (typeof location === 'undefined' || !location.hash) return undefined;
+  const view = decodeView(location.hash);
+  history.replaceState(null, '', location.href.split('#')[0]);
+  return view;
+}

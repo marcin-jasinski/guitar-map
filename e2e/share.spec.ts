@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, tab, test } from './fixtures';
+import { drag, expect, tab, test } from './fixtures';
 
 type Copied = { __copied: string[] };
 
@@ -152,4 +152,141 @@ test('a later action in the panel replaces the copy message', async ({ app }) =>
     await act();
     await expect(confirmation).toBeHidden();
   }
+});
+
+// ---- opening links -------------------------------------------------------------
+
+const hashOf = (view: unknown) => '#v1=' + Buffer.from(JSON.stringify(view)).toString('base64url');
+const STANDARD = {
+  name: 'Standard',
+  strings: [['E', 2], ['A', 2], ['D', 3], ['G', 3], ['B', 3], ['E', 4]].map(([note, octave]) => ({ note, octave })),
+};
+/** An arpeggio in a custom tuning that the tuning picker has never seen. */
+const ARPEGGIO = {
+  tuning: { name: 'From a friend', strings: [{ note: 'B♭', octave: 1 }, ...STANDARD.strings.slice(1)] },
+  content: { kind: 'arpeggio', root: 'F♯', chord: 'min7' },
+  window: { startFret: 7, width: 4 },
+  labelMode: 'intervals',
+  display: { mode: 'position', octaves: 1, anchor: 0 },
+};
+
+const title = (page: Page) => page.getByRole('heading', { level: 2 });
+const unreadable = (page: Page) => page.getByRole('status').filter({ hasText: 'This link could not be read.' });
+/** The view a refresh would bring back. It is written a moment after a change, so poll it. */
+const session = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('guitar-map/session') ?? 'null'));
+/** A real startup: from the app itself, a new hash alone would not load the page. */
+async function start(page: Page, url: string) {
+  await page.goto('about:blank');
+  await page.goto(url);
+}
+/** What a link clicked in an already running tab does. */
+const openInTab = (page: Page, hash: string) => page.evaluate((h) => void (location.hash = h), hash);
+
+test('a link beats the session, leaves saved data alone, and does not come back on a refresh', async ({ app }) => {
+  // A favorite, a custom tuning and a session of the user's own.
+  await app.getByText(/^Customise strings/).click();
+  await app.getByLabel('String 1 note').selectOption('E♭');
+  await app.getByLabel('Root note').selectOption('G');
+  await app.getByRole('button', { name: '★ Save this view' }).click();
+  await expect.poll(async () => (await session(app))?.content.root).toBe('G');
+  const before = await favorites(app);
+
+  await start(app, `/some/path?from=test${hashOf(ARPEGGIO)}`);
+  await expect(title(app)).toHaveText('F♯m7 arpeggio');
+  await expect(app).toHaveURL(/\/some\/path\?from=test$/);
+  await expect(unreadable(app)).toBeHidden();
+  await expect.poll(() => session(app)).toEqual(ARPEGGIO);
+  expect(await favorites(app)).toBe(before);
+
+  await app.getByLabel('Root note').selectOption('A');
+  await expect.poll(async () => (await session(app)).content.root).toBe('A');
+  await app.reload();
+  await expect(title(app)).toHaveText('Am7 arpeggio');
+  await expect(app.getByText('frets 7–10', { exact: true })).toBeVisible();
+  expect((await session(app)).tuning).toEqual(ARPEGGIO.tuning);
+  expect(await favorites(app)).toBe(before);
+});
+
+test('a copied link opens the same view in another browser', async ({ app, browser }) => {
+  await stubClipboard(app);
+  await app.getByLabel('Root note').selectOption('E♭');
+  await app.getByRole('button', { name: '6 frets' }).click();
+  await copyLink(app).click();
+  await expect.poll(async () => (await copied(app)).length).toBe(1);
+  const [link] = await copied(app);
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await other.route('**/_vercel/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await other.goto(link);
+  await expect(title(other)).toHaveText('E♭ Major (Ionian)');
+  await expect.poll(() => session(other)).toEqual(viewIn(link));
+  await context.close();
+});
+
+test('an unreadable link says so and changes nothing, at startup and in a running tab', async ({ app }) => {
+  // Without a session the startup view is the default one. Wait for the first save, so none is pending.
+  await expect.poll(() => session(app)).not.toBeNull();
+  await app.evaluate(() => localStorage.clear());
+  await start(app, '/#foo');
+  await expect(unreadable(app)).toBeVisible();
+  await expect(title(app)).toHaveText('C Major (Ionian)');
+  await expect(app).toHaveURL(/\/$/);
+
+  await app.getByLabel('Root note').selectOption('G');
+  await expect.poll(async () => (await session(app))?.content.root).toBe('G');
+
+  await start(app, `/?from=test${hashOf(ARPEGGIO).slice(0, -9)}`);
+  await expect(unreadable(app)).toBeVisible();
+  await expect(title(app)).toHaveText('G Major (Ionian)');
+  await expect(app).toHaveURL(/\/\?from=test$/);
+  await app.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(unreadable(app)).toBeHidden();
+
+  await drag(app, 'string 4 fret 5', 'string 2 fret 8');
+  await expect(app.getByText(/^Showing strings/)).toBeVisible();
+  const before = await favorites(app);
+  await openInTab(app, '#foo');
+  await expect(unreadable(app)).toBeVisible();
+  await expect(title(app)).toHaveText('G Major (Ionian)');
+  await expect(app.getByText(/^Showing strings/)).toBeVisible();
+  await expect(app).toHaveURL(/\/\?from=test$/);
+
+  // A link that can be read takes the message away.
+  await openInTab(app, hashOf(ARPEGGIO));
+  await expect(title(app)).toHaveText('F♯m7 arpeggio');
+  await expect(unreadable(app)).toBeHidden();
+  await expect(app).toHaveURL(/\/\?from=test$/);
+  // Like a favorite load: the region goes, the view is saved as the session, favorites stay.
+  await expect(app.getByText(/^Showing strings/)).toBeHidden();
+  await expect.poll(() => session(app)).toEqual(ARPEGGIO);
+  expect(await favorites(app)).toBe(before);
+});
+
+test('a link opened over a playing progression stops it and clears the region', async ({ app }) => {
+  await tab(app, 'progression').click();
+  await drag(app, 'string 4 fret 2', 'string 2 fret 5');
+  await expect(app.getByText(/^Showing strings/)).toBeVisible();
+  await app.getByRole('button', { name: 'Loop' }).click();
+  await app.getByRole('button', { name: '▶ Play progression' }).click();
+  await expect(app.getByRole('button', { name: '■ Stop' })).toBeVisible();
+
+  await openInTab(
+    app,
+    hashOf({
+      tuning: STANDARD,
+      content: {
+        kind: 'progression',
+        key: { root: 'G', tonality: 'major' },
+        chords: [{ degree: 2, quality: 'min7' }, { degree: 5, quality: 'dom7' }],
+        step: 1,
+      },
+    }),
+  );
+  await expect(app.getByRole('button', { name: '▶ Play progression' })).toBeVisible();
+  await expect(app.getByText(/^Showing strings/)).toBeHidden();
+  await expect(app.getByRole('button', { name: /in the Chord tab$/ })).toHaveCount(2);
+  await expect(app.getByRole('button', { name: 'Open Am7 in the Chord tab' })).toBeVisible();
+  // The linked step, not one the old playback moved to.
+  await expect(app.getByRole('button', { name: 'Play D7' })).toBeVisible();
 });

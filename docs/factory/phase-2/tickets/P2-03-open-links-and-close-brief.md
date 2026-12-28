@@ -1,7 +1,7 @@
 ---
 id: P2-03
 title: Open shared links at startup and in a running tab, and close TICKET-034
-status: ready
+status: done
 plan_tasks: [2.2]
 decisions: []
 spec: []
@@ -68,20 +68,20 @@ Implementation notes:
 - Give the message `role="status"` and a button named "Dismiss". Opening a valid link also removes an older message.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-034): a valid link beats the stored session, and the hash is gone from the address bar afterwards; path and query stay.
-- [ ] AC2 (TICKET-034): favorites and custom tunings are unchanged after opening a link, also when the link holds an unknown custom tuning.
-- [ ] AC3 (plan, "Done when"): a copied link opens the same view in another browser.
-- [ ] AC4 (TICKET-034, Q05): an unreadable link gives the normal startup view (the session if there is one), "This link could
+- [x] AC1 (TICKET-034): a valid link beats the stored session, and the hash is gone from the address bar afterwards; path and query stay.
+- [x] AC2 (TICKET-034): favorites and custom tunings are unchanged after opening a link, also when the link holds an unknown custom tuning.
+- [x] AC3 (plan, "Done when"): a copied link opens the same view in another browser.
+- [x] AC4 (TICKET-034, Q05): an unreadable link gives the normal startup view (the session if there is one), "This link could
       not be read." and no hash. The message can be dismissed. In a running tab the view does not change.
-- [ ] AC5 (TICKET-034, Q07): a link opened over a playing progression with a dragged region, on the Progression tab, stops
+- [x] AC5 (TICKET-034, Q07): a link opened over a playing progression with a dragged region, on the Progression tab, stops
       the playback, clears the region and shows the linked view.
-- [ ] AC6 (TICKET-034): once the session is saved, a refresh restores the opened view with later changes, not the old link.
-- [ ] AC7: `src/App.test.ts` and the existing favorite-load e2e tests pass unchanged.
-- [ ] AC8: `docs/USER_GUIDE.md` explains opening a link: it replaces the current view, saves nothing to favorites, and what the
+- [x] AC6 (TICKET-034): once the session is saved, a refresh restores the opened view with later changes, not the old link.
+- [x] AC7: `src/App.test.ts` and the existing favorite-load e2e tests pass unchanged.
+- [x] AC8: `docs/USER_GUIDE.md` explains opening a link: it replaces the current view, saves nothing to favorites, and what the
       error message means. `CONTEXT.md` says a link wins over the session.
-- [ ] AC9 (brief, "Done when"): `wayfinder/tickets/034-share-link.md` has its proven boxes ticked, ends with `## Resolution`
+- [x] AC9 (brief, "Done when"): `wayfinder/tickets/034-share-link.md` has its proven boxes ticked, ends with `## Resolution`
       (what changed, decisions taken, manual checks still open) and has `status: closed`. Task 2.2 is ticked in `docs/plan.md`.
-- [ ] AC10 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC10 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - Playwright, `e2e/share.spec.ts`. Build test links with `Buffer.from(JSON.stringify(view)).toString('base64url')`;
@@ -115,3 +115,18 @@ For the Resolution, check against the code and the Notes of P2-01 and P2-02, and
 - Known limits: a refresh within about 300 ms of opening a link can bring back the older session; a view with an absurdly
   long tuning name can make a link over 16 000 characters, which will not open.
 - Manual checks: the brief lists none.
+- From the P2-02 review (spec-security): the app loads Vercel analytics. Check in the installed package whether it reports the URL hash; if it does, an opened link would send the view out, against "nothing is uploaded" in the user guide. Record the answer here.
+- Analytics answer: an opened link is not sent out, so no code was needed. The installed package (`@vercel/analytics` 2.0.1) reads no URL, it only loads Vercel's script. The public debug build of that script (0.1.3) sends the full `location.href`, hash included, with a page view. The hash is removed while `App` initialises, before `inject()`; in a running tab the script skips a page view when the path is unchanged. Not checked: the production script, which only Vercel serves.
+- Decided: `Progression.svelte`'s own `loadFavorite` wrapper is replaced by the exported `reset()`, because `App.loadView` now calls it for every load and one path is enough.
+- Decided: `takeLink` replaces with `location.href` up to the `#`, not `pathname + search`, because a path starting with `//` would be read as another host and throw.
+- No existing test changed.
+- Test mapping (round 1; `share.spec.ts` is in `e2e/`):
+- AC1: `share.spec.ts` "a link beats the session, ..."; `share.test.ts` takeLink tests.
+- AC2: `share.spec.ts` "a link beats the session, ..." (startup) and "an unreadable link says so ..." (running tab).
+- AC3: `share.spec.ts` "a copied link opens the same view in another browser".
+- AC4: `share.spec.ts` "an unreadable link says so ..." (the tester added the no-session start and the kept region).
+- AC5: `share.spec.ts` "a link opened over a playing progression stops it and clears the region".
+- AC6: `share.spec.ts` "a link beats the session, ..." (reload after a change).
+- AC7: `src/App.test.ts` and `e2e/app.spec.ts` unchanged and passing.
+- AC8, AC9: read in the diff (`USER_GUIDE.md`, `CONTEXT.md`, brief 034, `plan.md`); `takeLink` runs during `mount(App)`, before `inject()`.
+- AC10: gate passed (280 Vitest, 25 Playwright).

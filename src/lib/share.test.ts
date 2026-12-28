@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest';
-import { decodeView, encodeView } from './share';
+import { afterEach, expect, test, vi } from 'vitest';
+import { decodeView, encodeView, takeLink } from './share';
 import type { Snapshot } from './store.svelte';
 import { CHORDS, PRESET_TUNINGS, type Tuning } from './theory';
 import { PROG_CAP, type Chord } from './progression';
@@ -142,4 +142,41 @@ test.each<[string, unknown]>([
   ['a mistyped field', { ...scaleView(), labelMode: 7 }],
 ])('a schema-invalid hash is null: %s', (_, value) => {
   expect(decodeView(hashOf(JSON.stringify(value)))).toBeNull();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** An address bar at `url`; returns the `replaceState` spy. */
+function visit(url: string) {
+  const replaceState = vi.fn();
+  vi.stubGlobal('location', new URL(url));
+  vi.stubGlobal('history', { replaceState });
+  return replaceState;
+}
+const PAGE = 'https://example.com/some/path?from=test';
+
+test('a link is taken out of the address bar, which keeps its path and query', () => {
+  const replaceState = visit(PAGE + encodeView(scaleView()));
+  expect(takeLink()).toStrictEqual(scaleView());
+  expect(replaceState.mock.calls).toEqual([[null, '', PAGE]]);
+});
+
+test.each(['#foo', `#v2=${payload}`, '#v1=***'])('an unreadable link is null, and still taken out: %s', (hash) => {
+  const replaceState = visit(PAGE + hash);
+  expect(takeLink()).toBeNull();
+  expect(replaceState.mock.calls).toEqual([[null, '', PAGE]]);
+});
+
+test.each(['', '#'])('an empty hash is not a link: "%s"', (hash) => {
+  const replaceState = visit(PAGE + hash);
+  expect(takeLink()).toBeUndefined();
+  expect(replaceState).not.toHaveBeenCalled();
+});
+
+test('without an address bar there is no link', () => {
+  vi.stubGlobal('location', undefined);
+  vi.stubGlobal('history', undefined);
+  expect(takeLink()).toBeUndefined();
 });

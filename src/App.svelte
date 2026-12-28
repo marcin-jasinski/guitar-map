@@ -18,14 +18,15 @@
     type Tuning,
   } from './lib/theory';
   import { voicingReadout } from './lib/progression';
+  import { takeLink } from './lib/share';
   import {
     describeContent,
     loadSession,
     saveSession,
     type Content,
     type Display,
-    type Favorite,
     type LabelMode,
+    type Snapshot,
   } from './lib/store.svelte';
   import {
     CHORD_COLORS,
@@ -62,18 +63,21 @@
   };
   const TABS: Tab[] = ['scale', 'chord', 'arpeggio', 'progression'];
 
-  // Read before any state, so the first render is already the restored view (TICKET-032 §3).
-  const session = loadSession();
-  let tuning = $state<Tuning>(session?.tuning ?? structuredClone(PRESET_TUNINGS[0]));
-  let tab = $state<Tab>(session?.content.kind ?? 'scale');
-  let content = $state<Content>(session?.content ?? structuredClone(DEFAULT_CONTENT.scale));
+  // Read before any state, so the first render is already the linked or restored view. A link
+  // wins over the session (TICKET-034), and is out of the address bar before analytics starts.
+  const link = takeLink();
+  const initial = link ?? loadSession();
+  let linkUnreadable = $state(link === null);
+  let tuning = $state<Tuning>(initial?.tuning ?? structuredClone(PRESET_TUNINGS[0]));
+  let tab = $state<Tab>(initial?.content.kind ?? 'scale');
+  let content = $state<Content>(initial?.content ?? structuredClone(DEFAULT_CONTENT.scale));
   // Inactive tabs park their content here; the active tab's lives in `content`.
   const stash: Partial<Record<Tab, Content>> = {};
-  let win = $state(session?.window ?? { startFret: 5, width: 5 });
-  let labelMode = $state<LabelMode>(session?.labelMode ?? 'names');
+  let win = $state(initial?.window ?? { startFret: 5, width: 5 });
+  let labelMode = $state<LabelMode>(initial?.labelMode ?? 'names');
   // Default to the position: the whole neck at once is the reference view, not
   // the working one.
-  let display = $state<Display>(session?.display ?? { mode: 'position', octaves: 1, anchor: 0 });
+  let display = $state<Display>(initial?.display ?? { mode: 'position', octaves: 1, anchor: 0 });
 
   // A dragged region of neck, session-only: a way of looking, like the layer
   // toggles, so it is never saved and never travels with a favorite.
@@ -203,6 +207,9 @@
     playSequence(upDown ? [...run, ...run.slice(0, -1).reverse()] : run);
   }
 
+  // Its own region and playback live inside the tab, out of reach of the state here.
+  let progressionTab = $state<ReturnType<typeof Progression>>();
+
   const snapshot = () => {
     const base = {
       tuning: structuredClone($state.snapshot(tuning)),
@@ -223,21 +230,31 @@
     return () => clearTimeout(timer);
   });
 
-  function loadFavorite(f: Favorite) {
+  /** Replaces the active view with a favorite's or a link's. */
+  function loadView(view: Snapshot) {
     // Neither a region nor a run from the old view belongs to the loaded one (TICKET-032 §2).
     stopSequence();
     selection = null;
-    tuning = structuredClone($state.snapshot(f.tuning));
-    const c = structuredClone($state.snapshot(f.content)) as Content;
-    // A favorite loads into the tab that owns its kind, so it lands somewhere the
+    progressionTab?.reset();
+    tuning = structuredClone($state.snapshot(view.tuning));
+    const c = structuredClone($state.snapshot(view.content)) as Content;
+    // A view loads into the tab that owns its kind, so it lands somewhere the
     // player can see rather than writing into a hidden tab (spec §7).
     stash[tab] = content;
     tab = c.kind;
     content = c;
     // window and labelMode are optional now — progression favorites omit them (§7).
-    win = { ...(f.window ?? { startFret: 5, width: 5 }) };
-    labelMode = f.labelMode ?? 'names';
-    display = { ...(f.display ?? { mode: 'position', octaves: 1, anchor: 0 }) };
+    win = { ...(view.window ?? { startFret: 5, width: 5 }) };
+    labelMode = view.labelMode ?? 'names';
+    display = { ...(view.display ?? { mode: 'position', octaves: 1, anchor: 0 }) };
+  }
+
+  /** A link opened in a running tab (TICKET-034); an unreadable one leaves the view alone. */
+  function openLink() {
+    const view = takeLink();
+    if (view === undefined) return;
+    linkUnreadable = view === null;
+    if (view) loadView(view);
   }
 
   const LABEL_MODES: LabelMode[] = ['names', 'degrees', 'intervals'];
@@ -248,6 +265,7 @@
 </script>
 
 <svelte:window
+  onhashchange={openLink}
   onpointerdown={preloadAudio}
   onkeydown={(e) => {
     preloadAudio();
@@ -265,6 +283,13 @@
   <p class="loading-note" style:visibility={audioStatus.loading ? 'visible' : 'hidden'}>Loading guitar sounds…</p>
 </header>
 
+{#if linkUnreadable}
+  <div class="link-error" role="status">
+    <span>This link could not be read.</span>
+    <button onclick={() => (linkUnreadable = false)}>Dismiss</button>
+  </div>
+{/if}
+
 <div class="tabs" role="tablist" aria-label="View">
   {#each TABS as t}
     <button role="tab" aria-selected={tab === t} onclick={() => switchTab(t)}>{t}</button>
@@ -280,7 +305,7 @@
 
 <main>
   {#if content.kind === 'progression'}
-    <Progression bind:content bind:tuning {snapshot} onLoad={loadFavorite} onBridge={openContent} />
+    <Progression bind:this={progressionTab} bind:content bind:tuning {snapshot} onLoad={loadView} onBridge={openContent} />
   {:else}
   <aside>
     {#if content.kind === 'scale'}
@@ -453,7 +478,7 @@
     {/if}
 
     <TuningPicker bind:tuning />
-    <Favorites {snapshot} onLoad={loadFavorite} />
+    <Favorites {snapshot} onLoad={loadView} />
   </aside>
 
   <section>
@@ -530,7 +555,9 @@
      #app is a flex column (footer, §sticky-footer), and a flex item with auto
      cross-axis margins shrinks to content instead of stretching unless it has
      an explicit width. */
-  header, .tabs, main { width: 100%; max-width: 1920px; margin: 0 auto; }
+  header, .link-error, .tabs, main { width: 100%; max-width: 1920px; margin: 0 auto; }
+
+  .link-error { display: flex; align-items: center; gap: 10px; padding: 8px 24px 0; color: var(--warn); font-size: 0.84rem; }
 
   .tabs { display: flex; gap: 4px; padding: 8px 24px 0; }
   .tabs button { text-transform: capitalize; padding: 7px 16px; }

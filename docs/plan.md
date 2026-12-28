@@ -44,7 +44,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 
 ### Tasks
 - [x] 2.1 Encode and decode a view as a URL hash, with tests — TICKET-034
-- [ ] 2.2 Add "Copy link" and open links at startup and on `hashchange` — TICKET-034
+- [x] 2.2 Add "Copy link" and open links at startup and on `hashchange` — TICKET-034
 - [ ] 2.3 Export the neck as standalone SVG and 2× PNG — TICKET-035
 - [ ] 2.4 Add the print stylesheet and Print button — TICKET-035
 - [ ] 2.5 Parse and merge backup files, with tests — TICKET-045
