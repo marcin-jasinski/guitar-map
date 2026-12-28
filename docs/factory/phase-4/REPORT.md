@@ -1,7 +1,7 @@
 # Factory run report — Phase 4, More chords and scales
 
 - **Run:** phase-4 · started 2026-12-28T18:11:34+01:00 · report written 2026-12-28T19:47:08+01:00 (before the final integration gate and merge)
-- **Outcome:** all 11 tickets done, none parked; the integration gate and the merge into `develop` are pending
+- **Outcome:** integration gate green (check ok, 601 unit, 56 browser tests); merged into local `develop`, not pushed
 - **Branch:** `factory/phase-4` · base 0bfcbf1 · last code commit 85636d9 · nothing is pushed
 
 There are now 33 chord types, six more scales, and links between chords and scales in both directions.
