@@ -105,6 +105,9 @@ Click any note to hear it. Chords strum low-to-high; scales, arpeggios and progr
 their notes in sequence. Playback follows what's actually drawn — step to a different voicing
 or octave and the sound moves with it.
 
+**Stop** cuts a scale or arpeggio run at once, including the note that is sounding, and so does
+switching tabs or loading a favorite. Notes and chords you click yourself ring on.
+
 ## Keyboard
 
 - **← / →** — nudge the current position/voicing/octave-root, same as the on-screen arrows.

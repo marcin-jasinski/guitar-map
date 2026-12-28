@@ -1,7 +1,7 @@
 ---
 id: P3-03
 title: Give playback its own output, so Stop cuts what it started
-status: ready
+status: done
 plan_tasks: [3.2]
 decisions: [D01]
 spec: []
@@ -63,15 +63,15 @@ Implementation notes (names are suggestions, the behaviour is binding):
   counting samples only: existing tests rely on exact counts.
 
 ## Acceptance criteria
-- [ ] AC1 (D01): after Stop during a scale run, the sound level falls to near zero within about 0.25 s, and no new note starts.
-- [ ] AC2 (D01): changing the tab or loading a favorite during a run cuts it in the same way.
-- [ ] AC3 (D01): Play straight after Stop is audible, throws nothing, and does not bring back the old notes.
-- [ ] AC4 (D01): a note the player clicked still sounds after Stop and after a tab change.
-- [ ] AC5 (D01): a run that ends by itself does not fade; its last note rings out.
-- [ ] AC6 (TICKET-033): the `audio.test.ts` timings are unchanged. Each sample file is still downloaded only once, and Tone.js is still loaded lazily.
-- [ ] AC7: `docs/USER_GUIDE.md` (Playback) and the audio row in `CONTEXT.md` say that Stop cuts what playback started, while notes and chords you
+- [x] AC1 (D01): after Stop during a scale run, the sound level falls to near zero within about 0.25 s, and no new note starts.
+- [x] AC2 (D01): changing the tab or loading a favorite during a run cuts it in the same way.
+- [x] AC3 (D01): Play straight after Stop is audible, throws nothing, and does not bring back the old notes.
+- [x] AC4 (D01): a note the player clicked still sounds after Stop and after a tab change.
+- [x] AC5 (D01): a run that ends by itself does not fade; its last note rings out.
+- [x] AC6 (TICKET-033): the `audio.test.ts` timings are unchanged. Each sample file is still downloaded only once, and Tone.js is still loaded lazily.
+- [x] AC7: `docs/USER_GUIDE.md` (Playback) and the audio row in `CONTEXT.md` say that Stop cuts what playback started, while notes and chords you
       click ring on. The row names the file `audio.svelte.ts`, here and in the `README.md` table (both now say `audio.ts`).
-- [ ] AC8 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC8 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - Playwright, `e2e/playback.spec.ts` (new), after `loadAudio`, two tests at most:
@@ -94,3 +94,16 @@ Implementation notes (names are suggestions, the behaviour is binding):
 - Ticking task 3.2 in `docs/plan.md`: P3-06 completes it.
 
 ## Notes
+- Decided: a run that ends by itself keeps its output until the next run, Stop, tab change or view load, because that needs no extra timer and leaves the last note alone (AC5). Those actions do cut a last note that is still ringing.
+- Decided: the browser test measures how long sound goes on after a press inside the page, for Stop, a tab change and a favorite. With the cut disabled it fails (about 0.55 s against 0.08 s with it; limit 0.25 s).
+- No existing test was changed. AC5 has no automated test: the end-of-run callback in `playSequence` only clears `sequencing`.
+
+AC to test mapping (tester, round 1; `e2e/playback.spec.ts`, "first" and "second" are its two tests):
+- AC1: first test, Stop pass of the loop (sound ends under 0.25 s, no new sample).
+- AC2: first test, tab change and favorite passes of the loop. Bridges (`openContent`) are reachable only from the Progression tab, where no run can be on.
+- AC3: first test, second Play after Stop is audible, no page error (fixture), and the finished run has no extra starts (ADDED).
+- AC4: second test (clicked note rings on after Stop and after a tab change). Chord strums use the same sampler (read in `audio.svelte.ts`).
+- AC5: first test, `runOut`: a run left to end by itself keeps sounding over 0.4 s after its last note starts (ADDED; replaces "AC5 has no automated test" above).
+- AC6: unchanged `src/lib/audio.test.ts`; first test (8 distinct sample requests, the library's script loads after the first gesture).
+- AC7: read the diff of `docs/USER_GUIDE.md`, `CONTEXT.md`, `README.md`.
+- AC8: gate passes (363 unit, 38 browser); `playback.spec.ts` passed 10 of 10 with `--repeat-each=5`.

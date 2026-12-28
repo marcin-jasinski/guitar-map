@@ -58,7 +58,19 @@ type Transport = {
   stop(): void;
 };
 
+/** Where a run plays (TICKET-033). `cut` fades it out for good: notes already handed to
+ *  Web Audio cannot be taken back, so an output is discarded, never faded back in. */
+type Output = { sampler: Sampler; cut(): void };
+
+const CUT_FADE = 0.04;
+/** Well after the fade, so nothing is disconnected while it can still be heard. */
+const DISPOSE_AFTER_MS = 500;
+
+/** Notes and chords the player clicks: Stop leaves them ringing. */
 let sampler: Sampler | undefined;
+let newOutput: (() => Output) | undefined;
+/** The latest run's output. It outlives a run that ends by itself, whose last note rings out. */
+let output: Output | undefined;
 let transport: Transport | undefined;
 let now: (() => number) | undefined;
 let loadingPromise: Promise<void> | undefined;
@@ -74,11 +86,28 @@ function ensureLoaded(): void {
   loadingPromise = (async () => {
     const Tone = await import('tone');
     await Tone.start(); // the audio context may only start on a user gesture
-    const s = new Tone.Sampler({ urls: SAMPLES, baseUrl: BASE_URL }).toDestination();
+    // Downloaded once, then shared by every sampler.
+    const buffers = new Tone.ToneAudioBuffers({ urls: SAMPLES, baseUrl: BASE_URL });
     await Tone.loaded();
+    const newSampler = () =>
+      new Tone.Sampler({ urls: Object.fromEntries(Object.keys(SAMPLES).map((n) => [n, buffers.get(n)])) });
+    newOutput = () => {
+      const gain = new Tone.Gain().toDestination();
+      const s = newSampler().connect(gain);
+      return {
+        sampler: s,
+        cut() {
+          gain.gain.rampTo(0, CUT_FADE, Tone.immediate()); // now() would add the lookahead
+          setTimeout(() => {
+            s.dispose();
+            gain.dispose();
+          }, DISPOSE_AFTER_MS);
+        },
+      };
+    };
     now = () => Tone.now();
     transport = Tone.getTransport();
-    sampler = s;
+    sampler = newSampler().toDestination();
     audioStatus.loading = false;
   })();
 }
@@ -97,11 +126,14 @@ export const playNote = (midi: number) => withSampler((s, t) => scheduleNote(s, 
 /** Chords: a quick low→high strum. */
 export const strum = (midis: number[]) => withSampler((s, t) => scheduleStrum(s, t, midis));
 
-/** Cancel a running sequence's pending notes. Sampler.releaseAll can't do this:
- *  triggerAttackRelease forgets its sources the moment it schedules them. */
+/** Cancel a running sequence's pending notes and cut the ones it already started.
+ *  Sampler.releaseAll can't do this: triggerAttackRelease forgets its sources the
+ *  moment it schedules them. */
 export function stopSequence(): void {
   transport?.cancel();
   transport?.stop();
+  output?.cut();
+  output = undefined;
   audioStatus.sequencing = false;
 }
 
@@ -111,9 +143,10 @@ export function stopSequence(): void {
  * yet sounded; a new run replaces any old one instead of playing over it.
  */
 export const playSequence = (midis: number[], gap = 0.3) =>
-  withSampler((s) => {
+  withSampler(() => {
     const tr = transport!;
     stopSequence();
+    const { sampler: s } = (output = newOutput!());
     const deferred: Sampler = {
       triggerAttackRelease: (hz, dur, t) => tr.schedule((time) => s.triggerAttackRelease(hz, dur, time), t),
     };

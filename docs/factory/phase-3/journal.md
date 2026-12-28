@@ -16,3 +16,8 @@
 2026-12-28T15:55:02+01:00 P3-02 test@sonnet r1 PASS (363 unit, 36 e2e); test-guard clean
 2026-12-28T15:55:35+01:00 P3-02 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
 2026-12-28T15:55:35+01:00 P3-02 gate PASS, committing
+2026-12-28T15:55:36+01:00 P3-02 committed b76b876
+2026-12-28T15:58:19+01:00 P3-03 implement@inherit DONE (363 unit, 38 e2e)
+2026-12-28T16:01:47+01:00 P3-03 test@sonnet r1 PASS (363 unit, 38 e2e, playback x5 stable); test-guard clean
+2026-12-28T16:02:41+01:00 P3-03 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
+2026-12-28T16:02:41+01:00 P3-03 gate PASS, committing
