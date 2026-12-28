@@ -10,7 +10,7 @@ const win = { startFret: 5, width: 5 };
 const scale: Content = { kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: null };
 const chord: Content = { kind: 'chord', slots: [{ root: 'F', type: 'major' }] };
 
-const draw = (content: Content, display: Display, w = win, selection: NeckSelection | null = null) => {
+const draw = (content: Content, display: Display, w = win, selection: NeckSelection | null = null, onPickCell?: () => void) => {
   const dots = noteMap(content, 'names');
   const neck = board(tuning, w, content, dots, display);
   return render(Fretboard, {
@@ -23,6 +23,7 @@ const draw = (content: Content, display: Display, w = win, selection: NeckSelect
       onCenter: () => {},
       onPlayNote: () => {},
       onPickRoot: () => {},
+      onPickCell,
     },
   }).body;
 };
@@ -66,6 +67,12 @@ test('strings are numbered from the high e down, and muted ones get a ×', () =>
   // F on the low E (index 0) at fret 1 is string 6.
   expect(body).toContain('string 6 fret 1"');
   expect(body.match(/>×</g)).toHaveLength(2);
+});
+
+test('a neck that reports the clicked cell does not offer dragging (TICKET-036)', () => {
+  const whole: Display = { mode: 'whole', octaves: 1, anchor: 0 };
+  expect(draw(scale, whole)).toContain('Drag across the neck');
+  expect(draw(scale, whole, win, null, () => {})).not.toContain('Drag across the neck');
 });
 
 test('position mode keeps the window band', () => {

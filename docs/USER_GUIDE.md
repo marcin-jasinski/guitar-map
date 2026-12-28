@@ -1,9 +1,9 @@
 # User Guide
 
-Guitar Map shows scale, chord, arpeggio and progression shapes on a fretboard, in whatever
-tuning you play. Nothing is pre-drawn — everything is computed live, so any tuning works.
+Guitar Map shows scale, chord, arpeggio and progression shapes on a fretboard, or a shape you
+set yourself, in whatever tuning you play, and quizzes you on the notes and intervals of the neck, by eye and by ear. Nothing is pre-drawn — everything is computed live, so any tuning works.
 
-## The four tabs
+## The six tabs
 
 - **Scale** — pick a root and a scale. The scales are listed under four headings: Major modes, Minor
   (natural, harmonic, melodic), Pentatonic and blues (minor and major of each), and Dominant and
@@ -41,9 +41,46 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
   You can also type a chord symbol, such as `Dm7`. Common spellings work too: `M7`, `Maj7` or `Δ` for
   `maj7`; `min` or `-` for `m`, as in `C-7`; `dim`, `aug` and `ø`; `69` for `6/9`; `7alt` for `7♯9`;
   `#` and `b` for `♯` and `♭`; and parentheses, as in `G7(b9)` or `Cm(maj7)`.
+- **Identify** — set a shape of your own, one fret per string. Click a position on the neck to set that
+  string's fret, and click its note to mute the string; a muted string shows × at the nut. The
+  **String 1 fret** to **String 6 fret** menus do the same from the keyboard or a touch screen: `×` is
+  muted and `0` is open. **Play** strums the notes you set and is off while every string is muted;
+  **Clear** mutes them all. The tab starts from an open C shape, `x-3-2-0-1-0`, in any tuning with six
+  strings, and with every string muted in others. Another tuning with as many strings keeps your frets;
+  a change of the string count starts over. The notes always show their names, and clicking one does not
+  play it.
+  Under the neck, the chord name that fits best is shown large, and any others under **Also**. They are named
+  by the notes that sound, so the same frets can have another name in another tuning. "(no 5th)" after a name
+  means the shape leaves out the chord's 5th, as `3-x-3-4-x-x` does for G7. The notes take the best name's
+  spelling and colors, and **B** marks the bass of a slash chord. **Open in Chord tab** beside a name shows
+  that chord alone in the Chord tab, slash bass included, from its first shape and not the one you set; your
+  frets are still there when you come back. "Add at least three different notes" means there is too little to
+  name: the same note in another octave does not count. If no name fits, the notes are listed with "No common
+  chord name fits", and they all have one neutral color.
+- **Practice** — three quizzes; pick one under **Quiz**. **Name the note**: the neck shows one dot marked `?`, and you pick its note from the 12
+  buttons below. Only your first answer counts. After a right one the next question comes by itself; after
+  a wrong one the neck shows the right note until you press **Next**. The score shows right answers out of
+  all, and the streak counts right answers in a row. **Fret range** sets where the questions come from
+  (frets 0–4, 0–12 or 0–24; 0–12 to begin with), and **Natural notes only** leaves out sharps and flats.
+  Changing the quiz or either setting starts the score over; changing the tuning only brings a new question.
+  Clicking a dot plays nothing, since the sound could give the answer away.
+  **Find the interval**: the neck shows a root, and you find, say, its ♭3. Click it on the neck, or choose its
+  string (1 is the highest) and fret below and press **Check**. Any octave is right; after a wrong answer the
+  neck shows every right place in the range. The shown root does not count as an answer: for an 8, pick another
+  place with its note. The highlighted frets are the range, and clicks beyond them do nothing. This quiz has no
+  **Natural notes only**.
+  **Hear the interval**: a root and then a higher note are played, with nothing on the neck, and you pick the
+  interval from 12 buttons, `♭2` to `8`. **Replay** or the `R` key plays the two notes again, as often as you
+  like, also after your answer; press it too if the first question came while the guitar sounds were still
+  loading. After your answer the neck shows both notes. **Fret range** sets where the notes come from, and
+  there is no **Natural notes only** here either. Changing the quiz or leaving the tab stops the sound. Settings and score are not saved: they
+  start over when you leave the tab. There are no favorites or links here.
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
-brings back the view you were on, tuning included; the other tabs start fresh.
+brings back the view you were on, tuning included; the other tabs start fresh. Practice leaves the
+other tabs as they were, and refreshing on it brings back the last view you had on another tab.
+A chord or scale opened from another tab starts at its first shape or root. A region you dragged on the neck
+stays in force, though, and can clip what opens until you clear it.
 
 ## How much of the neck to show ("Show")
 
@@ -60,7 +97,9 @@ brings back the view you were on, tuning included; the other tabs start fresh.
   chord voicing, or octave-start root.
 
 You can also **drag a rectangle directly on the fretboard** to select a custom region — this is
-a session-only way of looking, not saved with favorites.
+a session-only way of looking, not saved with favorites. The Identify tab has none of these
+controls: it always shows the whole neck with the frets you set, and dragging does nothing there.
+The same goes for the Practice tab, with its question.
 
 ## Saving the neck as an image
 
@@ -68,16 +107,19 @@ a session-only way of looking, not saved with favorites.
 size, and PNG opens everywhere. The image always holds the whole neck, even the part scrolled out of
 view, with the notes you see now: a dragged region, a voicing or the progression's layers stay as
 they are. Its colours follow your light or dark theme. A title above the neck names what is shown and
-the tuning; on the Progression tab it also names the current chord. A very long title is cut to fit.
+the tuning; on the Progression tab it also names the current chord, and on the
+Identify tab the best chord name comes before the frets. On the Practice tab it names the quiz, never
+the answer. A very long title is cut to fit.
 
 **Print**, beside them, opens the browser's print dialog for a landscape page, always in light colours.
-The page holds only the heading, the whole neck with the notes you see now, and the legend. The
-Progression tab has no legend: its page has the same title as the image, and under the neck the notes
-to swap and any warnings.
+The page holds only the heading, the whole neck with the notes you see now, and the legend; the
+Identify tab adds its best chord name. The Practice and Progression tabs have no legend. The
+page of the Progression tab has the same title as the image, and under the neck the notes to swap and
+any warnings.
 
 ## Labels
 
-Toggle note **names**, scale **degrees**, or **intervals**. Degrees need a key, so they're only
+Toggle note **names**, scale **degrees**, or **intervals**; the Identify tab always shows names. Degrees need a key, so they're only
 offered on the Scale tab. With 2+ chords overlaid, labels lock to names (there's no single root
 to number degrees against).
 
@@ -98,7 +140,9 @@ and 7/8-string guitars work the same way.
 
 **Save** captures the whole current view — tuning, what's selected, the window/label
 state — so **Load** restores it exactly. Loading also clears a custom region dragged on the neck
-and stops any playback. Rename or delete from the favorites panel. Custom
+and stops any playback. Rename or delete from the favorites panel. A view of
+the Identify tab is saved under its best chord name, frets and tuning, such as `C (x-3-2-0-1-0) — Standard`, or
+under the frets and tuning alone if no name fits. Custom
 tunings you build are also remembered on their own, so they reappear in the tuning picker even
 without saving a favorite.
 
@@ -129,7 +173,7 @@ a newer version or is over 5 MB is refused, and nothing changes.
 
 ## Playback
 
-Click any note to hear it. Chords strum low-to-high; scales and arpeggios play their notes in
+Click any note to hear it, except on the Identify and Practice tabs. Chords strum low-to-high; scales and arpeggios play their notes in
 sequence. Playback follows what's actually drawn — step to a different voicing or octave and the
 sound moves with it.
 
@@ -177,4 +221,10 @@ does switching tabs or loading a favorite. Notes and chords you click yourself r
 ## Keyboard
 
 - **← / →** — nudge the current position/voicing/octave-root, same as the on-screen arrows.
-  (Ignored while a text input, select, or textarea has focus.)
+  (Ignored on the Identify and Practice tabs, and while a text input, select, or textarea has focus.)
+- **Tab**, then **Enter** or **Space** — play the note you are on, or on the Identify tab mute its
+  string, which moves you to that string's menu. On the Practice tab it plays nothing.
+- **Enter** — on the Practice tab, pick the answer you are on, and after a wrong answer go to the next
+  question.
+- **R** — in "Hear the interval" on the Practice tab, play the two notes again. (Ignored while a text input
+  or select has focus.)

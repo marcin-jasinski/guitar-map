@@ -58,6 +58,15 @@ test('each tab keeps its own content', async ({ app }) => {
   await expect(app.getByRole('heading', { level: 2 })).toHaveText('G');
 });
 
+test('no tab makes the page wider than a phone screen', async ({ app }) => {
+  await app.setViewportSize({ width: 360, height: 800 });
+  for (const name of ['scale', 'chord', 'arpeggio', 'progression', 'identify', 'practice']) {
+    await tab(app, name).click();
+    await expect(tab(app, name)).toHaveAttribute('aria-selected', 'true');
+    expect(await app.evaluate(() => document.documentElement.scrollWidth), name).toBeLessThanOrEqual(360);
+  }
+});
+
 test('all three chord-type pickers list the types under six headings', async ({ app }) => {
   const groups = [
     ['Triads', ['major', 'minor', 'dim', 'aug']],
@@ -443,6 +452,31 @@ test('a scale degree opens in the Chord tab or joins its overlay, up to three ch
   await expect(hint).toBeVisible();
   await open.click();
   await showsSlots([['G', 'dom7']]);
+});
+
+test('a link to another tab starts at the first shape or root, a plain tab switch keeps the step', async ({ app }) => {
+  const next = app.getByRole('button', { name: 'Next', exact: true });
+  await app.getByRole('button', { name: 'Octaves', exact: true }).click();
+  await tab(app, 'chord').click();
+  await next.click();
+  await next.click();
+  await expect(app.getByText(/^Shape 3 of/)).toBeVisible();
+  await tab(app, 'scale').click();
+  await expect(app.getByText(/^Root 3 of/)).toBeVisible();
+  await tab(app, 'chord').click();
+  await expect(app.getByText(/^Shape 3 of/)).toBeVisible();
+
+  await tab(app, 'scale').click();
+  await app.locator('.chips').getByRole('button', { name: /^V\s*G$/ }).click();
+  await app.getByRole('button', { name: 'Open in Chord tab' }).click();
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText('G');
+  await expect(app.getByText(/^Shape 1 of/)).toBeVisible();
+
+  await next.click();
+  await expect(app.getByText(/^Shape 2 of/)).toBeVisible();
+  await app.getByRole('button', { name: 'G Mixolydian', exact: true }).click();
+  await expect(tab(app, 'scale')).toHaveAttribute('aria-selected', 'true');
+  await expect(app.getByText(/^Root 1 of/)).toBeVisible();
 });
 
 test('a degree spelled outside the root menu opens under its enharmonic root, and a loaded overlay counts', async ({ app }) => {

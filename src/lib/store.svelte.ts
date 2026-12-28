@@ -16,6 +16,7 @@ import {
   type Pitch,
   type Tuning,
 } from './theory';
+import { identifyFrets } from './identify';
 import {
   BEATS_PER_BAR,
   MAX_BEATS,
@@ -23,6 +24,7 @@ import {
   MIN_BPM,
   PROG_CAP,
   numeralOf,
+  voicingReadout,
   type BeatsPerBar,
   type Chord,
   type Deg,
@@ -42,7 +44,9 @@ export type Content =
   | { kind: 'arpeggio'; root: string; chord: string }
   | { kind: 'chord'; slots: ChordSlot[] }
   /** Absent `bpm` and `beatsPerBar` mean the defaults in `progression.ts` (TICKET-033). */
-  | { kind: 'progression'; key: Key; chords: Chord[]; step: number; bpm?: number; beatsPerBar?: BeatsPerBar };
+  | { kind: 'progression'; key: Key; chords: Chord[]; step: number; bpm?: number; beatsPerBar?: BeatsPerBar }
+  /** One fret per string of the tuning, low to high; `null` is a muted string (TICKET-036). */
+  | { kind: 'identify'; frets: (number | null)[] };
 
 /** The progression variant, for the tab component and persistence (§7). */
 export type ProgressionContent = Extract<Content, { kind: 'progression' }>;
@@ -67,8 +71,8 @@ export type Favorite = {
   name: string;
   tuning: Tuning;
   content: Content;
-  /** Optional: the progression tab uses none of these, so its favorites omit
-   *  them (§7). Existing favorites all carry both, so nothing breaks. */
+  /** Optional: the progression and Identify tabs use none of these, so their favorites
+   *  omit them (§7, TICKET-036). Existing favorites all carry both, so nothing breaks. */
   window?: FretWindow;
   labelMode?: LabelMode;
   /** Optional so favorites saved before display modes existed still load. */
@@ -119,12 +123,20 @@ export const describeContent = (c: Content): string =>
   : c.kind === 'arpeggio' ? `${chordSymbol(c.root, c.chord)} arpeggio`
   : c.kind === 'chord' ?
     c.slots.map((s) => chordSymbol(s.root, s.type, c.slots.length === 1 ? s.bass : undefined)).join(' + ')
+  : c.kind === 'identify' ? voicingReadout(c.frets)
   : describeProgression(c);
 
+/** For a text with no chord name beside it: the best match goes in front of an Identify view's frets (TICKET-036). */
+export const describeView = (content: Content, tuning: Tuning): string => {
+  const best = content.kind === 'identify' ? identifyFrets(tuning, content.frets)[0] : undefined;
+  const text = describeContent(content);
+  return best ? `${chordSymbol(best.root, best.type, best.bass)} (${text})` : text;
+};
+
 export const favoriteName = (f: Snapshot) => {
-  const parts = [describeContent(f.content), f.tuning.name || autoLabel(f.tuning)];
-  // The fret range is meaningless for a progression, which has no window (§7).
-  if (f.content.kind !== 'progression' && f.window) {
+  const parts = [describeView(f.content, f.tuning), f.tuning.name || autoLabel(f.tuning)];
+  // The fret range is meaningless for a progression and for Identify, which have no window (§7).
+  if (f.content.kind !== 'progression' && f.content.kind !== 'identify' && f.window) {
     parts.push(`frets ${f.window.startFret}–${f.window.startFret + f.window.width - 1}`);
   }
   return parts.join(' — ');
@@ -241,12 +253,11 @@ function parseDeg(raw: unknown): Deg | null {
   return { degree: d.degree, ...(d.alter !== undefined && { alter: d.alter }) };
 }
 
-/** Form only. A pin that does not fit the tuning is kept on purpose: going back
- *  to the old tuning revives it (TICKET-032 §5). */
-function parsePin(raw: unknown): (number | null)[] | null {
+/** One fret per string. Form only: whether they fit the tuning is for the caller to say. */
+function parseFrets(raw: unknown): (number | null)[] | null {
   if (!Array.isArray(raw) || raw.length < 4 || raw.length > 8) return null;
-  const pin: unknown[] = [...raw];
-  return pin.every((fret) => fret === null || isInt(fret, 0, LAST_FRET)) ? (pin as (number | null)[]) : null;
+  const frets: unknown[] = [...raw];
+  return frets.every((fret) => fret === null || isInt(fret, 0, LAST_FRET)) ? (frets as (number | null)[]) : null;
 }
 
 function parseChordEntry(raw: unknown): Chord | null {
@@ -254,7 +265,9 @@ function parseChordEntry(raw: unknown): Chord | null {
   const deg = parseDeg(raw);
   if (!ch || !deg || !isKeyOf(CHORDS, ch.quality)) return null;
   const of = parseOptional(ch.of, parseDeg);
-  const pin = parseOptional(ch.pin, parsePin);
+  // A pin that does not fit the tuning is kept on purpose: going back to the old
+  // tuning revives it (TICKET-032 §5).
+  const pin = parseOptional(ch.pin, parseFrets);
   if (of === null || pin === null) return null;
   if (ch.beats !== undefined && !isInt(ch.beats, 1, MAX_BEATS)) return null;
   return {
@@ -304,6 +317,10 @@ function parseContent(raw: unknown): Content | null {
         ...(c.beatsPerBar !== undefined && { beatsPerBar: c.beatsPerBar }),
       };
     }
+    case 'identify': {
+      const frets = parseFrets(c.frets);
+      return frets && { kind: 'identify', frets };
+    }
     default:
       return null;
   }
@@ -338,6 +355,8 @@ export function parseSnapshot(raw: unknown): Snapshot | null {
   const labelMode = parseOptional(s.labelMode, parseLabelMode);
   const display = parseOptional(s.display, parseDisplay);
   if (!tuning || !content || window === null || labelMode === null || display === null) return null;
+  // Unlike a pin, these frets are the whole view, so they have to fit its tuning (TICKET-036).
+  if (content.kind === 'identify' && content.frets.length !== tuning.strings.length) return null;
   return {
     tuning,
     content,

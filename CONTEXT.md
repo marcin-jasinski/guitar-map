@@ -12,8 +12,9 @@ living summary; the spec is the archive.
 ## What it is
 
 A client-side tool that computes scale, chord, and arpeggio shapes on a guitar (or bass) neck
-in any tuning, plus a fourth tab for chord progressions. Nothing is per-tuning authored: every
-shape is derived at runtime from an interval formula and a tuning definition.
+in any tuning, plus a tab for chord progressions, an Identify tab, where the player sets the
+frets and gets the chord's name, and a Practice tab with quizzes on the notes and intervals of the neck, one of them by ear. Nothing is per-tuning authored: every shape the app offers is derived at runtime from an
+interval formula and a tuning definition.
 
 ## Tech stack
 
@@ -34,17 +35,21 @@ shape is derived at runtime from an interval formula and a tuning definition.
 |---|---|
 | `src/lib/theory.ts` | Pure music theory: scales, chords, the diatonic chords (triads or sevenths) of a 7-note scale, the scales that fit a chord, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
+| `src/lib/identify.ts` | Names a set of notes: `identifyChord` gives the chords that fit, best first, and `identifyFrets` does the same for one fret per string in a tuning, whose notes `fretMidis` gives. `defaultFrets` gives the frets the Identify tab starts from. Pure; imports only `theory.ts`. |
+| `src/lib/quiz.ts` | The three practice quizzes, in any tuning: `newRound` and `nextRound` make a question from an injected `rng`, never the last one again; `checkAnswer` judges an answer and `answerRound` scores the first one. `answerCells` gives the right cells of "Find the interval", never the shown root. Also the labels of the note and interval buttons. Pure; imports only `theory.ts`. |
 | `src/lib/transport.ts` | The timing of one lap of a progression: `planLap` gives every beat, accent and strum, how long each strum rings, and the lap duration; `commitBpm` makes a typed tempo valid. Pure; no sound. |
-| `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
-| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot` and `parseTuning`, which validate an untrusted view snapshot or tuning. |
+| `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. `identifyDots` gives an Identify view the dots of its best chord match, or neutral ones. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
+| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot` and `parseTuning`, which validate an untrusted view snapshot or tuning. Also words a view: `describeContent` from its content alone, `describeView` with the best chord match in front of an Identify view's frets, for favorite names and the exported title. |
 | `src/lib/share.ts` | A view as a link: `encodeView` turns a `Snapshot` into a URL hash, `decodeView` reads one back through `parseSnapshot`, and `takeLink` reads the address bar's hash and removes it. |
 | `src/lib/export.ts` | The neck as a file: `standaloneSvg` copies the drawn neck with its styles inline and a title above it, `fitTitle` shrinks or cuts a long title, `svgBlob` and `pngBlob` make the files (the PNG at 2×), `fileSlug` makes the file name, and `downloadBlob` saves any blob. |
 | `src/lib/backup.ts` | The backup file: `backupText` and `backupFileName` write it, `parseBackup` reads an untrusted one, `mergeBackup` adds it to the saved favorites and custom tunings, and `importReport` words the result. |
 | `src/lib/audio.svelte.ts` | Sampler playback: single note, strum (chord), a scale or arpeggio run lap by lap, and a progression lap by lap as `planLap` times it, with a synthesised metronome click, reporting each chord as its strum falls due so the highlight follows, also when the chords are switched off. Each lap is asked for as it begins, so a change is heard from the next lap. One run plays at a time, through its own output, so Stop cuts what playback started, while notes and chords the player clicks ring on. Pure scheduling functions are unit-tested against a stubbed sampler. |
-| `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, the tempo and loop of scale and arpeggio playback, wires `view.ts` output into `Fretboard.svelte`. |
-| `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG, PNG and Print buttons. Each component's own `@media print` rules hide what does not go on paper; `app.css` sets the page and its light colours. |
+| `src/App.svelte` | Tab state, per-tab content stash, sidebar controls (the Identify tab's too), the tempo and loop of scale and arpeggio playback, wires `view.ts` output into `Fretboard.svelte`. |
+| `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG, PNG and Print buttons. With the optional `onPickCell`, a click on the neck only reports its string and fret, and dragging is off. Each component's own `@media print` rules hide what does not go on paper; `app.css` sets the page and its light colours. |
 | `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs), with the tempo, beats-per-bar and chord-length controls and the Loop, Click, Count-in and Chords switches. |
+| `src/lib/Practice.svelte` | The Practice tab, with the quizzes "Name the note", "Find the interval" and "Hear the interval": the quiz picker, the question on the neck or, for the last, played as a run that `stopSequence` cuts, the answer buttons or the string and fret selects, the settings, the score, and the timer and focus between questions. The rules are in `quiz.ts`. Its state lasts only while the tab is open, and it offers no favorites or links. |
 | `src/lib/ScalesThatFit.svelte` | The "Scales that fit" list of the Chord tab (one chord) and the Arpeggio tab: what `scalesFor` in `theory.ts` returns, the first 5 until "Show all". An entry opens its scale on the Scale tab, on the chord's root taken through `menuRoot`. |
+| `src/lib/ChordNames.svelte` | The chord matches of the Identify tab, under the neck: the best one large, the others as "also", each opening in the Chord tab; or what is missing for a name. On paper only the best name stays. |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and the custom tuning builder. |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. Its Export and Import buttons save and merge a backup file. |
 
@@ -55,7 +60,7 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 ## Domain glossary
 
 - **`Content`** — what's selected to view: a tagged union over `scale` / `chord` (1–3 slots,
-  ≥2 = overlay) / `arpeggio` / `progression`. Each tab keeps its own `Content` in a stash, so
+  ≥2 = overlay) / `arpeggio` / `progression` / `identify`. Each of these tabs keeps its own `Content` in a stash, so
   switching tabs doesn't lose your place (bridges between tabs set a target tab's content and
   switch to it, e.g. sending a progression chord to the Chord tab). A scale degree's chord can replace
   the Chord tab's content or join its stashed slots, up to 3; with nothing stashed it comes alone,
@@ -63,7 +68,15 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   `sevenths`, which makes its diatonic chords sevenths; absent means triads. A progression may also hold a
   tempo `bpm` (40–240, default 100), a meter `beatsPerBar` (2, 3, 4 or 6, default 4) and, on each
   chord, a length `beats` (1–16, default 4 in every meter). All three are optional; an absent
-  field stays absent when parsed and means its default.
+  field stays absent when parsed and means its default. `identify` holds `frets`, one entry per
+  string from the lowest, `null` for a muted one. Their number always equals the tuning's string
+  count: `App.svelte`'s `setTuning` resets them to `defaultFrets` when the count changes, and
+  `parseSnapshot` refuses a view where they differ ([TICKET-036](wayfinder/tickets/036-chord-identifier.md)).
+- **Practice** — a tab, but not a `Content` kind. While it is open, the view of the last content tab stays
+  the active `content`, which is what the session holds, so `tab` and `content.kind` differ. That is why
+  `App.svelte` stashes by `content.kind`, never by `tab`. The tuning is shared: changing it on Practice makes
+  a new question in the same update and keeps the score, while changing the quiz or a setting resets the score
+  ([TICKET-039](wayfinder/tickets/039-practice-mode.md)).
 - **`Display`** — how much of the neck to show: `position` (a 4–6 fret window), `octaves`
   (1–3 octaves up from a chosen root anchor), or `whole` (every occurrence, all 24 frets).
 - **`Board`** — the computed `{ cells, barre, omits, ghosts }` for the current `Content` +
@@ -89,6 +102,13 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   A barre at the lowest fret crosses neither an open string nor the mute; failing that, a
   *partial barre* may stop a run of strings above the lowest fret, ending on the highest string
   ([TICKET-032 §4](wayfinder/tickets/032-bug-fixes.md)).
+- **Chord match** (`Match`) — one chord name that fits the frets of the Identify tab: a root, a type, a
+  `bass` if the lowest note is not the root, and `omits: ['5']` if the perfect 5th is missing, shown as
+  "(no 5th)". Matches come best first: all tones before a missing 5th, and in each the root in the bass before
+  an inversion; last, a chord over a foreign bass. Ties go by the picker order of the types, then by root. The best
+  match gives the dots, the exported title and the default favorite name, `C (x-3-2-0-1-0) — Standard`; the
+  page heading stays the frets alone. At least 3 different notes are needed
+  ([TICKET-036](wayfinder/tickets/036-chord-identifier.md)).
 - **Pinned voicing** (`Chord.pin`) — a voicing the player fixed on one progression chord; the other
   chords get automatic ones from `solveChain`. A pin that no longer fits the tuning, string count
   or key (`pinFits`) is ignored and named below the neck, but never deleted, so undoing the change
@@ -127,8 +147,8 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   The rule lives in `chordNotes`, so scales and a bass foreign to the chord keep the plain number;
   roles and colours still follow the letter step ([TICKET-037](wayfinder/tickets/037-more-chords.md)).
 - **Favorite** — a full, self-contained view snapshot (tuning embedded, not referenced) saved
-  to `localStorage`. Progression favorites omit `window`/`labelMode`/`display`, since the
-  progression tab doesn't use them.
+  to `localStorage`. Progression and Identify favorites omit
+  `window`/`labelMode`/`display`, since those tabs don't use them.
 - **Share link** — a view carried whole in a URL hash: `#v1=` plus the unpadded base64url of the
   `Snapshot`'s UTF-8 JSON. A hash that is over 16 000 characters, has another prefix or fails
   `parseSnapshot` reads as `null`. At startup a link wins over the stored session; in a running tab
