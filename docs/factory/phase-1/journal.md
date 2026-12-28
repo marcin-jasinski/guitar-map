@@ -1,0 +1,6 @@
+2026-12-28T13:53:49+01:00 - start preflight ok, baseline gate green (115 unit, 8 e2e), base 10cf342f720eeeb692f57dd96a70f218f015bb8b
+2026-12-28T13:56:44+01:00 - plan@opus done: 7 questions, 3 open (Q01 Q02 Q03), 4 answered
+2026-12-28T13:59:22+01:00 Q01 decided unanimous votes=B3 changes=0 -> parseSnapshot accepts any spell() name as chord-slot root (SPELLED_ROOTS); ROOTS elsewhere (solvers@sonnet judge@opus)
+2026-12-28T13:59:22+01:00 Q02 decided unanimous votes=B3 changes=0 -> an interior mute blocks the lowest-fret barre like an open string (solvers@sonnet judge@opus)
+2026-12-28T13:01:24.657Z Q03 decided unanimous votes=A3 changes=0 -> a foreign bass counts as a pitch class for the one-mute search (solvers@sonnet judge@opus)
+2026-12-28T13:05:23.456Z - ticket-writer@opus done: 5 tickets P1-01..P1-05

@@ -1,0 +1,27 @@
+{
+  "run_id": "phase-1",
+  "unit": "Phase 1",
+  "mode": "unit",
+  "status": "running",
+  "stage": "build",
+  "current": {
+    "ticket": "P1-01",
+    "step": "implement",
+    "round": 1
+  },
+  "base_commit": "10cf342f720eeeb692f57dd96a70f218f015bb8b",
+  "phase_branch": "factory/phase-1",
+  "integration_branch": "develop",
+  "protected_branches": [
+    "master",
+    "main"
+  ],
+  "baseline_failures": [],
+  "tracking_issue": null,
+  "max_continuations": 40,
+  "max_stalled_continuations": 5,
+  "max_agent_calls": 300,
+  "started": "2026-12-28T13:53:49+01:00",
+  "halt_reason": null,
+  "project": null
+}
