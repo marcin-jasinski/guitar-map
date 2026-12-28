@@ -1,12 +1,13 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 type Started = { node: AudioBufferSourceNode; at: number };
-type Recorder = { __started: Started[]; __tap?: AnalyserNode; __level: () => number };
+type Clicked = { node: OscillatorNode; at: number };
+type Recorder = { __started: Started[]; __clicks: Clicked[]; __tap?: AnalyserNode; __level: () => number };
 
 /**
  * The app page, plus what it plays. Sound itself cannot be heard in a test, so every
- * recorded sample the Web Audio graph starts is kept, with its start time. Synthesised sounds
- * (oscillators) are not recorded. A start says nothing about when the sound ends, so whatever
+ * recorded sample the Web Audio graph starts is kept, with its start time. The metronome click is
+ * synthesised, so oscillator starts are kept too, in a list of their own. A start says nothing about when the sound ends, so whatever
  * reaches the speakers also feeds `__tap`, and `__level` reads its current peak.
  */
 export const test = base.extend<{ app: Page }>({
@@ -21,6 +22,14 @@ export const test = base.extend<{ app: Page }>({
         // The audio library probes the browser with empty and one-sample buffers.
         if ((this.buffer?.duration ?? 0) > 0.01) w.__started.push({ node: this, at: args[0] ?? 0 });
         return start.apply(this, args);
+      };
+      w.__clicks = [];
+      const startOscillator = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        // First, because the audio library probes the browser with a start time that throws.
+        startOscillator.apply(this, args);
+        // It also probes with offline contexts.
+        if (this.context instanceof AudioContext) w.__clicks.push({ node: this, at: args[0] ?? 0 });
       };
       const connect = AudioNode.prototype.connect as (this: AudioNode, ...args: unknown[]) => AudioNode;
       AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
@@ -54,12 +63,18 @@ export const played = (page: Page) =>
     (window as unknown as Recorder).__started.map(({ node, at }) => ({ rate: node.playbackRate.value, at })),
   );
 
+/** Metronome clicks started so far. `hz` is live, like `rate`: it is known once the click sounds. */
+export const clicks = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as Recorder).__clicks.map(({ node, at }) => ({ hz: node.frequency.value, at })),
+  );
+
 /** The peak level reaching the speakers now, 0 to 1. */
 export const level = (page: Page) => page.evaluate(() => (window as unknown as Recorder).__level());
 
 /**
- * Presses a control just after a note of the current run started, then listens for a second:
- * for how long sound went on, and how many samples were started. It runs inside the page, on
+ * Presses a control just after a note or click of the current run started, then listens for a
+ * second: for how long sound went on, and how many samples and clicks were started. It runs inside the page, on
  * the audio clock, because a scale note rings for only about half a second.
  */
 export const press = (control: Locator) =>
@@ -67,14 +82,15 @@ export const press = (control: Locator) =>
     const QUIET = 0.002;
     const w = window as unknown as Recorder;
     const clock = () => w.__tap!.context.currentTime;
+    const starts = () => [...w.__started, ...w.__clicks];
     const until = async (done: () => boolean) => {
       while (!done()) await new Promise((r) => setTimeout(r, 5));
     };
     await until(() => {
       const now = clock();
-      return w.__level() > QUIET && w.__started.some(({ at }) => at <= now && now - at < 0.1);
+      return w.__level() > QUIET && starts().some(({ at }) => at <= now && now - at < 0.1);
     });
-    const before = w.__started.length;
+    const before = starts().length;
     el.click();
     const pressed = clock();
     let heard = pressed;
@@ -82,7 +98,7 @@ export const press = (control: Locator) =>
       if (w.__level() > QUIET) heard = clock();
       return clock() - pressed > 1;
     });
-    return { rang: heard - pressed, started: w.__started.length - before };
+    return { rang: heard - pressed, started: starts().length - before };
   });
 
 /**

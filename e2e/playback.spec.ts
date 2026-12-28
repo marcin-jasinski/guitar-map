@@ -1,4 +1,5 @@
 import {
+  clicks,
   dot,
   expect,
   gaps,
@@ -150,6 +151,130 @@ test('a tempo change is heard from the next lap', async ({ app }) => {
   expect(slower).toBeGreaterThanOrEqual(2);
   expect(slower % 2).toBe(0);
   spacing.forEach((gap, i) => expect(Math.abs(gap - (i < slower ? 0.5 : 1))).toBeLessThan(0.01));
+});
+
+test('the count-in clicks one bar before the first lap only, and Click marks every beat', async ({ app }) => {
+  await loadAudio(app);
+  // Bars of 0.75 s, each a chord with one strum on beat 1. The second chord is the current one.
+  await openProgression(app, [{ ...I, beats: 3 }, { ...V, beats: 3 }], { beatsPerBar: 3, step: 1 });
+  await app.getByRole('button', { name: 'Loop' }).click();
+  await app.getByRole('button', { name: 'Count-in' }).click();
+  await app.locator('button.grow').click();
+  const lit = await litAt(app.locator('.rail .entry').nth(0));
+  await expect.poll(async () => (await strums(app)).length).toBeGreaterThan(3);
+
+  const lead = await clicks(app);
+  expect(lead, 'one bar, and none in the second lap').toHaveLength(3);
+  const [high, low] = lead.map(({ hz }) => hz);
+  expect(high).toBeGreaterThan(low);
+  expect(lead[2].hz).toBe(low);
+  const [firstStrum] = await strums(app);
+  for (const gap of gaps([...lead.map(({ at }) => at), firstStrum])) expect(Math.abs(gap - 0.25)).toBeLessThan(0.01);
+  expect(lit, 'the highlight waits for the first strum').toBeGreaterThan(firstStrum - 0.05);
+
+  // Over a lap of six beats, so a lap boundary is among them wherever Click was switched on. The
+  // last click may not sound yet, and then its pitch is not known.
+  await app.getByRole('button', { name: 'Click', exact: true }).click();
+  await expect.poll(async () => (await clicks(app)).length).toBeGreaterThan(3 + 8);
+  const beats = (await clicks(app)).slice(3, -1);
+  for (const gap of gaps(beats.map(({ at }) => at))) expect(Math.abs(gap - 0.25)).toBeLessThan(0.01);
+  const bars = await strums(app);
+  for (const { hz, at } of beats) {
+    const first = bars.some((strum) => Math.abs(strum - at) < 0.01);
+    expect(hz).toBe(first ? high : low);
+  }
+});
+
+test('Click and Chords act within the lap, and Click alone is a plain metronome', async ({ app }) => {
+  await loadAudio(app);
+  // A strum every 0.5 s, six in a lap, and twelve beats. Without Loop, so there is no next lap.
+  await openProgression(app, [{ ...I, beats: 4 }, { ...V, beats: 8 }], { beatsPerBar: 2 });
+  const button = app.locator('button.grow');
+  const click = app.getByRole('button', { name: 'Click', exact: true });
+  const chords = app.getByRole('button', { name: 'Chords', exact: true });
+  await button.click();
+  await expect.poll(async () => (await strums(app)).length).toBeGreaterThan(0);
+  await chords.click();
+  await click.click();
+  const before = (await played(app)).length;
+  await expect.poll(async () => (await clicks(app)).length).toBeGreaterThan(2);
+  expect(await played(app), 'clicks, and no further strum').toHaveLength(before);
+
+  await click.click();
+  await chords.click();
+  const clicked = (await clicks(app)).length;
+  await expect(button).toHaveText('▶ Play progression');
+  expect(await clicks(app)).toHaveLength(clicked);
+  expect((await played(app)).length).toBeGreaterThan(before);
+  expect((await strums(app)).length, 'some strums were left out').toBeLessThan(6);
+
+  // The plain metronome, from Play: the highlight goes from the second chord to the first and back.
+  await click.click();
+  await chords.click();
+  const samples = (await played(app)).length;
+  const entries = app.locator('.rail .entry');
+  await expect(entries.nth(1)).toHaveClass(/\bon\b/);
+  await button.click();
+  await litAt(entries.nth(0));
+  const lit = await litAt(entries.nth(1));
+  await expect(button).toHaveText('▶ Play progression');
+  const beats = (await clicks(app)).slice(clicked).map(({ at }) => at);
+  expect(beats, 'one lap').toHaveLength(12);
+  for (const gap of gaps(beats)) expect(Math.abs(gap - 0.25)).toBeLessThan(0.01);
+  expect(lit).toBeGreaterThan(beats[4] - 0.05);
+  expect(await played(app)).toHaveLength(samples);
+
+  // Count-in on, Click and Chords off: two clicks, silence while the highlight goes through the
+  // one lap, and the end of it.
+  await click.click();
+  await app.getByRole('button', { name: 'Count-in' }).click();
+  const soFar = (await clicks(app)).length;
+  await button.click();
+  const counted = await litAt(entries.nth(0));
+  await litAt(entries.nth(1));
+  await expect(button).toHaveText('▶ Play progression');
+  const lead = (await clicks(app)).slice(soFar).map(({ at }) => at);
+  expect(lead, 'the count-in alone').toHaveLength(2);
+  expect(counted, 'the highlight waits out the count-in').toBeGreaterThan(lead[1] + 0.2);
+  expect(await played(app)).toHaveLength(samples);
+});
+
+test('Stop silences pending clicks, in the count-in and in a lap', async ({ app }) => {
+  await loadAudio(app);
+  await openProgression(app, [{ ...I, beats: 1 }, { ...V, beats: 8 }], { beatsPerBar: 2 });
+  const button = app.locator('button.grow');
+  await app.getByRole('button', { name: 'Count-in' }).click();
+
+  // `press` listens for a second, in which the count-in would have ended and the chords begun.
+  await button.click();
+  expect((await press(button)).started).toBe(0);
+  expect(await played(app), 'stopped in the count-in').toHaveLength(0);
+
+  await app.getByRole('button', { name: 'Click', exact: true }).click();
+  await button.click();
+  await expect.poll(async () => (await strums(app)).length).toBeGreaterThan(0);
+  expect((await press(button)).started).toBe(0);
+
+  // Stop and Play within one task: the new run is heard, and the old one does not come back.
+  await button.click();
+  await expect.poll(() => level(app)).toBeGreaterThan(0.01);
+  const n = await button.evaluate((el: HTMLElement) => {
+    el.click();
+    el.click();
+    return (window as unknown as { __clicks: unknown[] }).__clicks.length;
+  });
+  await expect.poll(async () => (await clicks(app)).length).toBeGreaterThan(n + 3);
+  const starts = (await clicks(app)).slice(n).map(({ at }) => at);
+  for (const gap of gaps(starts)) expect(Math.abs(gap - 0.25)).toBeLessThan(0.01);
+  await expect.poll(() => level(app)).toBeGreaterThan(0.01);
+
+  // The session comes back after a reload, the three switches do not (TICKET-033).
+  await app.getByRole('button', { name: 'Chords', exact: true }).click();
+  await app.reload();
+  const toggles = app.getByRole('group', { name: 'Metronome' }).getByRole('button');
+  await expect(toggles).toHaveText(['Click', 'Count-in', 'Chords']);
+  for (const [i, on] of ['false', 'false', 'true'].entries())
+    await expect(toggles.nth(i)).toHaveAttribute('aria-pressed', on);
 });
 
 test('Stop silences a progression, pending and ringing, and leaves the step', async ({ app }) => {

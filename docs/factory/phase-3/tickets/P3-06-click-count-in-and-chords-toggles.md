@@ -1,7 +1,7 @@
 ---
 id: P3-06
 title: Add the click, the count-in and the Chords toggle
-status: ready
+status: done
 plan_tasks: [3.2, 3.3]
 decisions: [D01, D02, D03]
 spec: []
@@ -72,16 +72,16 @@ Implementation notes:
 - The toggles are buttons with `aria-pressed`, like ⟳. A "chord" button exists among the neck layers, so give the group a name of its own and check that existing locators still match one element.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-033): *Click*, *Count-in* and *Chords* are near Play on the Progression tab, start as off, off and on, and are not saved with a favorite, link or session.
-- [ ] AC2 (TICKET-033): with *Click* on there is one click per beat, evenly spaced, also across a lap boundary, and the first beat of each bar is accented.
-- [ ] AC3 (TICKET-033): *Count-in* plays one bar of clicks before the first strum, in the first lap only, also with *Click* off. The highlighted chord does not move during it.
-- [ ] AC4 (TICKET-033, D02): with *Chords* off and *Click* on, it works as a plain metronome: clicks are recorded, no sample starts, and the highlight reaches the second chord.
-- [ ] AC5 (D03): *Click* and *Chords* switched during a lap act from the next beat or strum of that same lap, also without ⟳.
-- [ ] AC6 (TICKET-033, D01): Stop silences pending clicks and strums: none starts after Stop, also when Stop falls in the count-in. Stop, then Play at once, throws nothing.
-- [ ] AC7 (Q09): without ⟳ playback ends after one lap whatever the toggles say.
-- [ ] AC8: `docs/USER_GUIDE.md` describes the three toggles, when each takes effect, how to use the tab as a plain metronome (⟳ on, *Click* on, *Chords* off), and that the highlight still moves.
+- [x] AC1 (TICKET-033): *Click*, *Count-in* and *Chords* are near Play on the Progression tab, start as off, off and on, and are not saved with a favorite, link or session.
+- [x] AC2 (TICKET-033): with *Click* on there is one click per beat, evenly spaced, also across a lap boundary, and the first beat of each bar is accented.
+- [x] AC3 (TICKET-033): *Count-in* plays one bar of clicks before the first strum, in the first lap only, also with *Click* off. The highlighted chord does not move during it.
+- [x] AC4 (TICKET-033, D02): with *Chords* off and *Click* on, it works as a plain metronome: clicks are recorded, no sample starts, and the highlight reaches the second chord.
+- [x] AC5 (D03): *Click* and *Chords* switched during a lap act from the next beat or strum of that same lap, also without ⟳.
+- [x] AC6 (TICKET-033, D01): Stop silences pending clicks and strums: none starts after Stop, also when Stop falls in the count-in. Stop, then Play at once, throws nothing.
+- [x] AC7 (Q09): without ⟳ playback ends after one lap whatever the toggles say.
+- [x] AC8: `docs/USER_GUIDE.md` describes the three toggles, when each takes effect, how to use the tab as a plain metronome (⟳ on, *Click* on, *Chords* off), and that the highlight still moves.
       `CONTEXT.md` covers the click in the audio row. Tasks 3.2 and 3.3 are ticked in `docs/plan.md`.
-- [ ] AC9 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC9 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - Playwright, `e2e/playback.spec.ts`, after `loadAudio`, with short chords at a fast tempo, two or three tests:
@@ -104,3 +104,18 @@ Implementation notes:
 
 ## Notes
 Accepted limit (D03): callbacks run about 0.1 s ahead of the sound, so a switch made just before a beat acts one beat or strum later.
+- Decided: the click is a new `ToneOscillatorNode` per beat (1000 Hz, accent 1500 Hz, about 50 ms), because a new source avoids the `Tone.Synth` limits named above.
+- Decided: `playProgression` takes one `toggles` getter (`loop`, `click`, `chords`) in place of the `loop` getter, because all three are read while playing.
+- Decided: the toggle group is named "Metronome", so "Chords" is told apart from the "chord" neck layer.
+- `e2e/fixtures.ts`: `press` now counts clicks as well as samples; existing tests play no clicks, so what they check is unchanged. No existing test was changed.
+- AC1: `ProgressionTab.test.ts` "Click and Count-in start off, Chords starts on"; not saved: component `$state` only.
+- AC2, AC3: `playback.spec.ts` "the count-in clicks one bar before the first lap only, and Click marks every beat".
+- AC4, AC5, AC7: `playback.spec.ts` "Click and Chords act within the lap, and Click alone is a plain metronome".
+- AC6: `playback.spec.ts` "Stop silences pending clicks, in the count-in and in a lap".
+- Manual check (brief): by ear, looping has no audible gap, and click, chords and highlight feel together.
+- Tester r1, AC to test: AC1 `ProgressionTab.test.ts` (defaults) and, added, the reload check ending "Stop silences pending clicks" (not saved with the session); favorites and links by the diff.
+- Tester r1: AC2, AC3 the count-in test; AC4, AC5 "Click and Chords act within the lap"; AC6 "Stop silences pending clicks" (the `pageerror` check of `fixtures.ts` covers "throws nothing").
+- Tester r1: AC7 added at the end of "Click and Chords act within the lap": no ⟳, Count-in on, Click and Chords off (also D02 with both off). AC8 by the diff; AC9 by the gate.
+
+### Deferred findings
+- standards/S1 nit 0.55 CONTEXT.md:46: The module-map row for `Progression.svelte` still lists only the tempo, beats-per-bar and chord-length controls, although this change adds the Click, Count-in and Chords toggles to that component.

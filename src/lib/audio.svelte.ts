@@ -65,11 +65,20 @@ type Draw = { schedule(cb: () => void, time: number): unknown };
 
 /** Where a run plays (TICKET-033). `cut` fades it out for good: notes already handed to
  *  Web Audio cannot be taken back, so an output is discarded, never faded back in. */
-type Output = { sampler: Sampler; cut(): void };
+type Output = { sampler: Sampler; click(time: number, accent: boolean): void; cut(): void };
 
 const CUT_FADE = 0.04;
 /** Well after the fade, so nothing is disconnected while it can still be heard. */
 const DISPOSE_AFTER_MS = 500;
+
+/** The metronome click: a short sine blip, higher on beat 1 of a bar so the accent is a pitch,
+ *  not only a volume. In all well under the 0.25 s of a beat at 240 BPM. */
+const CLICK_HZ = 1000;
+const ACCENT_HZ = 1500;
+const CLICK_LEVEL = 0.3;
+const CLICK_ATTACK = 0.001;
+const CLICK_HOLD = 0.01;
+const CLICK_DECAY = 0.04;
 
 /** Notes and chords the player clicks: Stop leaves them ringing. */
 let sampler: Sampler | undefined;
@@ -100,12 +109,23 @@ function ensureLoaded(): void {
     newOutput = () => {
       const gain = new Tone.Gain().toDestination();
       const s = newSampler().connect(gain);
+      const clicks = new Tone.Gain(CLICK_LEVEL).connect(gain);
       return {
         sampler: s,
+        click(time, accent) {
+          const blip = new Tone.ToneOscillatorNode({
+            frequency: accent ? ACCENT_HZ : CLICK_HZ,
+            fadeIn: CLICK_ATTACK,
+            fadeOut: CLICK_DECAY,
+            onended: () => {}, // Tone disposes a finished source only when it has a handler
+          }).connect(clicks);
+          blip.start(time).stop(time + CLICK_HOLD);
+        },
         cut() {
           gain.gain.rampTo(0, CUT_FADE, Tone.immediate()); // now() would add the lookahead
           setTimeout(() => {
             s.dispose();
+            clicks.dispose();
             gain.dispose();
           }, DISPOSE_AFTER_MS);
         },
@@ -166,12 +186,16 @@ export const playSequence = (midis: number[], gap = 0.3) =>
 /** A lap to play: its plan, and the pitches of each chord the plan names. */
 export type PlannedLap = Lap & { midis: number[][] };
 
+/** What can be switched while a progression plays: repeat it, click on each beat, strum its chords. */
+export type Toggles = { loop: boolean; click: boolean; chords: boolean };
+
 /**
  * Progressions, lap by lap (TICKET-033). `nextLap` is called as each lap begins, so an edit is
- * heard from the next lap; `loop` is read as each lap ends. `onStep` gets the index of each
- * chord strummed, in time with its sound.
+ * heard from the next lap. `toggles` is read afresh: `loop` as each lap ends, the others on every
+ * beat. A count-in always clicks. `onStep` gets the index of the chord at each of its strums, in
+ * time with the sound, also when `chords` is off and the strum is silent.
  */
-export const playProgression = (nextLap: () => PlannedLap, loop: () => boolean, onStep: (chord: number) => void) =>
+export const playProgression = (nextLap: () => PlannedLap, toggles: () => Toggles, onStep: (chord: number) => void) =>
   withSampler(() => {
     const tr = transport!;
     stopSequence();
@@ -184,10 +208,12 @@ export const playProgression = (nextLap: () => PlannedLap, loop: () => boolean, 
         audioStatus.sequencing = false;
         return;
       }
-      for (const { time, chord, ring } of events) {
-        if (chord === undefined) continue;
+      for (const { time, beat, accent, chord, ring } of events) {
         const play = (at: number) => {
-          scheduleStrum(run.sampler, at, midis[chord], ring);
+          const { click, chords } = toggles();
+          if (click || beat < 1) run.click(at, accent);
+          if (chord === undefined) return;
+          if (chords) scheduleStrum(run.sampler, at, midis[chord], ring);
           // After Stop the frame may still come, and the step is no longer this run's to move.
           draw!.schedule(() => output === run && onStep(chord), at);
         };
@@ -197,7 +223,7 @@ export const playProgression = (nextLap: () => PlannedLap, loop: () => boolean, 
       }
       const end = start + duration;
       tr.scheduleOnce((at) => {
-        if (loop()) playLap(end, at);
+        if (toggles().loop) playLap(end, at);
         else audioStatus.sequencing = false;
       }, end);
     };

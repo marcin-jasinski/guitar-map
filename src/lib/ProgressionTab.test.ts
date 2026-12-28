@@ -64,6 +64,13 @@ test('tempo and meter show the stored values, or 100 BPM and 4 beats per bar', (
   expect(controls({ bpm: 72, beatsPerBar: 3 })).toEqual({ number: '72', slider: '72', meters, meter: ['3'] });
 });
 
+test('Click and Count-in start off, Chords starts on', () => {
+  const body = html({ kind: 'progression', key: { root: 'C', tonality: 'major' }, chords: [ii], step: 0 });
+  const group = body.match(/<div[^>]*aria-label="Metronome".*?<\/div>/s)![0];
+  const toggles = [...group.matchAll(/<button[^>]*aria-pressed="(\w+)"[^>]*>([^<]*)</g)].map((m) => [m[2], m[1]]);
+  expect(toggles).toEqual([['Click', 'false'], ['Count-in', 'false'], ['Chords', 'true']]);
+});
+
 test('the rail shows the length of a chord only when it is not 4 beats', () => {
   const lengths = [undefined, 1, 4, 8];
   const body = html({

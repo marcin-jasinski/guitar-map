@@ -116,7 +116,18 @@ without a gap; switch it off and playback ends with the lap under way. Three con
 - **Beats**, on each chord after **Edit progression** — how long that chord lasts, 1 to 16 beats. A new
   chord lasts 4, whatever the beats per bar. The list shows the length only when it is not 4.
 
-Changes to these, to the chords or to their voicings are heard from the next lap. Tempo, beats per
+Three switches under Play make it a metronome. They are not saved with favorites or links:
+
+- **Click** — off to begin with. A click on every beat, higher on the first beat of each bar.
+- **Count-in** — off to begin with. One bar of clicks before the first lap, even with **Click** off.
+  The highlighted chord waits until the count-in is over.
+- **Chords** — on to begin with. Switch it off to silence the chords; the highlighted chord still moves
+  through the progression.
+
+For a plain metronome, switch **⟳** and **Click** on and **Chords** off, then press Play.
+
+**Click** and **Chords** act from the next beat or strum, and **Count-in** the next time you press Play.
+Changes to tempo, beats per bar, lengths, chords or voicings are heard from the next lap. Tempo, beats per
 bar and lengths are saved with favorites and links; loading a preset keeps the tempo and beats per bar.
 
 **Stop** cuts a scale, arpeggio or progression at once, including what is still sounding, and so

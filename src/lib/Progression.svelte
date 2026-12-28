@@ -133,25 +133,38 @@
   const midisOf = (frets: (number | null)[]) => frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f)]));
 
   let loop = $state(false);
+  // Ways of practising, so session-only like `loop` (TICKET-033).
+  let click = $state(false);
+  let countIn = $state(false);
+  let chordsOn = $state(true);
   let bpm = $derived(prog.bpm ?? DEFAULT_BPM);
   let beatsPerBar = $derived(prog.beatsPerBar ?? DEFAULT_BEATS_PER_BAR);
   /** Read afresh for each lap, so an edit made while playing is heard from the next one (TICKET-033). */
-  const nextLap = () => ({
+  const nextLap = (countIn: boolean) => ({
     ...planLap({
       chords: prog.chords,
       bpm,
       beatsPerBar,
-      countIn: false,
+      countIn,
     }),
     midis: voicings.map((v) => midisOf(v.frets)),
   });
   /** One button both starts playback and, while it sounds, stops it. */
   function play() {
     if (audioStatus.sequencing) return stopSequence();
-    playProgression(nextLap, () => loop, (i) => {
-      // The progression may have been shortened since this lap was planned.
-      if (i < prog.chords.length) prog.step = i;
-    });
+    let first = countIn;
+    playProgression(
+      () => {
+        const lap = nextLap(first);
+        first = false;
+        return lap;
+      },
+      () => ({ loop, click, chords: chordsOn }),
+      (i) => {
+        // The progression may have been shortened since this lap was planned.
+        if (i < prog.chords.length) prog.step = i;
+      },
+    );
   }
 
   /** A progression loaded over a progression keeps this component mounted, so its
@@ -349,6 +362,11 @@
     <button class="grow" onclick={play} disabled={!audioStatus.sequencing && !voicings.length}>{audioStatus.sequencing ? '■ Stop' : '▶ Play progression'}</button>
     <button class="x" aria-pressed={loop} onclick={() => (loop = !loop)} aria-label="Loop" title="Loop">⟳</button>
   </div>
+  <div class="row toggles" role="group" aria-label="Metronome">
+    <button aria-pressed={click} onclick={() => (click = !click)}>Click</button>
+    <button aria-pressed={countIn} onclick={() => (countIn = !countIn)}>Count-in</button>
+    <button aria-pressed={chordsOn} onclick={() => (chordsOn = !chordsOn)}>Chords</button>
+  </div>
   <!-- A half-typed tempo must not reach the content, where it would cost the session, so the
        field commits on `change`. It is rewritten by hand: 300 typed at 240 changes no state. -->
   <div class="row tempo">
@@ -539,6 +557,7 @@
   .swaps .deg { color: var(--muted); font-family: var(--font-mono); font-size: 0.74rem; }
   .add { width: 100%; color: var(--muted); }
   .wide { width: 100%; margin-top: 8px; }
+  .toggles button { flex: 1; }
   .tempo { font-size: 0.82rem; }
   .tempo select { margin-top: 0; }
   .bpm { width: 5em; }
