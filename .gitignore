@@ -82,3 +82,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Dark factory run state
+.claude/factory-run*.json
+docs/factory/**/.tmp/
