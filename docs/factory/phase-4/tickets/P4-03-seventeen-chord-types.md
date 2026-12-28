@@ -106,3 +106,5 @@ JavaScript lists integer-like keys first, so `Object.keys(CHORDS)` starts with `
 - Ticking task 4.2 in `docs/plan.md`: P4-04 does that.
 
 ## Notes
+
+- From the P4-01 review: in `src/lib/progression.test.ts` the comment "Pins that stop fitting (TICKET-032 §5)" now sits above the test "every candidate voicing sounds all required tones". Move it back above the code it describes while editing that file.

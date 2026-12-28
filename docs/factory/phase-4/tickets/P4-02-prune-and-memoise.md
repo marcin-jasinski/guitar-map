@@ -1,7 +1,7 @@
 ---
 id: P4-02
 title: Prune and memoise the voicing search
-status: ready
+status: done
 plan_tasks: [4.1]
 decisions: []
 spec: []
@@ -51,15 +51,15 @@ Implementation notes:
 - Check that no caller changes `cells`, `ghosts` or the array. Mark the result type read-only if that is a small change.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-037): pruned results equal those of the plain search, in the same order and with the same `barre` and `omits`, on a sample that covers plain, seventh, shell and slash chords, one chord that
+- [x] AC1 (TICKET-037): pruned results equal those of the plain search, in the same order and with the same `barre` and `omits`, on a sample that covers plain, seventh, shell and slash chords, one chord that
       needs the unfiltered fallback, and 6-, 7- and 8-string tunings.
-- [ ] AC2 (TICKET-037): memoised results equal the uncached ones, on the first call and on a repeated one.
-- [ ] AC3: two enharmonic chords whose shapes omit a tone each name it in their own spelling, whichever is asked for first. In standard tuning some shapes of F♯7 over its own 7th (`bass: 10`) omit `C♯`,
+- [x] AC2 (TICKET-037): memoised results equal the uncached ones, on the first call and on a repeated one.
+- [x] AC3: two enharmonic chords whose shapes omit a tone each name it in their own spelling, whichever is asked for first. In standard tuning some shapes of F♯7 over its own 7th (`bass: 10`) omit `C♯`,
       and the same shapes of G♭7 over its 7th omit `D♭`. Without a bass, no F♯7 shape there omits anything.
-- [ ] AC4: the memo never holds more than 200 entries, and a result asked for again after it was dropped is still right.
-- [ ] AC5: a changed tuning, bass or set of required tones is never answered with another one's result.
-- [ ] AC6: `CONTEXT.md` (Voicing) says that results are shared and must not be changed. Task 4.1 is ticked in `docs/plan.md`.
-- [ ] AC7: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC4: the memo never holds more than 200 entries, and a result asked for again after it was dropped is still right.
+- [x] AC5: a changed tuning, bass or set of required tones is never answered with another one's result.
+- [x] AC6: `CONTEXT.md` (Voicing) says that results are shared and must not be changed. Task 4.1 is ticked in `docs/plan.md`.
+- [x] AC7: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1–AC5: `src/lib/view.test.ts`. Keep the sample small: each test must stay well below Vitest's 5 s limit on a slow machine. The plain search on 8 strings is the slow part.
@@ -77,3 +77,18 @@ Implementation notes:
 
 ## Notes
 For the Resolution of TICKET-037 (written in P4-05): the brief's span rule alone has no effect; say which pruning does the work.
+
+- Decided: `Board`'s fields and the array from `chordVoicings()` are read-only types, because it took only type changes (`cellMidis`, `chordVoicing`, `playedPitches`, two `Fretboard` props). No caller changes a result.
+- Decided: the memo drops the oldest *stored* entry; a hit does not renew it, as the implementation notes say.
+- Decided: the omitted note names are in the key, rather than worked out outside the cache.
+- Existing test changed: the `boards` helper in `view.test.ts` ("partial barres and one interior mute") returns `readonly Board[]`. Type only; no assertion changed.
+- Measured for the Resolution, G13 on 8 strings (F♯1 + 7-string standard), median of 15 runs: plain search 149 ms, pruned 79 ms, remembered under 0.1 ms. The inner-mute and played-string rules do the work.
+
+AC to test mapping (tester, round 1):
+- AC1: `view.test.ts` "pruning and remembering the voicing search": "the pruned search finds what the plain one does" (8 rows; the fallback row now asserts it fell back). One-off run: 4390 cases, no difference.
+- AC2: `view.test.ts` "pruning and remembering the voicing search": "a remembered result equals a fresh one, on the first call and on a repeated one".
+- AC3: `view.test.ts` "pruning and remembering the voicing search": "enharmonic chords name an omitted tone in their own spelling" (ADDED: nothing omitted without a bass).
+- AC4: `view.test.ts` "pruning and remembering the voicing search": "the 200 latest results are kept, and a dropped one is found again".
+- AC5: `view.test.ts` "pruning and remembering the voicing search": "another tuning, bass or set of required tones gets its own result" (ADDED: octave-only tuning change; bass C against no bass).
+- AC6: read the diff: `CONTEXT.md` (Voicing) and the box of task 4.1 in `docs/plan.md`.
+- AC7: gate passes: check 0 errors, 388 unit tests, 51 browser tests.

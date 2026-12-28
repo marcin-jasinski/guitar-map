@@ -29,11 +29,11 @@
     tuning: Tuning;
     dots: Map<number, Dot>;
     /** Which `(string, fret)` positions get a dot — see `board`. */
-    cells: Set<string>;
+    cells: ReadonlySet<string>;
     /** Set when the shape can be held with one finger across a run of strings. */
     barre: Barre | null;
     /** Other roots this shape could start from, as cell → anchor index. */
-    ghosts: Map<string, number>;
+    ghosts: ReadonlyMap<string, number>;
     /** The window is only meaningful in position mode; elsewhere nothing is emphasised. */
     showWindow: boolean;
     win: FretWindow;

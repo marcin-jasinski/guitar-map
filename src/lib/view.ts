@@ -140,7 +140,7 @@ export function noteMap(content: Content, mode: LabelMode): Map<number, Dot> {
 export const cellKey = (string: number, fret: number) => `${string}:${fret}`;
 export const parseCell = (key: string) => key.split(':').map(Number) as [string: number, fret: number];
 
-const NO_GHOSTS: Map<string, number> = new Map();
+const NO_GHOSTS: ReadonlyMap<string, number> = new Map();
 
 /** A rectangle of neck dragged out on the board; inclusive at both ends. */
 export type NeckSelection = { fromString: number; toString: number; fromFret: number; toFret: number };
@@ -155,24 +155,25 @@ export function inSelection(sel: NeckSelection | null, key: string): boolean {
 /** Every pitch the board is currently drawing, ascending. Playback reads this
  *  rather than the fret window, so a shape stepped up the neck sounds where it
  *  is drawn — the window is untouched in voicing and octave modes. */
-export const cellMidis = (tuning: Tuning, cells: Set<string>) =>
+export const cellMidis = (tuning: Tuning, cells: ReadonlySet<string>) =>
   [...cells]
     .map((k) => fretMidi(tuning, ...parseCell(k)))
     .sort((a, b) => a - b);
 
 /** A run of strings stopped at one fret by a single finger. */
 export type Barre = { fret: number; from: number; to: number };
+/** Read-only, because `chordVoicings` hands the same boards to every caller. */
 export type Board = {
-  cells: Set<string>;
-  barre: Barre | null;
+  readonly cells: ReadonlySet<string>;
+  readonly barre: Readonly<Barre> | null;
   /** Chord tones the chosen voicing leaves out: optional ones, or any where the
    *  neck has no shape with every required tone (TICKET-037). Saying so beats
    *  quietly showing a lie. */
-  omits: string[];
+  readonly omits: readonly string[];
   /** Other roots the octave view could start from, as cell → anchor index.
    *  Drawn faintly: they say "the shape also lives here" without competing
    *  with the shape you actually asked for. */
-  ghosts: Map<string, number>;
+  readonly ghosts: ReadonlyMap<string, number>;
 };
 
 export const contentRoot = (c: Content) =>
@@ -346,7 +347,7 @@ export function board(
 }
 
 /** Chord tones with no cell sounding them, by name. */
-function missing(tuning: Tuning, cells: Set<string>, dots: Map<number, Dot>): string[] {
+function missing(tuning: Tuning, cells: ReadonlySet<string>, dots: Map<number, Dot>): string[] {
   const sounded = new Set(cellMidis(tuning, cells).map((m) => m % 12));
   return [...dots.entries()].filter(([pc]) => !sounded.has(pc)).map(([, d]) => d.name);
 }
@@ -402,8 +403,9 @@ const MAX_PLAYED_WITH_MUTE = 4;
 
 /**
  * Search every combination of one-note-per-string (or muted) inside the window
- * and keep the most playable one. Brute force is fine here: a chord offers at
- * most a couple of frets per string, so this is a few thousand cheap checks.
+ * and keep the most playable one; on equal scores the first one found wins.
+ * `prune` skips branches in which no shape can meet the hard requirements. It
+ * never changes the result, only the time (TICKET-037).
  *
  * Hard requirements — the root and every `required` pitch class must sound
  * (TICKET-037), the played strings must be adjacent
@@ -423,9 +425,11 @@ function voicing(
   required: number[],
   bassPc: number | undefined,
   oneMute: boolean,
+  prune: boolean,
 ): Board | null {
   const strings = tuning.strings.length;
   const hi = Math.min(LAST_FRET, win.startFret + win.width - 1);
+  const mutesAllowed = oneMute ? 1 : 0;
 
   const options: Shape[] = [];
   for (let s = 0; s < strings; s++) {
@@ -443,7 +447,7 @@ function voicing(
     const played = shape.map((f, s) => (f === null ? -1 : s)).filter((s) => s >= 0);
     if (played.length < 3) return;
     const interiorMutes = played.at(-1)! - played[0] + 1 - played.length;
-    if (interiorMutes !== (oneMute ? 1 : 0)) return;
+    if (interiorMutes !== mutesAllowed) return;
     if (oneMute && played.length > MAX_PLAYED_WITH_MUTE) return;
 
     const midis = played.map((s) => fretMidi(tuning, s, shape[s]!));
@@ -474,15 +478,31 @@ function voicing(
     if (!best || score > best.score) best = { shape: [...shape], barre, score };
   };
 
-  const walk = (s: number) => {
+  // What the strings below `s` already settle: how many are played, the last of
+  // them, the muted strings between them, and the lowest and highest fretted fret.
+  const walk = (s: number, played: number, last: number, mutes: number, low: number, high: number) => {
     if (s === strings) return consider();
     for (const option of options[s]) {
       shape[s] = option;
-      walk(s + 1);
+      if (option === null) {
+        walk(s + 1, played, last, mutes, low, high);
+        continue;
+      }
+      // A muted string lies inside the shape only once a higher string is played.
+      const inside = played ? mutes + s - last - 1 : 0;
+      const lowest = option > 0 ? Math.min(low, option) : low;
+      const highest = option > 0 ? Math.max(high, option) : high;
+      if (
+        prune &&
+        (inside > mutesAllowed ||
+          (oneMute && played === MAX_PLAYED_WITH_MUTE) ||
+          highest - lowest > MAX_SPAN)
+      ) continue;
+      walk(s + 1, played + 1, s, inside, lowest, highest);
     }
     shape[s] = null;
   };
-  walk(0);
+  walk(0, 0, -1, 0, Infinity, -Infinity);
 
   if (!best) return null;
 
@@ -509,13 +529,17 @@ const VOICING_WINDOW = 5;
  * Only shapes that sound every pitch class in `required` are offered. Where the
  * whole neck has none, the search repeats without that filter, and each shape's
  * `omits` names what is missing (TICKET-037).
+ *
+ * This is the search itself; callers want `chordVoicings`, which remembers its
+ * results. Tests turn `prune` off to compare with the plain search.
  */
-export function chordVoicings(
+export function findVoicings(
   tuning: Tuning,
   dots: Map<number, Dot>,
   rootPc: number,
   required: number[],
   bassPc?: number,
+  prune = true,
 ): Board[] {
   // A foreign bass counts as a pitch class on purpose (CONTEXT.md, Slash chord). It
   // cannot pass for a 5th, because it already makes the size 4+.
@@ -525,7 +549,7 @@ export function chordVoicings(
   const out: Board[] = [];
   for (let startFret = 0; startFret + VOICING_WINDOW - 1 <= LAST_FRET; startFret++) {
     for (const mute of oneMute ? [false, true] : [false]) {
-      const found = voicing(tuning, { startFret, width: VOICING_WINDOW }, dots, rootPc, required, bassPc, mute);
+      const found = voicing(tuning, { startFret, width: VOICING_WINDOW }, dots, rootPc, required, bassPc, mute, prune);
       if (!found) continue;
       const key = [...found.cells].sort().join('|');
       if (seen.has(key)) continue;
@@ -533,7 +557,42 @@ export function chordVoicings(
       out.push(found);
     }
   }
-  return out.length || !required.length ? out : chordVoicings(tuning, dots, rootPc, [], bassPc);
+  return out.length || !required.length ? out : findVoicings(tuning, dots, rootPc, [], bassPc, prune);
+}
+
+/** Recent results of `chordVoicings`, oldest first. */
+const voicingMemo = new Map<string, readonly Board[]>();
+const MAX_MEMO = 200;
+
+/**
+ * `findVoicings`, remembering the last `MAX_MEMO` results, so an edit to a
+ * progression does not search every chord again (TICKET-037). Callers share the
+ * results and must not change them.
+ *
+ * The key holds the names of the tones as well as their pitch classes: F♯7 and
+ * G♭7 have the same shapes, but `omits` spells the missing tone differently.
+ */
+export function chordVoicings(
+  tuning: Tuning,
+  dots: Map<number, Dot>,
+  rootPc: number,
+  required: number[],
+  bassPc?: number,
+): readonly Board[] {
+  const key = JSON.stringify([
+    tuning.strings.map((_, s) => fretMidi(tuning, s, 0)),
+    [...dots].map(([pc, d]) => [pc, d.name]),
+    rootPc,
+    required,
+    bassPc ?? null,
+  ]);
+  const known = voicingMemo.get(key);
+  if (known) return known;
+
+  const found = findVoicings(tuning, dots, rootPc, required, bassPc);
+  if (voicingMemo.size >= MAX_MEMO) voicingMemo.delete(voicingMemo.keys().next().value!);
+  voicingMemo.set(key, found);
+  return found;
 }
 
 // ---- playback note selection (§6) ---------------------------------------------
@@ -549,7 +608,7 @@ export function chordVoicings(
  */
 export function chordVoicing(
   tuning: Tuning,
-  cells: Set<string>,
+  cells: ReadonlySet<string>,
   root: string,
   type: string,
   bass?: number,
@@ -569,7 +628,7 @@ export function chordVoicing(
 
 /** What a scale or arpeggio plays: exactly the distinct pitches drawn, ascending.
  *  The whole neck is too much to run, so there it is one octave from the lowest root. */
-export function playedPitches(tuning: Tuning, cells: Set<string>, rootPc: number, whole: boolean): number[] {
+export function playedPitches(tuning: Tuning, cells: ReadonlySet<string>, rootPc: number, whole: boolean): number[] {
   const midis = [...new Set(cellMidis(tuning, cells))];
   const lo = midis.find((m) => m % 12 === rootPc);
   return whole && lo !== undefined ? midis.filter((m) => m >= lo && m <= lo + 12) : midis;

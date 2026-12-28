@@ -7,6 +7,7 @@ import {
   chordVoicings,
   effectiveLabelMode,
   fingering,
+  findVoicings,
   inSelection,
   noteMap,
   rootAnchors,
@@ -418,7 +419,7 @@ describe('chord voicings are playable', () => {
 describe('partial barres and one interior mute (TICKET-032 §4)', () => {
   type Frets = (number | null)[];
 
-  const boards = (root: string, type: string, bass?: number): Board[] => {
+  const boards = (root: string, type: string, bass?: number): readonly Board[] => {
     const c: Content = { kind: 'chord', slots: [{ root, type, bass }] };
     const bassPc = bass === undefined ? undefined : bassOptions(root, type)[bass].pc;
     return chordVoicings(standard, noteMap(c, 'names'), notePc(root), requiredTones(root, type), bassPc);
@@ -607,6 +608,105 @@ describe('required chord tones (TICKET-037)', () => {
         expect(drawn, `${chordSymbol(root, type, bass)} ${anchor}`).toEqual(shape);
       });
     }
+  });
+});
+
+describe('pruning and remembering the voicing search (TICKET-037)', () => {
+  const eight: Tuning = {
+    strings: [{ note: 'F♯', octave: 1 }, ...PRESET_TUNINGS.find((t) => t.strings.length === 7)!.strings],
+  };
+  const unison: Tuning = { strings: Array.from({ length: 4 }, () => ({ note: 'C', octave: 3 })) };
+  type Args = Parameters<typeof chordVoicings>;
+  const args = (tuning: Tuning, root: string, type: string, bass?: number): Args => [
+    tuning,
+    noteMap({ kind: 'chord', slots: [{ root, type, bass }] }, 'names'),
+    notePc(root),
+    requiredTones(root, type),
+    bass === undefined ? undefined : bassOptions(root, type)[bass].pc,
+  ];
+  /** In an order that `toEqual` checks, which it does not do for the cells of a `Set`. */
+  const listed = (boards: readonly Board[]) => boards.map((b) => ({ ...b, cells: [...b.cells] }));
+
+  test.each([
+    ['plain', standard, 'C', 'major', undefined],
+    ['seventh', standard, 'E♭', 'dom7', undefined],
+    ['shell', standard, 'G', 'dom7 shell', undefined],
+    ['slash', standard, 'F♯', 'dom7', 10],
+    ['foreign bass', standard, 'C', 'major', 2],
+    ['unfiltered fallback', unison, 'C', 'dim7', undefined],
+    ['7 strings', PRESET_TUNINGS.find((t) => t.strings.length === 7)!, 'A', 'min7', undefined],
+    ['8 strings', eight, 'G', 'dom7', undefined],
+  ])('the pruned search finds what the plain one does: %s', (_, tuning, root, type, bass) => {
+    const a = args(tuning, root, type, bass);
+    const plain = findVoicings(...a, false);
+    expect(plain.length).toBeGreaterThan(0);
+    // Four strings in unison cannot hold a dim7 in one window, so this row is the fallback.
+    if (tuning === unison) expect(plain.every((b) => b.omits.length > 0)).toBe(true);
+    expect(listed(findVoicings(...a))).toEqual(listed(plain));
+  });
+
+  test('a remembered result equals a fresh one, on the first call and on a repeated one', () => {
+    for (const a of [args(standard, 'D', 'min7'), args(standard, 'D', 'major', 4), args(unison, 'D', 'dim7')]) {
+      const fresh = listed(findVoicings(...a));
+      const first = chordVoicings(...a);
+      expect(listed(first)).toEqual(fresh);
+      expect(chordVoicings(...a)).toBe(first);
+      expect(listed(first)).toEqual(fresh);
+    }
+  });
+
+  test('enharmonic chords name an omitted tone in their own spelling, whichever comes first', () => {
+    const omitted = (tuning: Tuning, root: string) =>
+      new Set(chordVoicings(...args(tuning, root, 'dom7', 10)).flatMap((b) => b.omits));
+    const sharp = new Set(['C♯']);
+    const flat = new Set(['D♭']);
+    expect(omitted(standard, 'F♯')).toEqual(sharp);
+    expect(omitted(standard, 'G♭')).toEqual(flat);
+    // Without the bass the 5th is the only thing to spare, and standard tuning never needs to.
+    const plain = chordVoicings(...args(standard, 'F♯', 'dom7'));
+    expect(plain.flatMap((b) => b.omits)).toEqual([]);
+    // The other order needs a tuning not asked about yet.
+    expect(omitted(PRESET_TUNINGS[1], 'G♭')).toEqual(flat);
+    expect(omitted(PRESET_TUNINGS[1], 'F♯')).toEqual(sharp);
+  });
+
+  test('the 200 latest results are kept, and a dropped one is found again', () => {
+    // A tuning of its own, so that no other test has asked for these chords.
+    const tuning: Tuning = { strings: ['C', 'E', 'G'].map((note) => ({ note, octave: 4 })) };
+    const names = [...new Map(ROOTS.map((r) => [notePc(r), r])).values()];
+    const all = ['major', 'minor'].flatMap((type) =>
+      names.flatMap((root) => Array.from({ length: 12 }, (_, bass) => args(tuning, root, type, bass))),
+    );
+    const first = chordVoicings(...all[0]);
+    for (const a of all.slice(1, 200)) chordVoicings(...a);
+    expect(chordVoicings(...all[0])).toBe(first);
+    chordVoicings(...all[200]);
+    const again = chordVoicings(...all[0]);
+    expect(again).not.toBe(first);
+    expect(first.length).toBeGreaterThan(0);
+    expect(listed(again)).toEqual(listed(first));
+  });
+
+  test('another tuning, bass or set of required tones gets its own result', () => {
+    const [tuning, dots, root, required] = args(standard, 'C', 'dom7');
+    const variants: Args[] = [
+      [tuning, dots, root, required],
+      [PRESET_TUNINGS[1], dots, root, required],
+      // The same note names with the lowest string an octave up.
+      [{ strings: [{ note: 'E', octave: 3 }, ...standard.strings.slice(1)] }, dots, root, required],
+      // Pitch class 0 is a bass too, not the same as none.
+      [tuning, dots, root, required, notePc('C')],
+      // Bass on a chord tone, so that nothing but the bass differs.
+      [tuning, dots, root, required, notePc('E')],
+      [tuning, dots, root, required, notePc('G')],
+      // Over its 7th, some shapes of C7 leave out the 5th unless it is required.
+      [tuning, dots, root, required, notePc('B♭')],
+      [tuning, dots, root, [...dots.keys()], notePc('B♭')],
+    ];
+    const fresh = variants.map((v) => listed(findVoicings(...v)));
+    // The search must tell them apart, or the comparison below proves nothing.
+    expect(new Set(fresh.map((f) => JSON.stringify(f))).size).toBe(variants.length);
+    expect(variants.map((v) => listed(chordVoicings(...v)))).toEqual(fresh);
   });
 });
 
