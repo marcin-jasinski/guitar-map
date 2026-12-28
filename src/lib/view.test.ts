@@ -63,6 +63,29 @@ describe('scale view', () => {
   });
 });
 
+describe('a selected degree with 7ths on (TICKET-038)', () => {
+  const c: Content = { kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: 5, sevenths: true }; // V7 = G7
+
+  test('four notes are highlighted by role and the other scale tones are faded', () => {
+    const colours = [...noteMap(c, 'names').values()].map((d) => [d.name, d.faded, ...d.colors]);
+    expect(colours.sort()).toEqual([
+      ['A', true, 'var(--c-scale)'],
+      ['B', false, 'var(--c-triad)'],
+      ['C', true, 'var(--c-scale)'],
+      ['D', false, 'var(--c-fifth)'],
+      ['E', true, 'var(--c-scale)'],
+      ['F', false, 'var(--c-seventh)'],
+      ['G', false, 'var(--c-root)'],
+    ]);
+  });
+
+  test('without a degree the plain scale shows', () => {
+    expect(noteMap({ ...c, degree: null }, 'names')).toEqual(
+      noteMap({ kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: null }, 'names'),
+    );
+  });
+});
+
 describe('chord and arpeggio views', () => {
   test('an arpeggio renders identically to the same single chord (§2)', () => {
     const chord = noteMap({ kind: 'chord', slots: [{ root: 'C', type: 'maj7' }] }, 'names');

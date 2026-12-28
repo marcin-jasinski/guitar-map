@@ -24,6 +24,13 @@ test('the app renders the default view — C major on a standard-tuned neck', ()
   expect(body).not.toContain('fret 12"');
 });
 
+test('the degree chips start as triads (TICKET-038)', () => {
+  const { body } = render(App);
+  const group = body.match(/<div[^>]*aria-label="Diatonic chord size".*?<\/div>/s)![0];
+  const buttons = [...group.matchAll(/<button[^>]*aria-pressed="(\w+)"[^>]*>(.*?)<\/button>/gs)];
+  expect(buttons.map((b) => [b[2], b[1]])).toEqual([['Triads', 'true'], ['7ths', 'false']]);
+});
+
 test('the scale select lists every scale once, under four headings (TICKET-042)', () => {
   const { body } = render(App);
   const select = body.match(/<select[^>]*aria-label="Scale".*?<\/select>/s)![0];

@@ -14,7 +14,7 @@
     bassOptions,
     chordSymbol,
     defaultBass,
-    diatonicTriads,
+    diatonicChords,
     notePc,
     requiredTones,
     type Tuning,
@@ -139,7 +139,10 @@
       : [],
   );
   let activeLabel = $derived(effectiveLabelMode(content, labelMode));
-  let triads = $derived(content.kind === 'scale' ? diatonicTriads(content.root, content.scale) : []);
+  let sevenths = $derived(content.kind === 'scale' && content.sevenths === true);
+  let degreeChords = $derived(
+    content.kind === 'scale' ? diatonicChords(content.root, content.scale, sevenths ? 4 : 3) : [],
+  );
   let root = $derived(contentRoot(content));
   let slots = $derived(content.kind === 'chord' ? content.slots : []);
 
@@ -202,6 +205,14 @@
   function selectDegree(degree: number | null) {
     if (content.kind !== 'scale') return;
     content = { ...content, degree: content.degree === degree ? null : degree };
+  }
+
+  /** Triads are stored as no field at all, so a view switched there and back equals
+   *  the one it started as (TICKET-038). */
+  function setSevenths(on: boolean) {
+    if (content.kind !== 'scale') return;
+    if (on) content.sevenths = true;
+    else delete content.sevenths;
   }
 
   /** Run back down too, the way a scale is practised. Session-only, like the layers. */
@@ -362,10 +373,14 @@
       {@render playRow('scale')}
 
       <!-- Seven-note scales only; for the others the selector is hidden, not disabled (§7). -->
-      {#if triads.length}
-        <h3>Diatonic triads</h3>
+      {#if degreeChords.length}
+        <h3>Diatonic {sevenths ? '7ths' : 'triads'}</h3>
+        <div class="seg" role="group" aria-label="Diatonic chord size">
+          <button aria-pressed={!sevenths} onclick={() => setSevenths(false)}>Triads</button>
+          <button aria-pressed={sevenths} onclick={() => setSevenths(true)}>7ths</button>
+        </div>
         <div class="chips">
-          {#each triads as t}
+          {#each degreeChords as t}
             <button
               aria-pressed={content.degree === t.degree}
               onclick={() => selectDegree(t.degree)}
@@ -375,7 +390,7 @@
           {/each}
         </div>
         {#if content.degree}
-          <button class="wide" onclick={() => selectDegree(null)}>Clear triad</button>
+          <button class="wide" onclick={() => selectDegree(null)}>Clear {sevenths ? '7th' : 'triad'}</button>
         {/if}
       {/if}
     {:else if content.kind === 'arpeggio'}
@@ -577,12 +592,14 @@
         <li><i style="background:var(--c-root)"></i>root</li>
         <li><i style="background:var(--c-triad)"></i>3rd</li>
         <li><i style="background:var(--c-fifth)"></i>5th</li>
-        <!-- A selected triad fades the rest of the scale back, so 7th and the
-             extensions only exist as colours when no triad is selected. -->
+        <!-- A selected degree fades the rest of the scale back, so the extensions
+             only exist as colours when none is selected, and 7th only without a triad. -->
+        {#if !(content.kind === 'scale' && content.degree) || sevenths}
+          <li><i style="background:var(--c-seventh)"></i>7th</li>
+        {/if}
         {#if content.kind === 'scale' && content.degree}
           <li><i style="background:var(--c-scale)"></i>scale tone</li>
         {:else}
-          <li><i style="background:var(--c-seventh)"></i>7th</li>
           <li><i style="background:var(--c-ext)"></i>other {content.kind === 'scale' ? 'scale' : 'chord'} tone</li>
         {/if}
       {/if}

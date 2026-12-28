@@ -9,7 +9,10 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
   (natural, harmonic, melodic), Pentatonic and blues (minor and major of each), and Dominant and
   symmetric (Phrygian dominant, altered, whole tone, and the whole–half and half–whole diminished
   scales). Play it, or pick a diatonic triad chip (`I ii iii IV V vi vii°`) to highlight just that
-  triad within the scale; click it again to clear. The triad selector only appears for seven-note
+  triad within the scale; click it again to clear. The **Triads / 7ths** switch above the chips
+  turns them into seventh chords (`Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7`): a chip then highlights
+  four notes, the 7th in its own color. The switch keeps the selected degree and is saved with the
+  view. The switch and the chips only appear for seven-note
   scales (pentatonic, blues, whole-tone and diminished scales don't have one).
 - **Chord** — pick a root and chord type. The types are listed under six headings: Triads,
   Sevenths, Sixth / sus / add, Extended (`9`, `maj9`, `m9`, `11`, `m11`, `13`), Altered (such as

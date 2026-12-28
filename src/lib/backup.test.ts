@@ -54,6 +54,7 @@ const expectUniqueIds = (favorites: Favorite[]) => expect(new Set(ids(favorites)
 
 const CONTENTS: Content[] = [
   { kind: 'scale', root: 'E♭', scale: 'Natural minor (Aeolian)', degree: 2 },
+  { kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: 5, sevenths: true },
   { kind: 'arpeggio', root: 'F♯', chord: 'm7♭5' },
   { kind: 'chord', slots: [{ root: 'C', type: 'major', bass: 4 }] },
   { kind: 'chord', slots: [{ root: 'C♭', type: 'major' }, { root: 'E𝄫', type: 'm7♭5' }] },
@@ -101,7 +102,7 @@ test('export then import into an empty store gives identical favorites and tunin
   expect(merged).toStrictEqual({
     favorites: FULL_STORE.favorites,
     customTunings: FULL_STORE.customTunings,
-    added: { favorites: 6, customTunings: 2 },
+    added: { favorites: 7, customTunings: 2 },
     already: 0,
   });
 });
@@ -198,8 +199,8 @@ test('imported data is plain, with the known fields only', () => {
 
 test('importing the same file twice adds nothing the second time', () => {
   const { first, second } = mergeTwice(storeOf([fav('mine', 'A')]), parseBackup(backupText(FULL_STORE))!);
-  expect(first.added).toEqual({ favorites: 6, customTunings: 2 });
-  expect(second).toStrictEqual({ ...first, added: { favorites: 0, customTunings: 0 }, already: 8 });
+  expect(first.added).toEqual({ favorites: 7, customTunings: 2 });
+  expect(second).toStrictEqual({ ...first, added: { favorites: 0, customTunings: 0 }, already: 9 });
 });
 
 test('favorites that differ only in tempo, meter or a chord length are different views', () => {

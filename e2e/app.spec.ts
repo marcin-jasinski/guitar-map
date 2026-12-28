@@ -349,6 +349,61 @@ test('a refresh brings back a scale with its triad and the whole neck', async ({
   await expect(whole).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('the degree chips switch between triads and 7ths, and a refresh keeps the choice', async ({ app }) => {
+  const sizes = app.getByRole('group', { name: 'Diatonic chord size' });
+  const size = (name: string) => sizes.getByRole('button', { name, exact: true });
+  const triad = app.getByRole('button', { name: /^V\s*G$/ });
+  const seventh = app.getByRole('button', { name: /^V7\s*G7$/ });
+  const legend = app.locator('.legend').getByText('7th', { exact: true });
+  const showsSeventh = async () => {
+    await expect(size('7ths')).toHaveAttribute('aria-pressed', 'true');
+    await expect(seventh).toHaveAttribute('aria-pressed', 'true');
+    await expect(legend).toBeVisible();
+    await expect(app.getByRole('button', { name: 'Clear 7th' })).toBeVisible();
+  };
+
+  const save = app.getByRole('button', { name: '★ Save this view' });
+  const favorites = app.getByTitle('Load this view'); // listed oldest first
+
+  await triad.click();
+  await expect(legend).toBeHidden();
+  await save.click(); // a favorite with triads
+  await size('7ths').click();
+  await showsSeventh();
+  await expect(app.getByRole('heading', { name: 'Diatonic 7ths' })).toBeVisible();
+  await expect(app.locator('.chips b')).toHaveText(['Imaj7', 'ii7', 'iii7', 'IVmaj7', 'V7', 'vi7', 'viiø7']);
+  await expect(app.locator('.chips span')).toHaveText(['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7♭5']);
+
+  await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'scale', degree: 5, sevenths: true } });
+  await app.reload();
+  await showsSeventh();
+  await save.click(); // a favorite with 7ths
+
+  await size('Triads').click();
+  await expect(triad).toHaveAttribute('aria-pressed', 'true');
+  await expect(legend).toBeHidden();
+  // Stored as if it had never been switched.
+  await expect.poll(async () => (await session(app)).content)
+    .toEqual({ kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: 5 });
+
+  // Each favorite brings back its own chord size.
+  await favorites.last().click();
+  await showsSeventh();
+  await favorites.first().click();
+  await expect(size('Triads')).toHaveAttribute('aria-pressed', 'true');
+  await expect(triad).toHaveAttribute('aria-pressed', 'true');
+
+  // Another scale keeps the switch and clears the degree.
+  await size('7ths').click();
+  await app.getByLabel('Scale', { exact: true }).selectOption('Dorian');
+  await expect(size('7ths')).toHaveAttribute('aria-pressed', 'true');
+  await expect(app.getByRole('button', { name: 'Clear 7th' })).toBeHidden();
+
+  // Only seven-note scales have diatonic chords.
+  await app.getByLabel('Scale', { exact: true }).selectOption('Major pentatonic');
+  await expect(sizes).toBeHidden();
+});
+
 test('an edit made while a fast progression loops is saved before Stop', async ({ app }) => {
   await loadAudio(app);
   // At 240 BPM one-beat chords move the step every 250 ms, sooner than the session is saved.

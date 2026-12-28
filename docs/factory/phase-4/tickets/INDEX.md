@@ -13,6 +13,6 @@ In execution order, one after another. Briefs: `wayfinder/tickets/037-more-chord
 | [P4-06](P4-06-six-scales.md) | Add six scales and group the scale picker, with parent-scale inference unchanged | P4-04 | M | done |
 | [P4-07](P4-07-complete-octave-paths.md) | Complete octave paths that stop early, and close TICKET-042 | P4-06 | M | done |
 | [P4-08](P4-08-diatonic-chords.md) | Generalise diatonic triads to diatonicChords for sizes 3 and 4 | P4-03, P4-06 | S | done |
-| [P4-09](P4-09-triads-sevenths-switch.md) | Switch the scale's chord chips between triads and 7ths | P4-08 | M | ready |
+| [P4-09](P4-09-triads-sevenths-switch.md) | Switch the scale's chord chips between triads and 7ths | P4-08 | M | done |
 | [P4-10](P4-10-degree-to-chord-tab.md) | Open a scale degree in the Chord tab or add it to the overlay | P4-09 | M | ready |
 | [P4-11](P4-11-scales-that-fit.md) | List the scales that fit a chord, and close TICKET-038 | P4-06, P4-08, P4-09, P4-10 | M | ready |

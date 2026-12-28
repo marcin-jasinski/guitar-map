@@ -8,7 +8,7 @@ import {
   LAST_FRET,
   bassOptions,
   chordNotes,
-  diatonicTriads,
+  diatonicChords,
   fretMidi,
   notePc,
   requiredTones,
@@ -67,19 +67,19 @@ export function noteMap(content: Content, mode: LabelMode): Map<number, Dot> {
     dots.set(n.pc, { name: n.name, label: label(n, m), colors, faded, badge, role: n.interval });
 
   if (content.kind === 'scale') {
-    const triad = content.degree
-      ? diatonicTriads(content.root, content.scale)[content.degree - 1]
+    const chord = content.degree
+      ? diatonicChords(content.root, content.scale, content.sevenths ? 4 : 3)[content.degree - 1]
       : undefined;
-    const highlit = new Set(triad?.notes.map((n) => n.pc));
+    const highlit = new Set(chord?.notes.map((n) => n.pc));
 
     for (const n of scaleNotes(content.root, content.scale)) {
-      // With a triad selected the scale fades back; without one it keeps its own
+      // With a degree selected the scale fades back; without one it keeps its own
       // interval colours (§3, §7).
-      const inTriad = triad ? highlit.has(n.pc) : true;
-      put(n, [inTriad ? ROLE_COLOR[n.role] : 'var(--c-scale)'], !inTriad);
+      const inChord = chord ? highlit.has(n.pc) : true;
+      put(n, [inChord ? ROLE_COLOR[n.role] : 'var(--c-scale)'], !inChord);
     }
-    // Re-key the triad's three notes to root/3rd/5th of the *triad* (§7).
-    for (const n of triad?.notes ?? []) put(n, [ROLE_COLOR[n.role]], false);
+    // Re-key the chord's notes to root/3rd/5th/7th of the *chord* (§7, TICKET-038).
+    for (const n of chord?.notes ?? []) put(n, [ROLE_COLOR[n.role]], false);
     return dots;
   }
 

@@ -1,7 +1,7 @@
 ---
 id: P4-09
 title: Switch the scale's chord chips between triads and 7ths
-status: ready
+status: done
 plan_tasks: [4.5]
 decisions: []
 spec: []
@@ -45,14 +45,14 @@ No protocol decision; these come from the brief and the scope.
 - Build the switch like the other two-way controls: `<div class="seg" role="group" aria-label="…">` with `aria-pressed` buttons, *Triads* and *7ths*. It is hidden with the chips when the scale does not have 7 notes.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-038): the Scale tab has a Triads / 7ths switch above the chips for 7-note scales, with Triads chosen to begin with. With 7ths, C major's chips read `Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7` with their symbols.
-- [ ] AC2 (TICKET-038): with 7ths on, a selected degree highlights four notes; the 7th has the 7th's role colour, and the other scale tones are faded. With triads, three notes are highlighted as today.
-- [ ] AC3: the legend shows "7th" while a degree is selected with 7ths on, and hides it while a triad is selected, as today.
-- [ ] AC4: switching keeps the selected degree.
-- [ ] AC5 (TICKET-038): old scale favorites load with triads: a scale content without `sevenths` parses to one without it. `true` and `false` are accepted; any other value, `null` included, makes the snapshot invalid.
-- [ ] AC6: the choice survives a refresh, a favorite, a share link and a backup. A view switched to 7ths and back to triads is stored as if it had never been switched.
-- [ ] AC7: `docs/USER_GUIDE.md` (Scale tab) describes the switch. `CONTEXT.md` (`Content`) names the optional field. Task 4.5 is ticked in `docs/plan.md`.
-- [ ] AC8: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-038): the Scale tab has a Triads / 7ths switch above the chips for 7-note scales, with Triads chosen to begin with. With 7ths, C major's chips read `Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7` with their symbols.
+- [x] AC2 (TICKET-038): with 7ths on, a selected degree highlights four notes; the 7th has the 7th's role colour, and the other scale tones are faded. With triads, three notes are highlighted as today.
+- [x] AC3: the legend shows "7th" while a degree is selected with 7ths on, and hides it while a triad is selected, as today.
+- [x] AC4: switching keeps the selected degree.
+- [x] AC5 (TICKET-038): old scale favorites load with triads: a scale content without `sevenths` parses to one without it. `true` and `false` are accepted; any other value, `null` included, makes the snapshot invalid.
+- [x] AC6: the choice survives a refresh, a favorite, a share link and a backup. A view switched to 7ths and back to triads is stored as if it had never been switched.
+- [x] AC7: `docs/USER_GUIDE.md` (Scale tab) describes the switch. `CONTEXT.md` (`Content`) names the optional field. Task 4.5 is ticked in `docs/plan.md`.
+- [x] AC8: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC2: `src/lib/view.test.ts` (`noteMap`). The existing "selecting a degree fades the rest…" test stays unedited.
@@ -74,3 +74,15 @@ No protocol decision; these come from the brief and the scope.
 - In `docs/plan.md`: the phase heading and the "Done when" boxes.
 
 ## Notes
+- Decided: the switch's group is labelled "Diatonic chord size", because it holds for both choices.
+- Decided: a stored `sevenths: false` parses to `false` rather than being dropped, like the other optional fields; the app itself never writes it.
+- Changed existing tests: in `src/lib/backup.test.ts`, "export then import into an empty store gives identical favorites and tunings" and "importing the same file twice adds nothing the second time" count one more favorite, because the sample store gained a scale with 7ths.
+- Looked at in the browser at 1600 and 390 px: no chip label overflows its chip and the page does not scroll sideways, for every scale on root C.
+- AC map (tester, r1); e2e = `e2e/app.spec.ts` "the degree chips switch between triads and 7ths, and a refresh keeps the choice":
+  - AC1: `src/App.test.ts` "the degree chips start as triads"; e2e (chip numerals and symbols).
+  - AC2: `src/lib/view.test.ts` "four notes are highlighted by role..."; triads: the existing "selecting a degree fades the rest" test.
+  - AC3: e2e (legend hidden with a triad, visible with a 7th). AC4: e2e.
+  - AC5: `src/lib/store.test.ts` round-trips "scale" (no field added), "scale with 7ths", "scale with 7ths off", the invalid `content.sevenths` row, the undefined-field test.
+  - AC6: e2e (refresh, stored as never switched; ADDED: favorite saved and reopened through the UI); `share.test.ts` and `backup.test.ts` round trips with 7ths.
+  - AC7: diff read. AC8: gate passed (590 unit, 53 browser).
+- Tester also added to the e2e test: a triad favorite opens as triads over a 7ths view, and another scale keeps the switch.
