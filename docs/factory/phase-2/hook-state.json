@@ -3,16 +3,16 @@
   "owner_session": "b06c1863-18c9-4f6c-b78c-f40e90a1cf4a",
   "continuations": 1,
   "stalled": 0,
-  "agent_calls": 34,
+  "agent_calls": 38,
   "by_agent": {
     "dark-factory:planner@opus": 1,
     "dark-factory:solver@sonnet": 7,
     "dark-factory:judge@opus": 3,
     "dark-factory:ticket-writer@opus": 1,
-    "dark-factory:implementer@default": 6,
-    "dark-factory:tester@sonnet": 6,
-    "dark-factory:reviewer@opus": 9,
-    "dark-factory:reviewer@sonnet": 1
+    "dark-factory:implementer@default": 7,
+    "dark-factory:tester@sonnet": 7,
+    "dark-factory:reviewer@opus": 10,
+    "dark-factory:reviewer@sonnet": 2
   },
   "last_mark": "1:fa31c50963684a75257ea9af89a79929a652de1c"
 }

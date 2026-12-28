@@ -86,6 +86,17 @@ link then leaves the address bar, so refreshing the page brings back the view as
 "This link could not be read." means the link is incomplete or damaged, or was not made by Guitar
 Map. Your own view stays, and **Dismiss** hides the message; ask for the link again.
 
+**Export** downloads a backup file, `guitar-map-backup-YYYY-MM-DD.json`, with all your favorites and
+custom tunings. Settings and the view you are on are not in it. The button is off while there is nothing
+to save. Use the file to keep a copy, or to move to another browser or device.
+
+**Import** reads such a file and adds what it holds to what you already have; it never replaces or
+removes anything. A line below the buttons says how much was added, how much was already here and how much
+could not be read. A favorite that is already here keeps its current name, even if the file has another
+one, and so does a custom tuning with the same strings. Importing the same file again adds nothing, but
+favorites and tunings you deleted since then come back. A file that is not a Guitar Map backup, comes from
+a newer version or is over 5 MB is refused, and nothing changes.
+
 ## Playback
 
 Click any note to hear it. Chords strum low-to-high; scales, arpeggios and progressions play

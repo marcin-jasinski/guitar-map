@@ -124,6 +124,12 @@ export const favoriteName = (f: Snapshot) => {
  */
 const plain = <T>(value: T): T => $state.snapshot(value) as T;
 
+/** The soft warning over `SOFT_CAP` favorites; saving and importing go on regardless. */
+export const capWarning = (count: number): string | null =>
+  count > SOFT_CAP
+    ? `You have ${count} favorites — over the ${SOFT_CAP} suggested. Consider deleting a few.`
+    : null;
+
 export function addFavorite(snapshot: Snapshot): string | null {
   store.favorites.push({
     ...plain(snapshot),
@@ -133,9 +139,7 @@ export function addFavorite(snapshot: Snapshot): string | null {
   // A favorite embeds its tuning, but the tuning is also collected separately so
   // it shows up in the picker on its own (§8).
   collectTuning(snapshot.tuning);
-  return store.favorites.length > SOFT_CAP
-    ? `You have ${store.favorites.length} favorites — over the ${SOFT_CAP} suggested. Consider deleting a few.`
-    : null;
+  return capWarning(store.favorites.length);
 }
 
 const key = (t: Tuning) => JSON.stringify(t.strings);

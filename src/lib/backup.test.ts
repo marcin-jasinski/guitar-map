@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { backupFileName, backupText, mergeBackup, parseBackup, type Backup } from './backup';
+import { backupFileName, backupText, importReport, mergeBackup, parseBackup, type Backup } from './backup';
 import type { Content, Favorite, Snapshot, Store } from './store.svelte';
 import { PRESET_TUNINGS, type Tuning } from './theory';
 
@@ -331,4 +331,16 @@ test('a favorite with a free id is added even if its view is stored under anothe
 test('two favorites of one file with the same view and different ids are both kept', () => {
   const file = [fav('a', 'C'), fav('b', 'C')];
   expect(mergeBackup(storeOf([]), read(file)).favorites).toStrictEqual(file);
+});
+
+// ---- the report ----------------------------------------------------------------
+
+test.each<[number, number, number, number, string]>([
+  [12, 2, 3, 1, 'Added 12 favorites and 2 tunings. 3 were already here, 1 could not be read.'],
+  [1, 1, 1, 0, 'Added 1 favorite and 1 tuning. 1 was already here.'],
+  [2, 0, 0, 3, 'Added 2 favorites and 0 tunings. 3 could not be read.'],
+  [0, 0, 4, 0, 'Added 0 favorites and 0 tunings. 4 were already here.'],
+  [0, 3, 0, 0, 'Added 0 favorites and 3 tunings.'],
+])('the report for %i favorites, %i tunings, %i already here, %i unreadable', (favorites, customTunings, already, skipped, text) => {
+  expect(importReport({ added: { favorites, customTunings }, already }, skipped)).toBe(text);
 });

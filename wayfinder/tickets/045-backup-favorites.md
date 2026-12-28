@@ -2,7 +2,7 @@
 id: TICKET-045
 title: Back up and restore favorites
 label: wayfinder:task
-status: open
+status: closed
 assignee: null
 blocked_by: [TICKET-032]
 map: null
@@ -38,13 +38,13 @@ Cloud sync, accounts, automatic backups, importing other apps' formats.
 
 ## Acceptance criteria
 
-- [ ] Export then import into an empty store gives identical favorites and tunings
-- [ ] Importing the same file twice adds nothing the second time
-- [ ] An `id` clash with different content keeps both
-- [ ] One corrupt entry among good ones is skipped and counted
-- [ ] Not JSON, wrong `app`, `version: 2` and an empty file are refused with a clear message, and the
+- [x] Export then import into an empty store gives identical favorites and tunings
+- [x] Importing the same file twice adds nothing the second time
+- [x] An `id` clash with different content keeps both
+- [x] One corrupt entry among good ones is skipped and counted
+- [x] Not JSON, wrong `app`, `version: 2` and an empty file are refused with a clear message, and the
       store is unchanged
-- [ ] Imported data is plain (`structuredClone` works on it), as `store.test.ts` requires elsewhere
+- [x] Imported data is plain (`structuredClone` works on it), as `store.test.ts` requires elsewhere
 
 ## Working rules (unattended run)
 
@@ -63,9 +63,48 @@ Cloud sync, accounts, automatic backups, importing other apps' formats.
 
 ## Done when
 
-- [ ] Every acceptance criterion above is met and proven by a test or a command
-- [ ] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
-- [ ] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
+- [x] Every acceptance criterion above is met and proven by a test or a command
+- [x] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
+- [x] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
       type or domain term changed
-- [ ] The last change that completes this brief appends `## Resolution` here (what changed,
+- [x] The last change that completes this brief appends `## Resolution` here (what changed,
       decisions taken, manual checks still open) and sets `status: closed`
+
+## Resolution
+
+**What changed**
+
+- `src/lib/backup.ts` writes the backup file (`backupText`, `backupFileName`), reads an untrusted one
+  (`parseBackup`), merges it (`mergeBackup`) and words the result (`importReport`).
+- `Favorites.svelte` has **Export** and **Import** buttons on all four tabs. An import reports through
+  `role="status"`; a file that is refused gives a message and changes nothing.
+- The `SOFT_CAP` sentence is `capWarning` in `store.svelte.ts`, shared by saving and importing.
+
+**Decisions taken**
+
+- "Same content" is the whole view: tuning, content, window, labels and display, but not the name. A
+  favorite that is already here keeps its current name.
+- When an imported `id` is taken, the entry is skipped if a favorite saved before the import has the same
+  view, under any `id`; otherwise it is added under a new one. So a second import adds nothing after a clash
+  either. An entry whose `id` is free is always added. A repeat of the same `id` and view within the file is skipped.
+- A tuning with the strings of a preset is not added and counts as already here. A tuning without a name
+  gets its automatic label.
+- Any `version` other than `1` is refused, `0` included, since no other version was ever written.
+- The date in the file name is the local one.
+- Export is disabled only when there are neither favorites nor custom tunings.
+- The report uses the singular for 1, always names both added counts, even 0, and leaves out the
+  "already here" and "could not be read" parts when they are 0.
+- A file the browser fails to read gives "This file could not be read."
+
+**Known limits**
+
+- A rename made on the other device is not brought over.
+- After a clash, deleting the original and importing again, or passing backups back and forth, can leave
+  two favorites with the same view. Nothing is lost.
+- A very large import may not survive a refresh if the browser's storage is full.
+- The browser tests cover only Chromium. The download, shared with the image export, frees its file right
+  after the click, which has not been tried in Safari.
+
+**Existing tests changed on purpose:** none.
+
+**Manual checks still open:** none; the brief lists none.

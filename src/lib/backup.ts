@@ -118,3 +118,15 @@ export function mergeBackup(store: Store, backup: Backup): Merged {
     already,
   };
 }
+
+const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+
+/** What an import did, for the status line: "Added 12 favorites and 2 tunings. 3 were already here, 1 could not be read." */
+export function importReport({ added, already }: Pick<Merged, 'added' | 'already'>, skipped: number): string {
+  const left = [
+    ...(already ? [`${already} ${already === 1 ? 'was' : 'were'} already here`] : []),
+    ...(skipped ? [`${skipped} could not be read`] : []),
+  ];
+  const report = `Added ${counted(added.favorites, 'favorite')} and ${counted(added.customTunings, 'tuning')}.`;
+  return left.length ? `${report} ${left.join(', ')}.` : report;
+}

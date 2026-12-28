@@ -1,7 +1,7 @@
 ---
 id: P2-07
 title: Export and import favorites from the panel, and close TICKET-045
-status: ready
+status: done
 plan_tasks: [2.6]
 decisions: [D01, D02]
 spec: []
@@ -69,19 +69,19 @@ Implementation notes:
 - A new action in the panel replaces the previous message, as P2-02 set up.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-045): Export downloads `guitar-map-backup-YYYY-MM-DD.json`. Importing it into an empty browser gives identical favorites and custom tunings, and they are still there after a refresh.
-- [ ] AC2 (TICKET-045): importing the same file twice, choosing the same file again, adds nothing the second time and says so.
-- [ ] AC3 (TICKET-045): a file with one corrupt entry among good ones imports the good ones and reports one that could not be read.
-- [ ] AC4 (TICKET-045): not JSON, wrong `app`, `version: 2`, an empty file and a file over 5 MB are refused with a clear message, and the store is unchanged.
-- [ ] AC5 (TICKET-045): Export is disabled when there are no favorites and no custom tunings, and enabled when there is either.
-- [ ] AC6 (TICKET-045): the report is a `role="status"` line worded as above, with correct singular and plural.
-- [ ] AC7 (TICKET-045): an import that ends over `SOFT_CAP` adds everything and also shows the usual warning.
-- [ ] AC8 (TICKET-045): imported data in the store is plain once snapshotted: `structuredClone` works on it, and an imported favorite loads its view.
-- [ ] AC9 (D01, D02): `docs/USER_GUIDE.md` describes Export and Import: what the file holds, that import merges, that a favorite already here keeps
+- [x] AC1 (TICKET-045): Export downloads `guitar-map-backup-YYYY-MM-DD.json`. Importing it into an empty browser gives identical favorites and custom tunings, and they are still there after a refresh.
+- [x] AC2 (TICKET-045): importing the same file twice, choosing the same file again, adds nothing the second time and says so.
+- [x] AC3 (TICKET-045): a file with one corrupt entry among good ones imports the good ones and reports one that could not be read.
+- [x] AC4 (TICKET-045): not JSON, wrong `app`, `version: 2`, an empty file and a file over 5 MB are refused with a clear message, and the store is unchanged.
+- [x] AC5 (TICKET-045): Export is disabled when there are no favorites and no custom tunings, and enabled when there is either.
+- [x] AC6 (TICKET-045): the report is a `role="status"` line worded as above, with correct singular and plural.
+- [x] AC7 (TICKET-045): an import that ends over `SOFT_CAP` adds everything and also shows the usual warning.
+- [x] AC8 (TICKET-045): imported data in the store is plain once snapshotted: `structuredClone` works on it, and an imported favorite loads its view.
+- [x] AC9 (D01, D02): `docs/USER_GUIDE.md` describes Export and Import: what the file holds, that import merges, that a favorite already here keeps
       its current name, and that importing the same file again adds nothing while deleted favorites come back. The `Favorites.svelte` rows in `CONTEXT.md` and `README.md` mention backup.
-- [ ] AC10 (brief, "Done when"): `wayfinder/tickets/045-backup-favorites.md` has its proven boxes ticked, ends with `## Resolution` (what
+- [x] AC10 (brief, "Done when"): `wayfinder/tickets/045-backup-favorites.md` has its proven boxes ticked, ends with `## Resolution` (what
       changed, decisions taken, manual checks still open) and has `status: closed`. Task 2.6 is ticked in `docs/plan.md`.
-- [ ] AC11 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC11 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - Playwright, `e2e/backup.spec.ts` (new), two or three tests:
@@ -113,3 +113,22 @@ For the Resolution, check against the code and the Notes of P2-06, and include:
   and forth can leave two favorites with the same view; a very large import may not survive a refresh if the browser's storage is full.
 - Manual checks: the brief lists none.
 - From the P2-04 review (unproven, not filed as a finding): `downloadBlob` revokes the blob URL after `setTimeout(…, 0)`, which may be too early in Safari; the browser tests cover only Chromium. This ticket reuses it.
+- Decided: the report always names both added counts, even when 0 ("Added 0 favorites and 0 tunings."), because that is what says that nothing was added.
+- Decided: a failed read says "This file could not be read.", because the ticket asks for a message but gives no text.
+- Decided: Export and Import are in a second row, because an existing browser test pins the first row to "Save" and "Copy link".
+- The browser test compares the saved lists parsed, not as text: an import writes the same fields in another key order.
+- AC mapping (test round 1). B = `e2e/backup.spec.ts`: T1 "a backup moves favorites and tunings...", T2 "good entries are imported past a corrupt one...", T3 "an import over the soft cap...".
+  - AC1: B T1 (file name, identical lists in a second context, reload).
+  - AC2: B T1 (second import adds 0; the input is emptied, assertion added by the tester).
+  - AC3: B T2.
+  - AC4: B T2 (refusals leave storage unchanged; exactly 5 MB accepted; the tester added the failed-read case).
+  - AC5: B T1 (disabled, enabled with favorites, enabled with tunings only).
+  - AC6: `backup.test.ts` "the report for ..."; role=status in B T1-T3.
+  - AC7: B T3; `store.test.ts` "only more favorites than the soft cap give the warning...".
+  - AC8: `backup.test.ts` "imported data is plain, with the known fields only"; B T1 loads an imported favorite.
+  - AC9, AC10: read from the diff (`USER_GUIDE.md`, `CONTEXT.md`, `README.md`, `plan.md`, brief 045).
+  - AC11: gate run in round 1.
+
+### Deferred findings
+- standards/S1 nit 0.5 CONTEXT.md:39: The `src/lib/backup.ts` row of the module map lists the module's functions but omits `importReport`, which this change adds.
+- From the review (existing limit, not filed): `TuningPicker.svelte` finds a tuning by name, so an imported custom tuning with the name of a stored one but other strings is listed, but choosing it selects the first one.

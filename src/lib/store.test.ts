@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
+  SOFT_CAP,
   addFavorite,
+  capWarning,
   collectTuning,
   favoriteName,
   loadSession,
@@ -357,4 +359,20 @@ test('a localStorage that throws neither loads, saves nor throws on', () => {
   expect(loadSession()).toBeNull();
   expect(() => saveSession(scaleView())).not.toThrow();
   expect(denied).toHaveBeenCalledTimes(2);
+});
+
+// ---- the soft cap (§8, TICKET-045) ---------------------------------------------
+
+test('only more favorites than the soft cap give the warning, and saving gives the same one', () => {
+  expect(capWarning(SOFT_CAP)).toBeNull();
+  const text = 'You have 51 favorites — over the 50 suggested. Consider deleting a few.';
+  expect(capWarning(SOFT_CAP + 1)).toBe(text);
+
+  const snapshot: Snapshot = {
+    tuning: PRESET_TUNINGS[0],
+    content: { kind: 'arpeggio', root: 'C', chord: 'major' },
+  };
+  for (let i = 0; i < SOFT_CAP; i++) expect(addFavorite(snapshot)).toBeNull();
+  expect(addFavorite(snapshot)).toBe(text);
+  expect(store.favorites).toHaveLength(SOFT_CAP + 1);
 });

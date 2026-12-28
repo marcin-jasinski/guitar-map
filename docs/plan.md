@@ -48,7 +48,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] 2.3 Export the neck as standalone SVG and 2× PNG — TICKET-035
 - [x] 2.4 Add the print stylesheet and Print button — TICKET-035
 - [x] 2.5 Parse and merge backup files, with tests — TICKET-045
-- [ ] 2.6 Add Export and Import to the favorites panel — TICKET-045
+- [x] 2.6 Add Export and Import to the favorites panel — TICKET-045
 
 ### Done when
 - [ ] All acceptance criteria of TICKET-034, TICKET-035, TICKET-045 are met, and each brief is closed with a Resolution
