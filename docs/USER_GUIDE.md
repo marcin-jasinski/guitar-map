@@ -79,7 +79,8 @@ set yourself, in whatever tuning you play, and quizzes you on the notes and inte
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
 brings back the view you were on, tuning included; the other tabs start fresh. Practice leaves the
 other tabs as they were, and refreshing on it brings back the last view you had on another tab.
-A chord or scale opened from another tab starts at its first shape or root.
+A chord or scale opened from another tab starts at its first shape or root. A region you dragged on the neck
+stays in force, though, and can clip what opens until you clear it.
 
 ## How much of the neck to show ("Show")
 

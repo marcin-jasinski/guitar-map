@@ -106,7 +106,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
 - [x] "Add to overlay" keeps the chords already in the Chord tab
 
-## [ ] Phase 5 — Identify and practise
+## [x] Phase 5 — Identify and practise
 **Kind:** feature
 **Depends on:** Phase 1
 **Goal:** Frets entered on the neck get a chord name, and three quizzes train the fretboard and the ear.
@@ -124,10 +124,10 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] 5.4 Add the Practice tab with its three quizzes — TICKET-039
 
 ### Done when
-- [ ] All acceptance criteria of TICKET-036, TICKET-039 are met, and each brief is closed with a Resolution
-- [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] Identify and all three quizzes can be used from the keyboard alone
-- [ ] Going to Practice and back leaves the other tabs untouched
+- [x] All acceptance criteria of TICKET-036, TICKET-039 are met, and each brief is closed with a Resolution
+- [x] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
+- [x] Identify and all three quizzes can be used from the keyboard alone
+- [x] Going to Practice and back leaves the other tabs untouched
 
 ## [ ] Phase 6 — Every player and instrument
 **Kind:** feature

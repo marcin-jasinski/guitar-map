@@ -53,3 +53,5 @@
 2026-12-28T23:32:20+01:00 P5-08 committed d86a800
 2026-12-28T23:35:16+01:00 - review/holistic@opus: 1 accepted (H1 major, tab bar wider than a phone screen), 1 minor and 1 nit deferred
 2026-12-28T23:38:06+01:00 - fix/holistic@inherit r1: H1 FIXED, regression test added, gate PASS (890 unit, 65 e2e)
+2026-12-28T23:38:06+01:00 - acceptance skipped (simulation disabled); quality checks: none configured
+2026-12-28T23:39:18+01:00 - scribe@sonnet DONE (plan.md, USER_GUIDE.md, REPORT.md)
