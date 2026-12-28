@@ -67,3 +67,7 @@ export function identifyFrets(tuning: Tuning, frets: (number | null)[]): Match[]
   );
   return new Set(midis.map(pcOf)).size < 3 ? [] : identifyChord(midis);
 }
+
+/** The frets the Identify tab starts from: an open C on 6 strings, whatever their tuning, else all muted (TICKET-036). */
+export const defaultFrets = (stringCount: number): (number | null)[] =>
+  stringCount === 6 ? [null, 3, 2, 0, 1, 0] : Array(stringCount).fill(null);

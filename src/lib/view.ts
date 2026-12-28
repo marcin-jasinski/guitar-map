@@ -11,6 +11,7 @@ import {
   diatonicChords,
   fretMidi,
   notePc,
+  pitchFromMidi,
   requiredTones,
   scaleNotes,
   type FretWindow,
@@ -52,10 +53,10 @@ export const CHORD_COLORS = ['var(--c-ch1)', 'var(--c-ch2)', 'var(--c-ch3)'];
 const label = (n: Note, mode: LabelMode) =>
   mode === 'names' ? n.name : mode === 'degrees' ? n.degree : n.interval;
 
-/** Overlay locks labels to note names, and chord/arpeggio have no scale-degree
- *  context to number against (§3, §9). */
+/** Overlay locks labels to note names, chord/arpeggio have no scale-degree context to
+ *  number against (§3, §9), and Identify has no root at all (TICKET-036). */
 export function effectiveLabelMode(content: Content, mode: LabelMode): LabelMode {
-  if (content.kind === 'chord' && content.slots.length > 1) return 'names';
+  if (content.kind === 'identify' || (content.kind === 'chord' && content.slots.length > 1)) return 'names';
   if (content.kind !== 'scale' && mode === 'degrees') return 'names';
   return mode;
 }
@@ -89,8 +90,16 @@ export function noteMap(content: Content, mode: LabelMode): Map<number, Dot> {
     return dots;
   }
 
-  // The progression tab computes its own dots (progression.ts); noteMap only
-  // handles the three original kinds.
+  if (content.kind === 'identify') {
+    // Neutral, and all twelve: any note may be under a finger (TICKET-036).
+    for (let pc = 0; pc < 12; pc++) {
+      const { note } = pitchFromMidi(pc);
+      dots.set(pc, { name: note, label: note, colors: [ROLE_COLOR.other], faded: false, badge: '', role: 'note' });
+    }
+    return dots;
+  }
+
+  // The progression tab computes its own dots (progression.ts).
   if (content.kind !== 'chord') return dots;
 
   if (content.slots.length === 1) {
@@ -176,7 +185,11 @@ export type Board = {
 };
 
 export const contentRoot = (c: Content) =>
-  c.kind === 'chord' ? c.slots[0].root : c.kind === 'progression' ? c.key.root : c.root;
+  c.kind === 'chord' ? c.slots[0].root
+  : c.kind === 'progression' ? c.key.root
+  // Set frets have no root: only a safe value, never shown (TICKET-036).
+  : c.kind === 'identify' ? 'C'
+  : c.root;
 
 /** A root the octave view can start from: a real place to put your finger. */
 export type Anchor = { string: number; fret: number; midi: number };
@@ -278,6 +291,8 @@ export function usableAnchors(
   dots: Map<number, Dot>,
   octaves: number,
 ): Anchor[] {
+  // `display` is shared by the tabs, but set frets are not a path from a root (TICKET-036).
+  if (content.kind === 'identify') return [];
   const all = rootAnchors(tuning, content);
   const complete = (stretch: boolean) =>
     all.filter((a) => reaches(tuning, walk(tuning, dots, a, octaves, stretch), a.midi + 12 * octaves));
@@ -320,6 +335,12 @@ export function board(
 ): Board {
   const strings = tuning.strings.length;
   const cells = new Set<string>();
+
+  // The frets are the shape, whatever Show says on the other tabs (TICKET-036).
+  if (content.kind === 'identify') {
+    content.frets.forEach((f, s) => f !== null && cells.add(cellKey(s, f)));
+    return { cells, barre: null, omits: [], ghosts: NO_GHOSTS };
+  }
 
   if (display.mode === 'whole') {
     for (let s = 0; s < strings; s++) {

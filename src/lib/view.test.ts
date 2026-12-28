@@ -332,6 +332,32 @@ describe('octave mode', () => {
   });
 });
 
+describe('identify view (TICKET-036)', () => {
+  const c: Content = { kind: 'identify', frets: [null, 3, 2, 0, 1, 0] };
+
+  test.each(['position', 'octaves', 'whole'] as const)('with Show on %s it draws exactly the set frets', (mode) => {
+    const drawn = board(standard, win, c, noteMap(c, 'names'), { mode, octaves: 2, anchor: 3 });
+    expect([...drawn.cells]).toEqual(['1:3', '2:2', '3:0', '4:1', '5:0']);
+    expect(drawn.ghosts.size).toBe(0);
+    expect(drawn.barre).toBeNull();
+    expect(drawn.omits).toEqual([]);
+  });
+
+  test('it has no roots for the octave view to start from', () => {
+    expect(usableAnchors(standard, c, noteMap(c, 'names'), 1)).toEqual([]);
+  });
+
+  test('its dots are neutral and always show note names', () => {
+    for (const mode of ['names', 'degrees', 'intervals'] as const) {
+      const dots = noteMap(c, mode);
+      expect([...dots.keys()]).toEqual(Array.from({ length: 12 }, (_, pc) => pc));
+      expect(dots.get(6)).toEqual({
+        name: 'F♯', label: 'F♯', colors: ['var(--c-ext)'], faded: false, badge: '', role: 'note',
+      });
+    }
+  });
+});
+
 describe('octave paths run through every octave asked for (TICKET-042)', () => {
   const NEW_SCALES = [
     'Major blues', 'Phrygian dominant', 'Altered (super Locrian)',

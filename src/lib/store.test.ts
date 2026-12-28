@@ -4,6 +4,7 @@ import {
   addFavorite,
   capWarning,
   collectTuning,
+  describeContent,
   favoriteName,
   loadSession,
   parseSnapshot,
@@ -113,6 +114,14 @@ test('favoriteName still adds the fret range for a windowed content kind', () =>
   expect(name).toContain('frets 5–9');
 });
 
+test('an Identify view is named by its frets alone, never with a fret range (TICKET-036)', () => {
+  const view: Snapshot = { tuning: PRESET_TUNINGS[0], content: { kind: 'identify', frets: [null, 3, 2, 0, 1, 0] } };
+  expect(describeContent(view.content)).toBe('x-3-2-0-1-0');
+  expect(favoriteName(view)).toBe('x-3-2-0-1-0 — Standard');
+  // A link made by hand can carry a window all the same.
+  expect(favoriteName({ ...view, window: { startFret: 5, width: 5 } })).toBe('x-3-2-0-1-0 — Standard');
+});
+
 // ---- parseSnapshot (TICKET-032 §3) ---------------------------------------------
 
 const STANDARD = PRESET_TUNINGS[0];
@@ -153,6 +162,10 @@ const timedView = (): Snapshot => ({
     beatsPerBar: 3,
   },
 });
+const identifyView = (): Snapshot => ({
+  tuning: STANDARD,
+  content: { kind: 'identify', frets: [null, 3, 2, 0, 1, 24] },
+});
 const FULL_CHORD: Chord = {
   degree: 5,
   alter: -1,
@@ -187,6 +200,8 @@ test.each<[string, Snapshot]>([
   ['empty progression', progressionView()],
   ['progression with tempo, meter and a chord length', timedView()],
   ['progression at the cap', progressionView(...Array.from({ length: PROG_CAP }, () => FULL_CHORD))],
+  ['identify', identifyView()],
+  ['identify, all muted on seven strings', { tuning: SEVEN, content: { kind: 'identify', frets: Array(7).fill(null) } }],
   ['unnamed tuning', { ...scaleView(), tuning: { strings: STANDARD.strings } }],
   ['four strings', { ...scaleView(), tuning: { strings: STANDARD.strings.slice(0, 4) } }],
   ['eight strings', { ...scaleView(), tuning: { strings: [{ note: 'F♯', octave: 0 }, ...SEVEN.strings] } }],
@@ -244,6 +259,13 @@ test.each<[Snapshot, string, unknown[]]>([
     'content.chords.0.pin',
     [null, {}, [0, 0, 0], Array(9).fill(0), pinOf(-1), pinOf(25), pinOf(1.5), pinOf('3'), pinOf(undefined)],
   ],
+  [
+    identifyView(),
+    'content.frets',
+    [undefined, null, {}, 'x32010', [], Array(5).fill(0), Array(7).fill(0), pinOf(-1), pinOf(25), pinOf(1.5), pinOf('3'), pinOf(undefined)],
+  ],
+  // The frets fit the tuning they were made for, and no other string count.
+  [identifyView(), 'tuning.strings', [strings(5), strings(7)]],
   [timedView(), 'content.bpm', [39, 241, 99.5, '100', null]],
   [timedView(), 'content.beatsPerBar', [0, 1, 5, 7, '4', null]],
   [timedView(), 'content.chords.0.beats', [0, 17, 1.5, '4', null]],
@@ -276,7 +298,7 @@ test('parseSnapshot reads an undefined optional field as absent', () => {
 });
 
 test('parseSnapshot drops unknown fields at every level', () => {
-  for (const view of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD)]) {
+  for (const view of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD), identifyView()]) {
     const noisy = JSON.parse(JSON.stringify(view));
     for (const o of objectsIn(noisy)) if (!Array.isArray(o)) Object.assign(o, { extra: { id: 1 } });
     expect(parseSnapshot(noisy)).toStrictEqual(view);
@@ -284,7 +306,7 @@ test('parseSnapshot drops unknown fields at every level', () => {
 });
 
 test('a parsed snapshot shares no object with its input', () => {
-  for (const view of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD)]) {
+  for (const view of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD), identifyView()]) {
     const input = new Set(objectsIn(view));
     expect(objectsIn(parseSnapshot(view)).filter((o) => input.has(o))).toEqual([]);
   }
@@ -343,7 +365,7 @@ afterEach(() => {
 
 test('a saved session loads back as the same view, for every content kind', () => {
   fakeStorage();
-  for (const view of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD), timedView()]) {
+  for (const view of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD), timedView(), identifyView()]) {
     saveSession(view);
     expect(loadSession()).toStrictEqual(view);
   }

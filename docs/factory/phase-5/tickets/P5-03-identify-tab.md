@@ -1,7 +1,7 @@
 ---
 id: P5-03
 title: Add the Identify tab, where frets are set on the neck or by selects
-status: ready
+status: done
 plan_tasks: [5.2]
 decisions: [D01]
 spec: []
@@ -68,18 +68,18 @@ Brief: `wayfinder/tickets/036-chord-identifier.md` ("Input" and the content kind
 - Neutral dots: name and label from `pitchFromMidi`, colour `ROLE_COLOR.other`, role `note`.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-036): the Identify tab opens with `x-3-2-0-1-0` in 6-string tunings, DADGAD included, and with every string muted in others. The heading shows the frets.
-- [ ] AC2 (TICKET-036, in the browser): a click on an empty position sets that string's fret, and a click on its dot mutes the string. Neither plays a note, moves the position window of the Scale tab or selects a region. Dragging does nothing, and the drag hint is not shown. The selects follow, and setting a select changes the neck.
-- [ ] AC3 (Q09): on the neck of Identify, Enter or Space on a dot mutes its string. Focus then goes to that string's select, so that a keyboard user does not start from the top of the page.
-- [ ] AC4 (TICKET-036): there is one select per string, `×` and `0`–`24`, each named by its guitarist number, for example "String 6 fret". Play strums the set notes and is off if all are muted; Clear mutes all.
-- [ ] AC5 (Q06): a change of string count, on this tab or another, gives the default frets for the new tuning. A new tuning with the same count keeps the frets.
-- [ ] AC6 (TICKET-036, in the browser): a saved Identify favorite loads back into the Identify tab with its frets, and a refresh on Identify brings the view back.
-- [ ] AC7 (TICKET-032 §3): `parseSnapshot` accepts an identify view and returns `null`, without throwing, for a length other than the string count or an entry that is not `null` or a whole number 0–24. Views saved before still load.
-- [ ] AC8 (D01): with "Octaves" chosen on Scale first, Identify draws its own frets and no ghosts.
-- [ ] AC9: a region dragged on Scale does not clip the Identify neck and is still there on return; `←` and `→` on Identify leave the Scale tab's window alone.
-- [ ] AC10: without `onPickCell`, clicking, dragging and playing dots work as before: the existing tests of them pass unchanged.
-- [ ] AC11: `docs/USER_GUIDE.md` (now five tabs, the new one described), `README.md` ("Four tabs") and `CONTEXT.md` (`Content`, what an Identify favorite omits, `Fretboard.svelte`) match.
-- [ ] AC12: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-036): the Identify tab opens with `x-3-2-0-1-0` in 6-string tunings, DADGAD included, and with every string muted in others. The heading shows the frets.
+- [x] AC2 (TICKET-036, in the browser): a click on an empty position sets that string's fret, and a click on its dot mutes the string. Neither plays a note, moves the position window of the Scale tab or selects a region. Dragging does nothing, and the drag hint is not shown. The selects follow, and setting a select changes the neck.
+- [x] AC3 (Q09): on the neck of Identify, Enter or Space on a dot mutes its string. Focus then goes to that string's select, so that a keyboard user does not start from the top of the page.
+- [x] AC4 (TICKET-036): there is one select per string, `×` and `0`–`24`, each named by its guitarist number, for example "String 6 fret". Play strums the set notes and is off if all are muted; Clear mutes all.
+- [x] AC5 (Q06): a change of string count, on this tab or another, gives the default frets for the new tuning. A new tuning with the same count keeps the frets.
+- [x] AC6 (TICKET-036, in the browser): a saved Identify favorite loads back into the Identify tab with its frets, and a refresh on Identify brings the view back.
+- [x] AC7 (TICKET-032 §3): `parseSnapshot` accepts an identify view and returns `null`, without throwing, for a length other than the string count or an entry that is not `null` or a whole number 0–24. Views saved before still load.
+- [x] AC8 (D01): with "Octaves" chosen on Scale first, Identify draws its own frets and no ghosts.
+- [x] AC9: a region dragged on Scale does not clip the Identify neck and is still there on return; `←` and `→` on Identify leave the Scale tab's window alone.
+- [x] AC10: without `onPickCell`, clicking, dragging and playing dots work as before: the existing tests of them pass unchanged.
+- [x] AC11: `docs/USER_GUIDE.md` (now five tabs, the new one described), `README.md` ("Four tabs") and `CONTEXT.md` (`Content`, what an Identify favorite omits, `Fretboard.svelte`) match.
+- [x] AC12: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1 (defaults), AC7, AC8: Vitest. Put the default frets in a pure helper, such as `defaultFrets(stringCount)` in `identify.ts`. `src/lib/store.test.ts`: parsing, `describeContent`, `favoriteName` without a fret range. `src/lib/view.test.ts`: `board` for identify in each display mode, `usableAnchors` for identify, neutral dots.
@@ -102,3 +102,25 @@ Brief: `wayfinder/tickets/036-chord-identifier.md` ("Input" and the content kind
 - Ticking task 5.2 in `docs/plan.md`; P5-04 does that.
 
 ## Notes
+- Decided: focus moves to the string's select only when the dot has keyboard focus (`:focus-visible`), because after a mouse click the arrow keys would then change that select.
+- Decided: a drag on a pickable neck is still tracked but draws and selects nothing, because the browser sends a click when a drag ends, and it would set a fret.
+- Decided: a dot reports its own cell instead of going through `cellAt()`, because a screen reader's click may have no position.
+- Decided: Identify has its own branch in `App.svelte`, like Progression, because it shares only the tuning and favorites panels with the other sidebar tabs.
+- Decided: `parsePin` is now `parseFrets`, because both a pin and an Identify view use it; its rule is unchanged.
+- Tests changed: `Fretboard.test.ts` `draw` takes an optional `onPickCell`; three `store.test.ts` loops over content kinds also cover identify. No existing assertion changed.
+- AC mapping (tester, round 1; "e2e 1" and "e2e 2" are the two tests of `e2e/identify.spec.ts`):
+  - AC1: `identify.test.ts` default frets; e2e 1 (opens `x-3-2-0-1-0`), e2e 2 (all muted on 7 and 4 strings, default on DADGAD).
+  - AC2: e2e 1 (click, dot click, no sound, no region after a drag, selects both ways, window 5–9); `Fretboard.test.ts` drag hint.
+  - AC3: e2e 1 (Enter and Space mute and focus the string's select; a mouse click does not).
+  - AC4: e2e 1 (6 selects, their options `×` and 0–24 ADDED, names, Play, Clear, × at the nut ADDED).
+  - AC5: e2e 2 (same and other string count; parked, Progression tab and link of another count ADDED).
+  - AC6: e2e 2 (save, load, stored session, refresh).
+  - AC7: `store.test.ts` accept, reject and older-view tables.
+  - AC8: `view.test.ts` identify view; e2e 1 (Octaves first, no ghosts).
+  - AC9: e2e 1 (region ignored and kept; `←` and `→` in Position mode ADDED, the earlier press was in Octaves mode).
+  - AC10: existing Fretboard and browser tests pass unchanged.
+  - AC11: diff of `USER_GUIDE.md`, `README.md`, `CONTEXT.md` read.
+  - AC12: gate passed (662 unit, 59 browser); the two new browser tests passed 10 times each.
+
+### Deferred findings
+- spec-security/SS1 nit 0.9 src/lib/store.svelte.ts:252: A hand-made link, session or backup with the fret `-0` is accepted, and that string's select is then blank instead of showing `0`.

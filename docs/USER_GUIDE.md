@@ -1,9 +1,9 @@
 # User Guide
 
-Guitar Map shows scale, chord, arpeggio and progression shapes on a fretboard, in whatever
-tuning you play. Nothing is pre-drawn — everything is computed live, so any tuning works.
+Guitar Map shows scale, chord, arpeggio and progression shapes on a fretboard, or a shape you
+set yourself, in whatever tuning you play. Nothing is pre-drawn — everything is computed live, so any tuning works.
 
-## The four tabs
+## The five tabs
 
 - **Scale** — pick a root and a scale. The scales are listed under four headings: Major modes, Minor
   (natural, harmonic, melodic), Pentatonic and blues (minor and major of each), and Dominant and
@@ -41,6 +41,14 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
   You can also type a chord symbol, such as `Dm7`. Common spellings work too: `M7`, `Maj7` or `Δ` for
   `maj7`; `min` or `-` for `m`, as in `C-7`; `dim`, `aug` and `ø`; `69` for `6/9`; `7alt` for `7♯9`;
   `#` and `b` for `♯` and `♭`; and parentheses, as in `G7(b9)` or `Cm(maj7)`.
+- **Identify** — set a shape of your own, one fret per string. Click a position on the neck to set that
+  string's fret, and click its note to mute the string; a muted string shows × at the nut. The
+  **String 1 fret** to **String 6 fret** menus do the same from the keyboard or a touch screen: `×` is
+  muted and `0` is open. **Play** strums the notes you set and is off while every string is muted;
+  **Clear** mutes them all. The tab starts from an open C shape, `x-3-2-0-1-0`, in any tuning with six
+  strings, and with every string muted in others. Another tuning with as many strings keeps your frets;
+  a change of the string count starts over. The notes always show their names, and clicking one does not
+  play it.
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
 brings back the view you were on, tuning included; the other tabs start fresh.
@@ -61,7 +69,8 @@ A chord or scale opened from another tab starts at its first shape or root.
   chord voicing, or octave-start root.
 
 You can also **drag a rectangle directly on the fretboard** to select a custom region — this is
-a session-only way of looking, not saved with favorites.
+a session-only way of looking, not saved with favorites. The Identify tab has none of these
+controls: it always shows the whole neck with the frets you set, and dragging does nothing there.
 
 ## Saving the neck as an image
 
@@ -78,7 +87,7 @@ to swap and any warnings.
 
 ## Labels
 
-Toggle note **names**, scale **degrees**, or **intervals**. Degrees need a key, so they're only
+Toggle note **names**, scale **degrees**, or **intervals**; the Identify tab always shows names. Degrees need a key, so they're only
 offered on the Scale tab. With 2+ chords overlaid, labels lock to names (there's no single root
 to number degrees against).
 
@@ -130,7 +139,7 @@ a newer version or is over 5 MB is refused, and nothing changes.
 
 ## Playback
 
-Click any note to hear it. Chords strum low-to-high; scales and arpeggios play their notes in
+Click any note to hear it, except on the Identify tab. Chords strum low-to-high; scales and arpeggios play their notes in
 sequence. Playback follows what's actually drawn — step to a different voicing or octave and the
 sound moves with it.
 
@@ -178,4 +187,6 @@ does switching tabs or loading a favorite. Notes and chords you click yourself r
 ## Keyboard
 
 - **← / →** — nudge the current position/voicing/octave-root, same as the on-screen arrows.
-  (Ignored while a text input, select, or textarea has focus.)
+  (Ignored on the Identify tab, and while a text input, select, or textarea has focus.)
+- **Tab**, then **Enter** or **Space** — play the note you are on, or on the Identify tab mute its
+  string, which moves you to that string's menu.

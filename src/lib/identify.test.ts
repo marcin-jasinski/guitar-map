@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { identifyChord, identifyFrets, type Match } from './identify';
+import { defaultFrets, identifyChord, identifyFrets, type Match } from './identify';
 import { CHORDS, CHORD_GROUPS, PRESET_TUNINGS, chordSymbol } from './theory';
 
 const symbol = (m: Match) => chordSymbol(m.root, m.type, m.bass);
@@ -16,6 +16,11 @@ const allSets = Array.from({ length: 2 ** 11 }, (_, bits) => [
     .filter((iv) => bits & (1 << (iv - 1)))
     .map((iv) => C + iv),
 ]);
+
+test('the default frets are an open C on 6 strings, and all muted on any other count (TICKET-036)', () => {
+  expect(defaultFrets(6)).toEqual([null, 3, 2, 0, 1, 0]);
+  for (const n of [4, 5, 7, 8]) expect(defaultFrets(n)).toEqual(Array.from({ length: n }, () => null));
+});
 
 describe('identifyFrets (TICKET-036)', () => {
   test.each([

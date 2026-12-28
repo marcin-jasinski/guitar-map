@@ -19,3 +19,9 @@
 2026-12-28T20:11:08+01:00 P5-02 test r1 @sonnet PASS (650 unit, 57 e2e, new test x10)
 2026-12-28T20:11:41+01:00 P5-02 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
 2026-12-28T20:11:41+01:00 P5-02 gate PASS, committing
+2026-12-28T20:11:42+01:00 P5-02 committed 4bb8259
+2026-12-28T20:16:40+01:00 P5-03 implement @inherit DONE, gate PASS (662 unit, 59 e2e)
+2026-12-28T20:18:52+01:00 P5-03 test r1 @sonnet PASS (662 unit, 59 e2e, new tests x10)
+2026-12-28T22:41:45+01:00 P5-03 review r1 reviewers interrupted, resumed
+2026-12-28T22:43:39+01:00 P5-03 review r1 correctness@opus spec-security@opus standards@sonnet: 0 accepted, 1 nit deferred
+2026-12-28T22:43:39+01:00 P5-03 gate PASS, committing

@@ -5,8 +5,8 @@ computed client-side from an interval formula plus a tuning definition, so stand
 all-fourths, DADGAD and any custom tuning work from the same engine — no per-tuning
 authoring.
 
-Four tabs — **Scale**, **Chord**, **Arpeggio**, **Progression** — share one fretboard: pick a
-root/key, see the shape drawn (with diatonic triad or seventh and multi-chord-overlay highlighting), hear
+Five tabs — **Scale**, **Chord**, **Arpeggio**, **Progression**, **Identify** — share one fretboard:
+pick a root/key, or on Identify set the frets yourself, see the shape drawn (with diatonic triad or seventh and multi-chord-overlay highlighting), hear
 it played back through a sampled guitar tone, and save the whole view as a favorite. See
 [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) for how to use it, and [`CONTEXT.md`](CONTEXT.md)
 for the tech stack, module map, and domain glossary.
@@ -29,7 +29,7 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 |---|---|
 | `src/lib/theory.ts` | Scales, chords, the key-correct spelling engine, tunings, pitch → MIDI → Hz |
 | `src/lib/progression.ts` | Chord-progression model: key + Roman-numeral chords, presets |
-| `src/lib/identify.ts` | Chord names for a set of notes or frets, best first |
+| `src/lib/identify.ts` | Chord names for a set of notes or frets, best first; the default frets of the Identify tab |
 | `src/lib/transport.ts` | When every beat and strum of one progression lap falls |
 | `src/lib/view.ts` | Content selection → what the fretboard draws and what audio plays |
 | `src/lib/store.svelte.ts` | Favorites, custom tunings and the last active view in `localStorage`; validates untrusted views |

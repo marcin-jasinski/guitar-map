@@ -25,6 +25,7 @@
     onCenter,
     onPlayNote,
     onPickRoot,
+    onPickCell,
   }: {
     tuning: Tuning;
     dots: Map<number, Dot>;
@@ -52,6 +53,9 @@
     onPlayNote: (midi: number) => void;
     /** Re-anchor the octave view on one of the faint roots. */
     onPickRoot: (anchor: number) => void;
+    /** When set, a click anywhere on the neck reports its cell and does nothing else, and
+     *  so do Enter and Space on a dot; dragging is off (TICKET-036). 0 = lowest string. */
+    onPickCell?: (string: number, fret: number) => void;
   } = $props();
 
   const FRET_W = 46;
@@ -93,7 +97,7 @@
 
   /** Which cell a pointer is over. The viewBox scales with the column, so client
    *  pixels are converted through the rendered size rather than assumed 1:1. */
-  function cellAt(e: PointerEvent) {
+  function cellAt(e: MouseEvent) {
     const r = svg.getBoundingClientRect();
     const ux = ((e.clientX - r.left) * width) / r.width;
     const uy = ((e.clientY - r.top) * height) / r.height;
@@ -104,7 +108,8 @@
   }
 
   let marquee = $derived.by(() => {
-    if (drag) {
+    // A drag on a pickable neck is still followed, so that the click ending it picks nothing.
+    if (drag && !onPickCell) {
       return {
         fromString: Math.min(drag.s0, drag.s1), toString: Math.max(drag.s0, drag.s1),
         fromFret: Math.min(drag.f0, drag.f1), toFret: Math.max(drag.f0, drag.f1),
@@ -142,6 +147,12 @@
     drag = null;
   }
 
+  function pick(e: MouseEvent) {
+    if (!onPickCell) return;
+    const { s, f } = cellAt(e);
+    onPickCell(s, f);
+  }
+
   // ---- export (TICKET-035) --------------------------------------------------------
 
   let exportFailed = $state(false);
@@ -172,7 +183,7 @@
       {selection.fromFret}–{selection.toFret}.
     </span>
     <button onclick={() => (selection = null)}>Clear selection</button>
-  {:else}
+  {:else if !onPickCell}
     <span>Drag across the neck to show only that part of it.</span>
   {/if}
   <div class="export" role="group" aria-label="Download or print the neck">
@@ -186,11 +197,14 @@
 {/if}
 
 <div class="scroll">
+  <!-- The click is the pointer route only: the dots take keys, and `onPickCell` comes with controls beside the neck. -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <svg
     bind:this={svg}
     viewBox="0 0 {width} {height}" role="group" aria-label="Fretboard"
     onpointerdown={down} onpointermove={moved} onpointerup={up} onpointercancel={up}
     onclickcapture={(e) => { if (dragged) { e.stopPropagation(); dragged = false; } }}
+    onclick={pick}
   >
     <defs>
       <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
@@ -246,7 +260,7 @@
          stop: 25 of these would bury the note dots, and ← → already move the
          window from the keyboard. -->
     {#each { length: LAST_FRET + 1 } as _, f}
-      <g role="presentation" onclick={() => onCenter(f)}>
+      <g role="presentation" onclick={() => { if (!onPickCell) onCenter(f); }}>
         <rect
           x={x(f) - FRET_W / 2} y={PAD_T - 8} width={FRET_W} height={count * STRING_H + 16}
           fill="transparent" class="fretzone"
@@ -279,16 +293,20 @@
                sounded by the nut is never mistaken for one you have to fret. -->
           {@const open = played && f === 0 && !outline}
           {@const r = dashed ? 11 : dot.faded ? 10 : 13}
+          {@const activate = () =>
+            onPickCell ? onPickCell(s, f) : ghost ? onPickRoot(ghosts.get(key)!) : onPlayNote(midi)}
           <g
             role="button" tabindex="0"
             class="dot" class:faded={dot.faded && played && !outline} class:ghost class:outline
             aria-label={ghost
               ? `Start the shape from ${dot.name}, string ${count - s} fret ${f}`
               : `${dot.name}, ${dot.role}, ${open ? `open string ${count - s}` : `string ${count - s} fret ${f}`}${outline ? ', next chord' : ''}${dot.cutRing ? ', held into the next chord' : ''}${barred(s, f) ? ', barred' : ''}`}
-            onclick={() => (ghost ? onPickRoot(ghosts.get(key)!) : onPlayNote(midi))}
-            onkeydown={(e) =>
-              (e.key === 'Enter' || e.key === ' ') &&
-              (e.preventDefault(), ghost ? onPickRoot(ghosts.get(key)!) : onPlayNote(midi))}
+            onclick={(e) => {
+              // Not left to `pick`: a screen reader's click may come without a position.
+              if (onPickCell) e.stopPropagation();
+              activate();
+            }}
+            onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), activate())}
           >
             {#if dashed}
               <circle
