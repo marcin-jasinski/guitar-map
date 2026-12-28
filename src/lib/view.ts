@@ -5,7 +5,6 @@
  */
 import type { Content, Display, LabelMode } from './store.svelte';
 import {
-  CHORDS,
   LAST_FRET,
   bassOptions,
   chordNotes,
@@ -633,5 +632,3 @@ export function playedPitches(tuning: Tuning, cells: ReadonlySet<string>, rootPc
   const lo = midis.find((m) => m % 12 === rootPc);
   return whole && lo !== undefined ? midis.filter((m) => m >= lo && m <= lo + 12) : midis;
 }
-
-export const chordTypes = Object.keys(CHORDS);

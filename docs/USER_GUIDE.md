@@ -8,9 +8,9 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
 - **Scale** — pick a root and a scale. Play it, or pick a diatonic triad chip (`I ii iii IV V
   vi vii°`) to highlight just that triad within the scale; click it again to clear. The triad
   selector only appears for seven-note scales (pentatonics and blues don't have one).
-- **Chord** — pick a root and chord type. There are triads, sevenths, sixth, sus and add chords,
-  extended chords (`9`, `maj9`, `m9`, `11`, `m11`, `13`), altered chords such as
-  `7♯9` or `7♭5`, and three-note shells. The Arpeggio and Progression tabs offer the same types.
+- **Chord** — pick a root and chord type. The types are listed under six headings: Triads,
+  Sevenths, Sixth / sus / add, Extended (`9`, `maj9`, `m9`, `11`, `m11`, `13`), Altered (such as
+  `7♯9` or `7♭5`) and Shell (three notes). The Arpeggio and Progression tabs offer the same list.
   **+ Add chord** brings in up to two more chords
   (three total) as an overlay on the same neck: shared notes render as a split-color fill, so
   you can see which chords share a tone. Each chord slot has its own play button.

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { dot, drag, expect, gaps, hashOf, loadAudio, neck, openInTab, openProgression, played, STANDARD, strums, tab, test } from './fixtures';
 
 const stored = (page: Page, key: string) =>
@@ -56,6 +56,59 @@ test('each tab keeps its own content', async ({ app }) => {
   await expect(app.getByRole('heading', { level: 2 })).toHaveText('E Major (Ionian)');
   await tab(app, 'chord').click();
   await expect(app.getByRole('heading', { level: 2 })).toHaveText('G');
+});
+
+test('all three chord-type pickers list the types under six headings', async ({ app }) => {
+  const groups = [
+    ['Triads', ['major', 'minor', 'dim', 'aug']],
+    ['Sevenths', ['maj7', 'min7', 'dom7', 'm7♭5', 'dim7', 'mMaj7']],
+    ['Sixth / sus / add', ['6', 'm6', '6/9', 'sus2', 'sus4', '7sus4', '9sus4', 'add9', 'madd9']],
+    ['Extended', ['9', 'maj9', 'm9', '11', 'm11', '13']],
+    ['Altered', ['maj7♯5', '7♯5', '7♭5', '7♭9', '7♯9']],
+    ['Shell', ['maj7 shell', 'dom7 shell', 'min7 shell']],
+  ];
+  // Each option as its value; one whose text differs from its value shows up as both.
+  const expectGroups = async (picker: Locator) => {
+    await expect(picker).toBeVisible();
+    const read = await picker.locator('optgroup').evaluateAll((gs) =>
+      (gs as HTMLOptGroupElement[]).map((g) => [
+        g.label,
+        [...g.querySelectorAll('option')].map((o) => (o.text === o.value ? o.value : `${o.value}: ${o.text}`)),
+      ]),
+    );
+    expect(read).toEqual(groups);
+    await expect(picker.locator('option')).toHaveCount(33); // none outside the groups
+  };
+
+  await tab(app, 'arpeggio').click();
+  await expectGroups(app.getByLabel('Chord type'));
+  await expect(app.getByLabel('Chord type')).toHaveValue('maj7');
+  await app.getByLabel('Chord type').selectOption('6/9');
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C6/9 arpeggio');
+  await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'arpeggio', chord: '6/9' } });
+  await app.reload();
+  await expect(app.getByLabel('Chord type')).toHaveValue('6/9');
+
+  await tab(app, 'progression').click();
+  await app.getByRole('button', { name: 'Edit progression' }).click();
+  const quality = app.getByLabel('Quality').first();
+  await expectGroups(quality);
+  await expect(quality).toHaveValue('major');
+  await quality.selectOption('m9');
+  await expect(app.getByRole('button', { name: 'Play Cm9' })).toBeVisible();
+
+  await tab(app, 'chord').click();
+  const type = app.getByLabel('Chord 1 type');
+  await expectGroups(type);
+  await expect(type).toHaveValue('major');
+  await type.selectOption('13');
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C13');
+  await expect(type).toHaveValue('13');
+
+  // The view left open comes back with its type selected.
+  await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'chord', slots: [{ type: '13' }] } });
+  await app.reload();
+  await expect(type).toHaveValue('13');
 });
 
 test('a favorite survives a refresh and restores its view', async ({ app }) => {

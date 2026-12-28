@@ -1,7 +1,7 @@
 ---
 id: P4-04
 title: Group the chord types in all three pickers
-status: ready
+status: done
 plan_tasks: [4.2]
 decisions: []
 spec: []
@@ -53,11 +53,11 @@ No protocol decision.
 - Remove `chordTypes` if nothing uses it any more.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-037): the Chord, Arpeggio and Progression-editor selects have the six `<optgroup>`s, named and ordered as in the table.
-- [ ] AC2: every `CHORDS` key is in exactly one group, and the order within each group is that of the table.
-- [ ] AC3: option values are the unchanged keys. The current type is shown as selected, choosing another works as before, and saved views load as before.
-- [ ] AC4: `docs/USER_GUIDE.md` mentions the groups. Task 4.2 is ticked in `docs/plan.md`.
-- [ ] AC5: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-037): the Chord, Arpeggio and Progression-editor selects have the six `<optgroup>`s, named and ordered as in the table.
+- [x] AC2: every `CHORDS` key is in exactly one group, and the order within each group is that of the table.
+- [x] AC3: option values are the unchanged keys. The current type is shown as selected, choosing another works as before, and saved views load as before.
+- [x] AC4: `docs/USER_GUIDE.md` mentions the groups. Task 4.2 is ticked in `docs/plan.md`.
+- [x] AC5: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC2: `src/lib/theory.test.ts` on the derived groups, with the table's order as literal values.
@@ -76,3 +76,14 @@ No protocol decision.
 - In `docs/plan.md`: the phase heading and the "Done when" boxes.
 
 ## Notes
+
+- Decided: `CHORD_GROUPS` (heading and types) is exported from `theory.ts` and `CHORDS` is built from the ordered array, because the ticket suggests it and one table then feeds all three pickers.
+- Decided: `chordTypes` removed from `view.ts`; nothing uses it any more.
+- Existing test changed: `theory.test.ts` 'there are 33 types, the 17 new ones as the brief lists them' also expects `group`, because the brief stores the group on the entry and the test compares whole entries.
+- Side effect: the list of suffixes in the "isn't supported" warning for typed symbols follows the new order of `CHORDS`; its contents are unchanged.
+- AC1 for the progression editor is covered in Playwright, not `ProgressionTab.test.ts`: the editor opens only after a click.
+- Tests (round 1), AC1: `e2e/app.spec.ts` "all three chord-type pickers list the types under six headings" (all three selects: headings, values and order per group, 33 options; tightened by the tester).
+- AC2: `src/lib/theory.test.ts` "the pickers list every type once, under six headings in a fixed order".
+- AC3: same e2e test (values equal texts and keys, default shown selected, a choice on each tab, reload restores it on Arpeggio and Chord; the last two added by the tester).
+- AC4: diff of `docs/USER_GUIDE.md` and `docs/plan.md` (box 4.2 ticked).
+- AC5: full gate passed in round 1 (488 unit, 52 browser).

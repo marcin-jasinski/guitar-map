@@ -94,7 +94,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 
 ### Tasks
 - [x] 4.1 Let the voicing search know which tones may be omitted; prune and memoise it — TICKET-037
-- [ ] 4.2 Add the 17 chord types, tension labels and grouped pickers — TICKET-037
+- [x] 4.2 Add the 17 chord types, tension labels and grouped pickers — TICKET-037
 - [ ] 4.3 Accept common spellings of typed chord symbols — TICKET-037
 - [ ] 4.4 Add six scales without changing parent-scale inference — TICKET-042
 - [ ] 4.5 Generalise diatonic triads to sevenths, with the Triads / 7ths switch — TICKET-038

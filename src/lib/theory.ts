@@ -86,42 +86,56 @@ export const SCALES: Record<string, Formula> = {
   'Minor blues': { intervals: [0, 3, 5, 6, 7, 10], letterSteps: [0, 2, 3, 4, 4, 6] },
 };
 
-/** `optional`: the intervals a voicing may leave out, never the root (TICKET-037). */
-export const CHORDS: Record<string, Formula & { suffix: string; optional?: number[] }> = {
-  'major': { intervals: [0, 4, 7], letterSteps: [0, 2, 4], suffix: '' },
-  'minor': { intervals: [0, 3, 7], letterSteps: [0, 2, 4], suffix: 'm' },
-  'dim': { intervals: [0, 3, 6], letterSteps: [0, 2, 4], suffix: '°' },
-  'aug': { intervals: [0, 4, 8], letterSteps: [0, 2, 4], suffix: '+' },
-  'maj7': { intervals: [0, 4, 7, 11], letterSteps: [0, 2, 4, 6], suffix: 'maj7', optional: [7] },
-  'min7': { intervals: [0, 3, 7, 10], letterSteps: [0, 2, 4, 6], suffix: 'm7', optional: [7] },
-  'dom7': { intervals: [0, 4, 7, 10], letterSteps: [0, 2, 4, 6], suffix: '7', optional: [7] },
-  'm7♭5': { intervals: [0, 3, 6, 10], letterSteps: [0, 2, 4, 6], suffix: 'm7♭5' },
-  'dim7': { intervals: [0, 3, 6, 9], letterSteps: [0, 2, 4, 6], suffix: '°7' },
-  'sus2': { intervals: [0, 2, 7], letterSteps: [0, 1, 4], suffix: 'sus2' },
-  'sus4': { intervals: [0, 5, 7], letterSteps: [0, 3, 4], suffix: 'sus4' },
-  '6': { intervals: [0, 4, 7, 9], letterSteps: [0, 2, 4, 5], suffix: '6' },
-  'add9': { intervals: [0, 2, 4, 7], letterSteps: [0, 1, 2, 4], suffix: 'add9' },
-  'maj7 shell': { intervals: [0, 4, 11], letterSteps: [0, 2, 6], suffix: 'maj7 (shell)' },
-  'dom7 shell': { intervals: [0, 4, 10], letterSteps: [0, 2, 6], suffix: '7 (shell)' },
-  'min7 shell': { intervals: [0, 3, 10], letterSteps: [0, 2, 6], suffix: 'm7 (shell)' },
-  'm6': { intervals: [0, 3, 7, 9], letterSteps: [0, 2, 4, 5], suffix: 'm6' },
-  '6/9': { intervals: [0, 2, 4, 7, 9], letterSteps: [0, 1, 2, 4, 5], suffix: '6/9' },
-  'madd9': { intervals: [0, 2, 3, 7], letterSteps: [0, 1, 2, 4], suffix: 'madd9' },
-  'mMaj7': { intervals: [0, 3, 7, 11], letterSteps: [0, 2, 4, 6], suffix: 'mMaj7', optional: [7] },
-  'maj7♯5': { intervals: [0, 4, 8, 11], letterSteps: [0, 2, 4, 6], suffix: 'maj7♯5' },
-  '7♯5': { intervals: [0, 4, 8, 10], letterSteps: [0, 2, 4, 6], suffix: '7♯5' },
-  '7♭5': { intervals: [0, 4, 6, 10], letterSteps: [0, 2, 4, 6], suffix: '7♭5' },
-  '7sus4': { intervals: [0, 5, 7, 10], letterSteps: [0, 3, 4, 6], suffix: '7sus4', optional: [7] },
-  '9sus4': { intervals: [0, 2, 5, 7, 10], letterSteps: [0, 1, 3, 4, 6], suffix: '9sus4', optional: [7] },
-  '9': { intervals: [0, 2, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '9', optional: [7] },
-  'maj9': { intervals: [0, 2, 4, 7, 11], letterSteps: [0, 1, 2, 4, 6], suffix: 'maj9', optional: [7] },
-  'm9': { intervals: [0, 2, 3, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: 'm9', optional: [7] },
-  '7♭9': { intervals: [0, 1, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '7♭9', optional: [7] },
-  '7♯9': { intervals: [0, 3, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '7♯9', optional: [7] },
-  '11': { intervals: [0, 2, 4, 5, 7, 10], letterSteps: [0, 1, 2, 3, 4, 6], suffix: '11', optional: [2, 4, 7] },
-  'm11': { intervals: [0, 2, 3, 5, 7, 10], letterSteps: [0, 1, 2, 3, 4, 6], suffix: 'm11', optional: [2, 7] },
-  '13': { intervals: [0, 2, 4, 7, 9, 10], letterSteps: [0, 1, 2, 4, 5, 6], suffix: '13', optional: [2, 7] },
-};
+/**
+ * `optional`: the intervals a voicing may leave out, never the root. `group`: the
+ * type's heading in the pickers (TICKET-037).
+ */
+type ChordType = Formula & { suffix: string; group: string; optional?: number[] };
+
+/** In picker order. An array, because an object would list keys such as `6` and `13` first. */
+const CHORD_TYPES: [string, ChordType][] = [
+  ['major', { intervals: [0, 4, 7], letterSteps: [0, 2, 4], suffix: '', group: 'Triads' }],
+  ['minor', { intervals: [0, 3, 7], letterSteps: [0, 2, 4], suffix: 'm', group: 'Triads' }],
+  ['dim', { intervals: [0, 3, 6], letterSteps: [0, 2, 4], suffix: '°', group: 'Triads' }],
+  ['aug', { intervals: [0, 4, 8], letterSteps: [0, 2, 4], suffix: '+', group: 'Triads' }],
+  ['maj7', { intervals: [0, 4, 7, 11], letterSteps: [0, 2, 4, 6], suffix: 'maj7', optional: [7], group: 'Sevenths' }],
+  ['min7', { intervals: [0, 3, 7, 10], letterSteps: [0, 2, 4, 6], suffix: 'm7', optional: [7], group: 'Sevenths' }],
+  ['dom7', { intervals: [0, 4, 7, 10], letterSteps: [0, 2, 4, 6], suffix: '7', optional: [7], group: 'Sevenths' }],
+  ['m7♭5', { intervals: [0, 3, 6, 10], letterSteps: [0, 2, 4, 6], suffix: 'm7♭5', group: 'Sevenths' }],
+  ['dim7', { intervals: [0, 3, 6, 9], letterSteps: [0, 2, 4, 6], suffix: '°7', group: 'Sevenths' }],
+  ['mMaj7', { intervals: [0, 3, 7, 11], letterSteps: [0, 2, 4, 6], suffix: 'mMaj7', optional: [7], group: 'Sevenths' }],
+  ['6', { intervals: [0, 4, 7, 9], letterSteps: [0, 2, 4, 5], suffix: '6', group: 'Sixth / sus / add' }],
+  ['m6', { intervals: [0, 3, 7, 9], letterSteps: [0, 2, 4, 5], suffix: 'm6', group: 'Sixth / sus / add' }],
+  ['6/9', { intervals: [0, 2, 4, 7, 9], letterSteps: [0, 1, 2, 4, 5], suffix: '6/9', group: 'Sixth / sus / add' }],
+  ['sus2', { intervals: [0, 2, 7], letterSteps: [0, 1, 4], suffix: 'sus2', group: 'Sixth / sus / add' }],
+  ['sus4', { intervals: [0, 5, 7], letterSteps: [0, 3, 4], suffix: 'sus4', group: 'Sixth / sus / add' }],
+  ['7sus4', { intervals: [0, 5, 7, 10], letterSteps: [0, 3, 4, 6], suffix: '7sus4', optional: [7], group: 'Sixth / sus / add' }],
+  ['9sus4', { intervals: [0, 2, 5, 7, 10], letterSteps: [0, 1, 3, 4, 6], suffix: '9sus4', optional: [7], group: 'Sixth / sus / add' }],
+  ['add9', { intervals: [0, 2, 4, 7], letterSteps: [0, 1, 2, 4], suffix: 'add9', group: 'Sixth / sus / add' }],
+  ['madd9', { intervals: [0, 2, 3, 7], letterSteps: [0, 1, 2, 4], suffix: 'madd9', group: 'Sixth / sus / add' }],
+  ['9', { intervals: [0, 2, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '9', optional: [7], group: 'Extended' }],
+  ['maj9', { intervals: [0, 2, 4, 7, 11], letterSteps: [0, 1, 2, 4, 6], suffix: 'maj9', optional: [7], group: 'Extended' }],
+  ['m9', { intervals: [0, 2, 3, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: 'm9', optional: [7], group: 'Extended' }],
+  ['11', { intervals: [0, 2, 4, 5, 7, 10], letterSteps: [0, 1, 2, 3, 4, 6], suffix: '11', optional: [2, 4, 7], group: 'Extended' }],
+  ['m11', { intervals: [0, 2, 3, 5, 7, 10], letterSteps: [0, 1, 2, 3, 4, 6], suffix: 'm11', optional: [2, 7], group: 'Extended' }],
+  ['13', { intervals: [0, 2, 4, 7, 9, 10], letterSteps: [0, 1, 2, 4, 5, 6], suffix: '13', optional: [2, 7], group: 'Extended' }],
+  ['maj7♯5', { intervals: [0, 4, 8, 11], letterSteps: [0, 2, 4, 6], suffix: 'maj7♯5', group: 'Altered' }],
+  ['7♯5', { intervals: [0, 4, 8, 10], letterSteps: [0, 2, 4, 6], suffix: '7♯5', group: 'Altered' }],
+  ['7♭5', { intervals: [0, 4, 6, 10], letterSteps: [0, 2, 4, 6], suffix: '7♭5', group: 'Altered' }],
+  ['7♭9', { intervals: [0, 1, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '7♭9', optional: [7], group: 'Altered' }],
+  ['7♯9', { intervals: [0, 3, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '7♯9', optional: [7], group: 'Altered' }],
+  ['maj7 shell', { intervals: [0, 4, 11], letterSteps: [0, 2, 6], suffix: 'maj7 (shell)', group: 'Shell' }],
+  ['dom7 shell', { intervals: [0, 4, 10], letterSteps: [0, 2, 6], suffix: '7 (shell)', group: 'Shell' }],
+  ['min7 shell', { intervals: [0, 3, 10], letterSteps: [0, 2, 6], suffix: 'm7 (shell)', group: 'Shell' }],
+];
+
+export const CHORDS: Record<string, ChordType> = Object.fromEntries(CHORD_TYPES);
+
+/** The chord types under their headings, for the pickers (TICKET-037). */
+export const CHORD_GROUPS = [...new Set(CHORD_TYPES.map(([, { group }]) => group))].map((label) => ({
+  label,
+  types: CHORD_TYPES.filter(([, { group }]) => group === label).map(([type]) => type),
+}));
 
 /** The 17 spelled roots — both spellings of each black key, no B♯/E♯/C♭/F♭ (§2). */
 export const ROOTS = [

@@ -20,3 +20,8 @@
 2026-12-28T18:46:47+01:00 P4-03 test@sonnet r1 PASS (487 unit, 51 e2e); test-guard run
 2026-12-28T18:48:08+01:00 P4-03 review r1 correctness@opus spec-security@opus standards@sonnet: 0 accepted, 1 minor and 1 nit deferred
 2026-12-28T18:48:08+01:00 P4-03 gate PASS, committing
+2026-12-28T18:48:08+01:00 P4-03 committed 501351b
+2026-12-28T18:50:34+01:00 P4-04 implement@inherit DONE (488 unit, 52 e2e)
+2026-12-28T18:53:18+01:00 P4-04 test@sonnet r1 PASS (488 unit, 52 e2e); test-guard run
+2026-12-28T18:54:08+01:00 P4-04 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings; changed browser test x10 stable
+2026-12-28T18:54:08+01:00 P4-04 gate PASS, committing

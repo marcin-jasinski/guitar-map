@@ -5,7 +5,7 @@
   import TuningPicker from './lib/TuningPicker.svelte';
   import { audioStatus, playNote, playSequence, preloadAudio, stopSequence, strum } from './lib/audio.svelte';
   import {
-    CHORDS,
+    CHORD_GROUPS,
     LAST_FRET,
     PRESET_TUNINGS,
     ROOTS,
@@ -380,7 +380,11 @@
           {#each ROOTS as r}<option value={r}>{r}</option>{/each}
         </select>
         <select bind:value={content.chord} aria-label="Chord type" onchange={resetStep}>
-          {#each Object.keys(CHORDS) as c}<option value={c}>{c}</option>{/each}
+          {#each CHORD_GROUPS as { label, types }}
+            <optgroup {label}>
+              {#each types as c}<option value={c}>{c}</option>{/each}
+            </optgroup>
+          {/each}
         </select>
       </div>
       {@render playRow('arpeggio')}
@@ -394,7 +398,11 @@
             {#each ROOTS as r}<option value={r}>{r}</option>{/each}
           </select>
           <select bind:value={slot.type} aria-label="Chord {i + 1} type" onchange={resetStep}>
-            {#each Object.keys(CHORDS) as c}<option value={c}>{c}</option>{/each}
+            {#each CHORD_GROUPS as { label, types }}
+              <optgroup {label}>
+                {#each types as c}<option value={c}>{c}</option>{/each}
+              </optgroup>
+            {/each}
           </select>
           <button
             class="x" aria-label="Play {chordSymbol(slot.root, slot.type, oneChord ? slot.bass : undefined)}"

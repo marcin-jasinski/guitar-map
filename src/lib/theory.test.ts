@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   CHORDS,
+  CHORD_GROUPS,
   SCALES,
   bassOptions,
   chordNotes,
@@ -138,8 +139,20 @@ describe('extended and altered chords (TICKET-037)', () => {
     };
     expect(Object.keys(CHORDS)).toHaveLength(33);
     for (const [type, [intervals, letterSteps, optional]] of Object.entries(added)) {
-      expect(CHORDS[type], type).toEqual({ intervals, letterSteps, suffix: type, optional });
+      expect(CHORDS[type], type).toEqual({ intervals, letterSteps, suffix: type, optional, group: expect.any(String) });
     }
+  });
+
+  test('the pickers list every type once, under six headings in a fixed order', () => {
+    expect(CHORD_GROUPS.map(({ label, types }) => [label, types])).toEqual([
+      ['Triads', ['major', 'minor', 'dim', 'aug']],
+      ['Sevenths', ['maj7', 'min7', 'dom7', 'm7♭5', 'dim7', 'mMaj7']],
+      ['Sixth / sus / add', ['6', 'm6', '6/9', 'sus2', 'sus4', '7sus4', '9sus4', 'add9', 'madd9']],
+      ['Extended', ['9', 'maj9', 'm9', '11', 'm11', '13']],
+      ['Altered', ['maj7♯5', '7♯5', '7♭5', '7♭9', '7♯9']],
+      ['Shell', ['maj7 shell', 'dom7 shell', 'min7 shell']],
+    ]);
+    expect(CHORD_GROUPS.flatMap(({ types }) => types).sort()).toEqual(Object.keys(CHORDS).sort());
   });
 
   test('altered and extended tones are spelled by their letter', () => {
