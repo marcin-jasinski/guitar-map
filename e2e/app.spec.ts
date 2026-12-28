@@ -58,6 +58,15 @@ test('each tab keeps its own content', async ({ app }) => {
   await expect(app.getByRole('heading', { level: 2 })).toHaveText('G');
 });
 
+test('no tab makes the page wider than a phone screen', async ({ app }) => {
+  await app.setViewportSize({ width: 360, height: 800 });
+  for (const name of ['scale', 'chord', 'arpeggio', 'progression', 'identify', 'practice']) {
+    await tab(app, name).click();
+    await expect(tab(app, name)).toHaveAttribute('aria-selected', 'true');
+    expect(await app.evaluate(() => document.documentElement.scrollWidth), name).toBeLessThanOrEqual(360);
+  }
+});
+
 test('all three chord-type pickers list the types under six headings', async ({ app }) => {
   const groups = [
     ['Triads', ['major', 'minor', 'dim', 'aug']],

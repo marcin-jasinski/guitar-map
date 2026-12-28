@@ -3,11 +3,11 @@
   "unit": "Phase 5",
   "mode": "unit",
   "status": "running",
-  "stage": "build",
+  "stage": "close",
   "current": {
-    "ticket": "P5-08",
-    "step": "commit",
-    "round": 0
+    "ticket": null,
+    "step": "holistic fix",
+    "round": 1
   },
   "base_commit": "9e05034a9378cb6d71c50bb645d4438ff56a2b2c",
   "phase_branch": "factory/phase-5",

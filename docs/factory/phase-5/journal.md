@@ -50,3 +50,6 @@
 2026-12-28T23:29:53+01:00 P5-08 test r1 @sonnet PASS (890 unit, 64 e2e, changed test x10)
 2026-12-28T23:32:19+01:00 P5-08 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
 2026-12-28T23:32:19+01:00 P5-08 gate PASS, committing
+2026-12-28T23:32:20+01:00 P5-08 committed d86a800
+2026-12-28T23:35:16+01:00 - review/holistic@opus: 1 accepted (H1 major, tab bar wider than a phone screen), 1 minor and 1 nit deferred
+2026-12-28T23:38:06+01:00 - fix/holistic@inherit r1: H1 FIXED, regression test added, gate PASS (890 unit, 65 e2e)

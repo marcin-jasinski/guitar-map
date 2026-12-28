@@ -765,7 +765,7 @@
 
   .link-error { display: flex; align-items: center; gap: 10px; padding: 8px 24px 0; color: var(--warn); font-size: 0.84rem; }
 
-  .tabs { display: flex; gap: 4px; padding: 8px 24px 0; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 24px 0; }
   .tabs button { text-transform: capitalize; padding: 7px 16px; }
   .tabs button[aria-selected='true'] {
     background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700;
