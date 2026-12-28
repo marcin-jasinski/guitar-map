@@ -2,11 +2,13 @@ import { describe, expect, test } from 'vitest';
 import {
   CHORDS,
   CHORD_GROUPS,
+  ROOTS,
   SCALES,
   SCALE_GROUPS,
   bassOptions,
   chordNotes,
   chordSymbol,
+  diatonicChords,
   diatonicTriads,
   freq,
   fretMidi,
@@ -267,6 +269,70 @@ describe('diatonic triads (§7)', () => {
     expect(symbols('C', 'Altered (super Locrian)')).toEqual(['C°', 'D♭m', 'E♭m', 'F♭+', 'G♭', 'A♭', 'B♭°']);
     for (const scale of ['Major blues', 'Whole tone', 'Diminished (whole–half)', 'Diminished (half–whole)']) {
       expect(diatonicTriads('C', scale), scale).toEqual([]);
+    }
+  });
+});
+
+describe('diatonic chords (TICKET-038)', () => {
+  const sevenNote = Object.keys(SCALES).filter((s) => SCALES[s].intervals.length === 7);
+
+  test('C major sevenths', () => {
+    const c = diatonicChords('C', 'Major (Ionian)', 4);
+    expect(c.map((x) => x.symbol)).toEqual(['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7♭5']);
+    expect(c.map((x) => x.numeral)).toEqual(['Imaj7', 'ii7', 'iii7', 'IVmaj7', 'V7', 'vi7', 'viiø7']);
+  });
+
+  test('A harmonic minor sevenths', () => {
+    const c = diatonicChords('A', 'Harmonic minor', 4);
+    expect(c.map((x) => x.symbol)).toEqual(['AmMaj7', 'Bm7♭5', 'Cmaj7♯5', 'Dm7', 'E7', 'Fmaj7', 'G♯°7']);
+    expect(c.map((x) => x.numeral)).toEqual(['iMaj7', 'iiø7', 'IIImaj7♯5', 'iv7', 'V7', 'VImaj7', 'vii°7']);
+  });
+
+  test('every degree of every 7-note scale is a known chord, on every root', () => {
+    expect(sevenNote).toHaveLength(11);
+    const tones = (ns: { pc: number; name: string }[]) => ns.map(({ pc, name }) => ({ pc, name }));
+    for (const scale of sevenNote) {
+      for (const root of ROOTS) {
+        for (const size of [3, 4] as const) {
+          const chords = diatonicChords(root, scale, size);
+          expect(chords).toHaveLength(7);
+          for (const c of chords) {
+            const at = `${root} ${scale}, degree ${c.degree}, size ${size}`;
+            expect(Object.keys(CHORDS), at).toContain(c.type);
+            expect(tones(c.notes), at).toEqual(tones(chordNotes(c.root, c.type)));
+            // The notes are the scale's own, stacked in thirds; only the role changes.
+            const own = scaleNotes(root, scale);
+            const roles = ['root', '3rd', '5th', '7th'].slice(0, size);
+            expect(c.notes, at).toEqual(roles.map((role, k) => ({ ...own[(c.degree - 1 + 2 * k) % 7], role })));
+            expect(c.root, at).toBe(own[c.degree - 1].name);
+            expect(c.symbol, at).toBe(chordSymbol(c.root, c.type));
+          }
+        }
+      }
+    }
+  });
+
+  test('a seventh has four notes with their roles, spelled by the scale', () => {
+    const vii = diatonicChords('F♯', 'Major (Ionian)', 4)[6];
+    expect(vii.root).toBe('E♯');
+    expect(vii.type).toBe('m7♭5');
+    expect(names(vii.notes)).toEqual(['E♯', 'G♯', 'B', 'D♯']);
+    expect(vii.notes.map((n) => n.role)).toEqual(['root', '3rd', '5th', '7th']);
+    // Degree and interval stay the scale's own, as with triads.
+    expect(vii.notes.map((n) => n.interval)).toEqual(['7', '2', '4', '6']);
+  });
+
+  test('triad numerals do not change: diminished and augmented on either case', () => {
+    const numerals = diatonicTriads('C', 'Altered (super Locrian)').map((t) => t.numeral);
+    expect(numerals).toEqual(['i°', 'ii', 'iii', 'IV+', 'V', 'VI', 'vii°']);
+  });
+
+  test('diatonicTriads is size 3; scales without 7 notes have no chords of either size', () => {
+    for (const scale of Object.keys(SCALES)) {
+      expect(diatonicTriads('C', scale), scale).toEqual(diatonicChords('C', scale, 3));
+      if (sevenNote.includes(scale)) continue;
+      expect(diatonicChords('C', scale, 3), scale).toEqual([]);
+      expect(diatonicChords('C', scale, 4), scale).toEqual([]);
     }
   });
 });

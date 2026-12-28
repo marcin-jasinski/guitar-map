@@ -40,3 +40,8 @@
 2026-12-28T19:10:30+01:00 P4-07 test@sonnet r1 PASS (576 unit, 52 e2e; old/new comparison: 0 complete views changed, 0 preset cases incomplete); test-guard clean
 2026-12-28T19:12:30+01:00 P4-07 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
 2026-12-28T19:12:30+01:00 P4-07 gate PASS, committing
+2026-12-28T19:12:31+01:00 P4-07 committed cecf548
+2026-12-28T19:14:02+01:00 P4-08 implement@inherit DONE (581 unit, 52 e2e)
+2026-12-28T19:15:20+01:00 P4-08 test@sonnet r1 PASS (582 unit, 52 e2e); test-guard run
+2026-12-28T19:16:24+01:00 P4-08 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
+2026-12-28T19:16:24+01:00 P4-08 gate PASS, committing

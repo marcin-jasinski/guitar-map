@@ -9,7 +9,7 @@ worker: implementer
 depends_on: [P4-06]
 size: M
 issue:
-commit:
+commit: cecf548
 fix_rounds: 0
 ---
 ## Goal

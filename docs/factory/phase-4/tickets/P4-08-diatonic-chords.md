@@ -1,7 +1,7 @@
 ---
 id: P4-08
 title: Generalise diatonic triads to diatonicChords for sizes 3 and 4
-status: ready
+status: done
 plan_tasks: [4.5]
 decisions: []
 spec: []
@@ -43,13 +43,13 @@ No protocol decision; these come from the brief and an answered question.
 - Match the letter steps as well as the intervals (0 2 4 and 0 2 4 6), so that no shell or altered type can match by accident.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-038): C major sevenths are Cmaj7 Dm7 Em7 Fmaj7 G7 Am7 Bm7♭5, with the numerals `Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7`.
-- [ ] AC2 (TICKET-038): A harmonic minor sevenths are AmMaj7, Bm7♭5, Cmaj7♯5, Dm7, E7, Fmaj7, G♯°7, with the numerals `iMaj7 iiø7 IIImaj7♯5 iv7 V7 VImaj7 vii°7` (Q08).
-- [ ] AC3 (TICKET-038): every 7-note scale, on all 17 `ROOTS`, resolves every degree to a known chord for sizes 3 and 4: `type` is a `CHORDS` key, and the pitch classes of `notes` are those of `chordNotes(root, type)`.
-- [ ] AC4: with size 4, `notes` has four entries with the roles root, 3rd, 5th and 7th, in the scale's own spelling.
-- [ ] AC5: `diatonicTriads` gives the same degrees, numerals, symbols and notes as before. Scales without 7 notes give `[]` for both sizes.
-- [ ] AC6: `CONTEXT.md` names diatonic chords where it describes `theory.ts`.
-- [ ] AC7: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-038): C major sevenths are Cmaj7 Dm7 Em7 Fmaj7 G7 Am7 Bm7♭5, with the numerals `Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7`.
+- [x] AC2 (TICKET-038): A harmonic minor sevenths are AmMaj7, Bm7♭5, Cmaj7♯5, Dm7, E7, Fmaj7, G♯°7, with the numerals `iMaj7 iiø7 IIImaj7♯5 iv7 V7 VImaj7 vii°7` (Q08).
+- [x] AC3 (TICKET-038): every 7-note scale, on all 17 `ROOTS`, resolves every degree to a known chord for sizes 3 and 4: `type` is a `CHORDS` key, and the pitch classes of `notes` are those of `chordNotes(root, type)`.
+- [x] AC4: with size 4, `notes` has four entries with the roles root, 3rd, 5th and 7th, in the scale's own spelling.
+- [x] AC5: `diatonicTriads` gives the same degrees, numerals, symbols and notes as before. Scales without 7 notes give `[]` for both sizes.
+- [x] AC6: `CONTEXT.md` names diatonic chords where it describes `theory.ts`.
+- [x] AC7: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1–AC5: `src/lib/theory.test.ts`. The existing "diatonic triads (§7)" tests stay unedited.
@@ -64,3 +64,12 @@ No protocol decision; these come from the brief and an answered question.
 - Ticking task 4.5 in `docs/plan.md`: P4-09 does that.
 
 ## Notes
+- Decided: `diatonicChords` has no fallback for an unmatched degree, because AC3's test proves every 7-note scale in `SCALES` matches; a new scale that does not would fail that test.
+- One-off check for AC5 (not kept): `diatonicTriads` before and after gave equal degrees, numerals, symbols and notes for every scale on all 84 `SPELLED_ROOTS`. No existing test was changed.
+- Test r1, AC1: `theory.test.ts` 'C major sevenths' (symbols and numerals).
+- Test r1, AC2: 'A harmonic minor sevenths' (symbols and numerals).
+- Test r1, AC3: 'every degree of every 7-note scale is a known chord, on every root' (extended: notes are the scale's own stacked in thirds, roles, `root`, `symbol`).
+- Test r1, AC4: 'a seventh has four notes with their roles, spelled by the scale', and the extended AC3 loop for every chord.
+- Test r1, AC5: 'diatonic triads (§7)' (unedited), added 'triad numerals do not change' (Altered), 'diatonicTriads is size 3; scales without 7 notes...'. One-off comparison with HEAD repeated: 1512 cases, 0 differ.
+- Test r1, AC6: diff of `CONTEXT.md` (`theory.ts` row names diatonic chords).
+- Test r1, AC7: gate passed (check, 582 unit, 52 e2e).

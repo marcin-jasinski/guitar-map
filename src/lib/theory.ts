@@ -222,43 +222,62 @@ export const defaultBass = (chord: string) => CHORDS[chord].intervals[1];
 export const chordSymbol = (root: string, chord: string, bass?: number) =>
   root + CHORDS[chord].suffix + (bass === undefined ? '' : `/${bassOptions(root, chord)[bass].name}`);
 
-export type Triad = { degree: number; numeral: string; symbol: string; notes: Note[] };
+/** `root` is spelled by the scale (`E♯`), so it can be outside `ROOTS`; `type` is a `CHORDS` key. */
+export type DiatonicChord = {
+  degree: number;
+  numeral: string;
+  symbol: string;
+  root: string;
+  type: string;
+  notes: Note[];
+};
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
 /**
- * Diatonic triads of a 7-note scale (§7). Returns `[]` for the others —
- * the rule is mechanical: 7 notes → the selector shows.
+ * A lower-case numeral already says minor, so it drops the suffix's leading `m`,
+ * and `m7♭5` reads `ø7` (TICKET-038). The Progression tab's `numeralOf()` differs.
  */
-export function diatonicTriads(root: string, scale: string): Triad[] {
+function diatonicNumeral(degree: number, type: string): string {
+  const { intervals, suffix } = CHORDS[type];
+  const numeral = NUMERALS[degree - 1];
+  if (intervals[1] !== 3) return numeral + suffix;
+  return numeral.toLowerCase() + (type === 'm7♭5' ? 'ø7' : suffix.replace(/^m/, ''));
+}
+
+/**
+ * Diatonic triads (`size` 3) or sevenths (4) of a 7-note scale (§7, TICKET-038).
+ * Returns `[]` for the others — the rule is mechanical: 7 notes → the selector shows.
+ */
+export function diatonicChords(root: string, scale: string, size: 3 | 4): DiatonicChord[] {
   const scaleN = scaleNotes(root, scale);
   if (scaleN.length !== 7) return [];
   const semis = SCALES[scale].intervals;
+  const steps = [0, 2, 4, 6].slice(0, size);
 
   return scaleN.map((tonic, i) => {
-    const stack = [0, 2, 4].map((s) => mod(i + s, 7));
-    // Interval of each stacked note above the triad's own root.
+    const stack = steps.map((s) => mod(i + s, 7));
+    // Interval of each stacked note above the chord's own root.
     const above = stack.map((d) => mod(semis[d] - semis[i], 12));
-    const [, third, fifth] = above;
-    const chord =
-      third === 4 && fifth === 8 ? 'aug'
-      : third === 3 && fifth === 6 ? 'dim'
-      : third === 3 ? 'minor'
-      : 'major';
-
-    const minorish = chord === 'minor' || chord === 'dim';
-    const numeral =
-      (minorish ? NUMERALS[i].toLowerCase() : NUMERALS[i]) + (CHORDS[chord].suffix === 'm' ? '' : CHORDS[chord].suffix);
+    // Letter steps have to match too, so that no other type fits by accident.
+    // Every 7-note scale in `SCALES` finds a type on every degree (theory.test.ts).
+    const [type] = CHORD_TYPES.find(
+      ([, c]) => String(c.intervals) === String(above) && String(c.letterSteps) === String(steps),
+    )!;
 
     return {
       degree: i + 1,
-      numeral,
-      symbol: chordSymbol(tonic.name, chord),
-      // Notes keep the scale's own spelling; only the role re-keys to this triad.
-      notes: stack.map((d, k) => ({ ...scaleN[d], role: (['root', '3rd', '5th'] as Role[])[k] })),
+      numeral: diatonicNumeral(i + 1, type),
+      symbol: chordSymbol(tonic.name, type),
+      root: tonic.name,
+      type,
+      // Notes keep the scale's own spelling; only the role re-keys to this chord.
+      notes: stack.map((d, k) => ({ ...scaleN[d], role: ROLES[steps[k]] })),
     };
   });
 }
+
+export const diatonicTriads = (root: string, scale: string) => diatonicChords(root, scale, 3);
 
 // ---- pitch, tuning, audio frequency (§5, §6) ----------------------------------
 
