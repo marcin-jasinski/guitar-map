@@ -13,7 +13,7 @@ living summary; the spec is the archive.
 
 A client-side tool that computes scale, chord, and arpeggio shapes on a guitar (or bass) neck
 in any tuning, plus a tab for chord progressions and an Identify tab, where the player sets the
-frets. Nothing is per-tuning authored: every shape the app offers is derived at runtime from an
+frets and gets the chord's name. Nothing is per-tuning authored: every shape the app offers is derived at runtime from an
 interval formula and a tuning definition.
 
 ## Tech stack
@@ -35,10 +35,10 @@ interval formula and a tuning definition.
 |---|---|
 | `src/lib/theory.ts` | Pure music theory: scales, chords, the diatonic chords (triads or sevenths) of a 7-note scale, the scales that fit a chord, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
-| `src/lib/identify.ts` | Names a set of notes: `identifyChord` gives the chords that fit, best first, and `identifyFrets` does the same for one fret per string in a tuning. `defaultFrets` gives the frets the Identify tab starts from. Pure; imports only `theory.ts`. |
+| `src/lib/identify.ts` | Names a set of notes: `identifyChord` gives the chords that fit, best first, and `identifyFrets` does the same for one fret per string in a tuning, whose notes `fretMidis` gives. `defaultFrets` gives the frets the Identify tab starts from. Pure; imports only `theory.ts`. |
 | `src/lib/transport.ts` | The timing of one lap of a progression: `planLap` gives every beat, accent and strum, how long each strum rings, and the lap duration; `commitBpm` makes a typed tempo valid. Pure; no sound. |
-| `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
-| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot` and `parseTuning`, which validate an untrusted view snapshot or tuning. |
+| `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. `identifyDots` gives an Identify view the dots of its best chord match, or neutral ones. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
+| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot` and `parseTuning`, which validate an untrusted view snapshot or tuning. Also words a view: `describeContent` from its content alone, `describeView` with the best chord match in front of an Identify view's frets, for favorite names and the exported title. |
 | `src/lib/share.ts` | A view as a link: `encodeView` turns a `Snapshot` into a URL hash, `decodeView` reads one back through `parseSnapshot`, and `takeLink` reads the address bar's hash and removes it. |
 | `src/lib/export.ts` | The neck as a file: `standaloneSvg` copies the drawn neck with its styles inline and a title above it, `fitTitle` shrinks or cuts a long title, `svgBlob` and `pngBlob` make the files (the PNG at 2×), `fileSlug` makes the file name, and `downloadBlob` saves any blob. |
 | `src/lib/backup.ts` | The backup file: `backupText` and `backupFileName` write it, `parseBackup` reads an untrusted one, `mergeBackup` adds it to the saved favorites and custom tunings, and `importReport` words the result. |
@@ -47,6 +47,7 @@ interval formula and a tuning definition.
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG, PNG and Print buttons. With the optional `onPickCell`, a click on the neck only reports its string and fret, and dragging is off. Each component's own `@media print` rules hide what does not go on paper; `app.css` sets the page and its light colours. |
 | `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs), with the tempo, beats-per-bar and chord-length controls and the Loop, Click, Count-in and Chords switches. |
 | `src/lib/ScalesThatFit.svelte` | The "Scales that fit" list of the Chord tab (one chord) and the Arpeggio tab: what `scalesFor` in `theory.ts` returns, the first 5 until "Show all". An entry opens its scale on the Scale tab, on the chord's root taken through `menuRoot`. |
+| `src/lib/ChordNames.svelte` | The chord matches of the Identify tab, under the neck: the best one large, the others as "also", each opening in the Chord tab; or what is missing for a name. On paper only the best name stays. |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and the custom tuning builder. |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. Its Export and Import buttons save and merge a backup file. |
 
@@ -94,6 +95,13 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   A barre at the lowest fret crosses neither an open string nor the mute; failing that, a
   *partial barre* may stop a run of strings above the lowest fret, ending on the highest string
   ([TICKET-032 §4](wayfinder/tickets/032-bug-fixes.md)).
+- **Chord match** (`Match`) — one chord name that fits the frets of the Identify tab: a root, a type, a
+  `bass` if the lowest note is not the root, and `omits: ['5']` if the perfect 5th is missing, shown as
+  "(no 5th)". Matches come best first: all tones before a missing 5th, and in each the root in the bass before
+  an inversion; last, a chord over a foreign bass. Ties go by the picker order of the types, then by root. The best
+  match gives the dots, the exported title and the default favorite name, `C (x-3-2-0-1-0) — Standard`; the
+  page heading stays the frets alone. At least 3 different notes are needed
+  ([TICKET-036](wayfinder/tickets/036-chord-identifier.md)).
 - **Pinned voicing** (`Chord.pin`) — a voicing the player fixed on one progression chord; the other
   chords get automatic ones from `solveChain`. A pin that no longer fits the tuning, string count
   or key (`pinFits`) is ignored and named below the neck, but never deleted, so undoing the change

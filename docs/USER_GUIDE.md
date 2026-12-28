@@ -49,6 +49,14 @@ set yourself, in whatever tuning you play. Nothing is pre-drawn — everything i
   strings, and with every string muted in others. Another tuning with as many strings keeps your frets;
   a change of the string count starts over. The notes always show their names, and clicking one does not
   play it.
+  Under the neck, the chord name that fits best is shown large, and any others under **Also**. They are named
+  by the notes that sound, so the same frets can have another name in another tuning. "(no 5th)" after a name
+  means the shape leaves out the chord's 5th, as `3-x-3-4-x-x` does for G7. The notes take the best name's
+  spelling and colors, and **B** marks the bass of a slash chord. **Open in Chord tab** beside a name shows
+  that chord alone in the Chord tab, slash bass included, from its first shape and not the one you set; your
+  frets are still there when you come back. "Add at least three different notes" means there is too little to
+  name: the same note in another octave does not count. If no name fits, the notes are listed with "No common
+  chord name fits", and they all have one neutral color.
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
 brings back the view you were on, tuning included; the other tabs start fresh.
@@ -78,11 +86,12 @@ controls: it always shows the whole neck with the frets you set, and dragging do
 size, and PNG opens everywhere. The image always holds the whole neck, even the part scrolled out of
 view, with the notes you see now: a dragged region, a voicing or the progression's layers stay as
 they are. Its colours follow your light or dark theme. A title above the neck names what is shown and
-the tuning; on the Progression tab it also names the current chord. A very long title is cut to fit.
+the tuning; on the Progression tab it also names the current chord, and on the
+Identify tab the best chord name comes before the frets. A very long title is cut to fit.
 
 **Print**, beside them, opens the browser's print dialog for a landscape page, always in light colours.
-The page holds only the heading, the whole neck with the notes you see now, and the legend. The
-Progression tab has no legend: its page has the same title as the image, and under the neck the notes
+The page holds only the heading, the whole neck with the notes you see now, and the legend; the
+Identify tab adds its best chord name. The Progression tab has no legend: its page has the same title as the image, and under the neck the notes
 to swap and any warnings.
 
 ## Labels
@@ -108,7 +117,9 @@ and 7/8-string guitars work the same way.
 
 **Save** captures the whole current view — tuning, what's selected, the window/label
 state — so **Load** restores it exactly. Loading also clears a custom region dragged on the neck
-and stops any playback. Rename or delete from the favorites panel. Custom
+and stops any playback. Rename or delete from the favorites panel. A view of
+the Identify tab is saved under its best chord name, frets and tuning, such as `C (x-3-2-0-1-0) — Standard`, or
+under the frets and tuning alone if no name fits. Custom
 tunings you build are also remembered on their own, so they reappear in the tuning picker even
 without saving a favorite.
 

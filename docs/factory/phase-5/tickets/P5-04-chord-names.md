@@ -1,7 +1,7 @@
 ---
 id: P5-04
 title: Name the chord on the Identify tab, and close TICKET-036
-status: ready
+status: done
 plan_tasks: [5.2]
 decisions: [D01]
 spec: []
@@ -58,17 +58,17 @@ Brief: `wayfinder/tickets/036-chord-identifier.md` ("Output").
 - Legend: as for one chord when there is a match. Without one, no role colours are listed.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-036): the tab shows the best name large and the other matches as "also", in the order of `identifyFrets`. `3-x-3-4-x-x` reads "G7 (no 5th)".
-- [ ] AC2 (TICKET-036): with fewer than 3 different notes it says "Add at least three different notes"; with no match it lists the notes and says "No common chord name fits".
-- [ ] AC3 (TICKET-036): "Open in Chord tab" on any match opens the Chord tab with that root, type and bass alone, at its first shape. The frets are still there on return.
-- [ ] AC4 (TICKET-036): the dots have the best match's names and role colours, with the bass badge for a slash chord, and neutral ones without a match. Every dot keeps its text and ARIA label.
-- [ ] AC5 (TICKET-036): the same frets in DADGAD are named by their sounding notes, not as in standard tuning.
-- [ ] AC6 (D01): default favorite names are `C (x-3-2-0-1-0) — Standard`, and in DADGAD one that starts with `C9 (`. With no match, too few notes or all muted (`x-x-x-x-x-x — Standard`) they hold the frets alone. The names of all other content kinds are unchanged.
-- [ ] AC7 (D01): the exported title reads like the favorite's name, the page heading shows the frets alone, and the best name is visible in print.
-- [ ] AC8 (TICKET-036, in the browser): the whole tab works from the keyboard: open it, set a string, strum, clear, open a match in the Chord tab.
-- [ ] AC9: `docs/USER_GUIDE.md` describes the names, the messages, "no 5th", the link and what a favorite is called. `CONTEXT.md` has the chord match as a term and names a new component, and so does the layout table in `README.md`.
-- [ ] AC10 (brief, "Done when"): every criterion of TICKET-036 is met. `wayfinder/tickets/036-chord-identifier.md` has its proven boxes ticked, ends with `## Resolution` (what changed, decisions taken, manual checks still open: none) and has `status: closed`. Task 5.2 is ticked in `docs/plan.md`.
-- [ ] AC11 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-036): the tab shows the best name large and the other matches as "also", in the order of `identifyFrets`. `3-x-3-4-x-x` reads "G7 (no 5th)".
+- [x] AC2 (TICKET-036): with fewer than 3 different notes it says "Add at least three different notes"; with no match it lists the notes and says "No common chord name fits".
+- [x] AC3 (TICKET-036): "Open in Chord tab" on any match opens the Chord tab with that root, type and bass alone, at its first shape. The frets are still there on return.
+- [x] AC4 (TICKET-036): the dots have the best match's names and role colours, with the bass badge for a slash chord, and neutral ones without a match. Every dot keeps its text and ARIA label.
+- [x] AC5 (TICKET-036): the same frets in DADGAD are named by their sounding notes, not as in standard tuning.
+- [x] AC6 (D01): default favorite names are `C (x-3-2-0-1-0) — Standard`, and in DADGAD one that starts with `C9 (`. With no match, too few notes or all muted (`x-x-x-x-x-x — Standard`) they hold the frets alone. The names of all other content kinds are unchanged.
+- [x] AC7 (D01): the exported title reads like the favorite's name, the page heading shows the frets alone, and the best name is visible in print.
+- [x] AC8 (TICKET-036, in the browser): the whole tab works from the keyboard: open it, set a string, strum, clear, open a match in the Chord tab.
+- [x] AC9: `docs/USER_GUIDE.md` describes the names, the messages, "no 5th", the link and what a favorite is called. `CONTEXT.md` has the chord match as a term and names a new component, and so does the layout table in `README.md`.
+- [x] AC10 (brief, "Done when"): every criterion of TICKET-036 is met. `wayfinder/tickets/036-chord-identifier.md` has its proven boxes ticked, ends with `## Resolution` (what changed, decisions taken, manual checks still open: none) and has `status: closed`. Task 5.2 is ticked in `docs/plan.md`.
+- [x] AC11 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1, AC2, AC5: server render of the component, `src/lib/ChordNames.test.ts` (new).
@@ -96,3 +96,21 @@ For the Resolution, check against the code and the Notes of P5-01 to P5-03, and 
 - The brief has `map: null`, so no map needs a pointer; its front matter is the tracker entry.
 - Manual checks: the brief lists none.
 - From P5-01 (note by the orchestrator): a lowest note that sounds again on another string, at any octave or the same pitch, is not tried as a foreign bass (F C E G gives C/F, F F C E G gives nothing). It follows the brief and a test pins it. State it in the TICKET-036 Resolution.
+- Decided: the names go under the neck, because a list that grows above it would move the neck from under the pointer.
+- Decided: on paper only the best name stays; "also", the messages and the buttons are hidden, because the printed page holds no controls.
+- Decided: `fretMidis` is split out of `identifyFrets` and exported, because the list of notes without a match needs the same pitches.
+- Test changed: `store.test.ts` "an Identify view is named by its frets alone, never with a fret range" expected the favorite name without the chord; AC6 (D01) changes it. It is now part of the `describe` "the name of an Identify view", with its window case kept.
+- AC to test mapping (tester, round 1):
+  - AC1: `ChordNames.test.ts` "best name stands apart", "single match", "without its 5th".
+  - AC2: `ChordNames.test.ts` "asks for more notes" (3 cases), "notes that no name fits".
+  - AC3: `e2e/identify.spec.ts` "whole tab works from the keyboard" (best C/E; ADDED an "also" match, C6/A, and the frets on return).
+  - AC4: `view.test.ts` "with a match its dots", "bass of a slash chord", "without a match"; e2e checks the wiring in `App.svelte`.
+  - AC5: `ChordNames.test.ts` "DADGAD"; `store.test.ts` "the chord follows the tuning".
+  - AC6: `store.test.ts` describe "the name of an Identify view (TICKET-036)".
+  - AC7: same e2e test (heading frets alone, best name visible in print; ADDED the title in the exported SVG).
+  - AC8: same e2e test.
+  - AC9, AC10: read in the diff (user guide, CONTEXT.md, README.md, plan task 5.2, TICKET-036 Resolution).
+  - AC11: full gate.
+
+### Deferred findings
+- correctness/C1 minor 0.55 src/App.svelte:462: If a region was dragged on another tab, "Open in Chord tab" on Identify opens the chord clipped to that region, not at its first shape (AC3), and Identify gives no sign that a region is active.

@@ -16,6 +16,7 @@ import {
   type Pitch,
   type Tuning,
 } from './theory';
+import { identifyFrets } from './identify';
 import {
   BEATS_PER_BAR,
   MAX_BEATS,
@@ -125,8 +126,15 @@ export const describeContent = (c: Content): string =>
   : c.kind === 'identify' ? voicingReadout(c.frets)
   : describeProgression(c);
 
+/** For a text with no chord name beside it: the best match goes in front of an Identify view's frets (TICKET-036). */
+export const describeView = (content: Content, tuning: Tuning): string => {
+  const best = content.kind === 'identify' ? identifyFrets(tuning, content.frets)[0] : undefined;
+  const text = describeContent(content);
+  return best ? `${chordSymbol(best.root, best.type, best.bass)} (${text})` : text;
+};
+
 export const favoriteName = (f: Snapshot) => {
-  const parts = [describeContent(f.content), f.tuning.name || autoLabel(f.tuning)];
+  const parts = [describeView(f.content, f.tuning), f.tuning.name || autoLabel(f.tuning)];
   // The fret range is meaningless for a progression and for Identify, which have no window (§7).
   if (f.content.kind !== 'progression' && f.content.kind !== 'identify' && f.window) {
     parts.push(`frets ${f.window.startFret}–${f.window.startFret + f.window.width - 1}`);

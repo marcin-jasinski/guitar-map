@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   SOFT_CAP,
   addFavorite,
   capWarning,
   collectTuning,
   describeContent,
+  describeView,
   favoriteName,
   loadSession,
   parseSnapshot,
@@ -114,12 +115,50 @@ test('favoriteName still adds the fret range for a windowed content kind', () =>
   expect(name).toContain('frets 5–9');
 });
 
-test('an Identify view is named by its frets alone, never with a fret range (TICKET-036)', () => {
-  const view: Snapshot = { tuning: PRESET_TUNINGS[0], content: { kind: 'identify', frets: [null, 3, 2, 0, 1, 0] } };
-  expect(describeContent(view.content)).toBe('x-3-2-0-1-0');
-  expect(favoriteName(view)).toBe('x-3-2-0-1-0 — Standard');
-  // A link made by hand can carry a window all the same.
-  expect(favoriteName({ ...view, window: { startFret: 5, width: 5 } })).toBe('x-3-2-0-1-0 — Standard');
+describe('the name of an Identify view (TICKET-036)', () => {
+  const X = null;
+  const preset = (name: string) => PRESET_TUNINGS.find((t) => t.name === name)!;
+  const view = (frets: (number | null)[], tuning = preset('Standard')): Snapshot => ({
+    tuning,
+    content: { kind: 'identify', frets },
+  });
+
+  test('its content alone is its frets, also when a chord name fits', () => {
+    expect(describeContent(view([X, 3, 2, 0, 1, 0]).content)).toBe('x-3-2-0-1-0');
+  });
+
+  test('a favorite puts the best chord name in front, never a fret range', () => {
+    const c = view([X, 3, 2, 0, 1, 0]);
+    expect(favoriteName(c)).toBe('C (x-3-2-0-1-0) — Standard');
+    // A link made by hand can carry a window all the same.
+    expect(favoriteName({ ...c, window: { startFret: 5, width: 5 } })).toBe('C (x-3-2-0-1-0) — Standard');
+    expect(favoriteName(view([0, 3, 2, 0, 1, 0]))).toMatch(/^C\/E \(/);
+    // The missing 5th is said on the tab only.
+    expect(favoriteName(view([3, X, 3, 4, X, X]))).toBe('G7 (3-x-3-4-x-x) — Standard');
+  });
+
+  test('the chord follows the tuning', () => {
+    expect(favoriteName(view([X, 3, 2, 0, 1, 0], preset('DADGAD')))).toMatch(/^C9 \(/);
+  });
+
+  test.each([
+    ['no match', [1, 10, 4, X, 6, X], '1-10-4-x-6-x — Standard'],
+    ['too few notes', [X, 3, X, 0, X, X], 'x-3-x-0-x-x — Standard'],
+    ['all muted', [X, X, X, X, X, X], 'x-x-x-x-x-x — Standard'],
+  ])('%s leaves the frets alone', (_, frets, name) => {
+    expect(favoriteName(view(frets))).toBe(name);
+  });
+
+  test('more frets than strings do not throw', () => {
+    const bass: Tuning = { name: 'Bass', strings: preset('Standard').strings.slice(0, 4) };
+    expect(() => favoriteName(view([X, 3, 2, 0, 1, 0], bass))).not.toThrow();
+  });
+
+  test('every other view is described by its content alone', () => {
+    for (const { content, tuning } of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD)]) {
+      expect(describeView(content, tuning)).toBe(describeContent(content));
+    }
+  });
 });
 
 // ---- parseSnapshot (TICKET-032 §3) ---------------------------------------------

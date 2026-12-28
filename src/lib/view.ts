@@ -3,6 +3,7 @@
  * the notes audio plays. Keeping this pure keeps `Fretboard.svelte` dumb: it
  * renders whatever pitch classes it is handed.
  */
+import { identifyFrets } from './identify';
 import type { Content, Display, LabelMode } from './store.svelte';
 import {
   LAST_FRET,
@@ -92,6 +93,7 @@ export function noteMap(content: Content, mode: LabelMode): Map<number, Dot> {
 
   if (content.kind === 'identify') {
     // Neutral, and all twelve: any note may be under a finger (TICKET-036).
+    // `identifyDots` replaces these once the frets have a chord name.
     for (let pc = 0; pc < 12; pc++) {
       const { note } = pitchFromMidi(pc);
       dots.set(pc, { name: note, label: note, colors: [ROLE_COLOR.other], faded: false, badge: '', role: 'note' });
@@ -141,6 +143,12 @@ export function noteMap(content: Content, mode: LabelMode): Map<number, Dot> {
     });
   }
   return dots;
+}
+
+/** The dots of an Identify view: the best match drawn as that chord, or neutral ones without a match (TICKET-036). */
+export function identifyDots(tuning: Tuning, frets: (number | null)[]): Map<number, Dot> {
+  const best = identifyFrets(tuning, frets)[0];
+  return noteMap(best ? { kind: 'chord', slots: [best] } : { kind: 'identify', frets }, 'names');
 }
 
 // ---- which board positions to draw ---------------------------------------------

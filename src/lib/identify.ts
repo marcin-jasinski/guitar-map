@@ -58,13 +58,17 @@ export function identifyChord(midis: number[]): Match[] {
 }
 
 /**
- * The same for one fret per string, low to high, `null` for a muted one. Frets beyond
- * the tuning's strings are skipped. Fewer than 3 different notes have no name.
+ * What one fret per string sounds, low string to high, `null` for a muted one. Frets
+ * beyond the tuning's strings are skipped.
  */
-export function identifyFrets(tuning: Tuning, frets: (number | null)[]): Match[] {
-  const midis = frets.flatMap((fret, string) =>
+export const fretMidis = (tuning: Tuning, frets: (number | null)[]): number[] =>
+  frets.flatMap((fret, string) =>
     fret === null || string >= tuning.strings.length ? [] : [fretMidi(tuning, string, fret)],
   );
+
+/** The names for one fret per string. Fewer than 3 different notes have no name. */
+export function identifyFrets(tuning: Tuning, frets: (number | null)[]): Match[] {
+  const midis = fretMidis(tuning, frets);
   return new Set(midis.map(pcOf)).size < 3 ? [] : identifyChord(midis);
 }
 

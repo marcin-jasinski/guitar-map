@@ -8,6 +8,7 @@ import {
   effectiveLabelMode,
   fingering,
   findVoicings,
+  identifyDots,
   inSelection,
   noteMap,
   rootAnchors,
@@ -354,6 +355,40 @@ describe('identify view (TICKET-036)', () => {
       expect(dots.get(6)).toEqual({
         name: 'F♯', label: 'F♯', colors: ['var(--c-ext)'], faded: false, badge: '', role: 'note',
       });
+    }
+  });
+
+  /** Name, colour, badge and spoken role of every note the frets sound. */
+  const drawnDots = (frets: (number | null)[], tuning = standard) => {
+    const dots = identifyDots(tuning, frets);
+    const pcs = new Set(frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f) % 12])));
+    return [...pcs].map((pc) => {
+      const { label, colors, badge, role } = dots.get(pc)!;
+      return [label, ...colors, badge, role];
+    });
+  };
+
+  test('with a match its dots have the best one\'s names and role colours', () => {
+    expect(drawnDots([null, 3, 2, 0, 1, 0])).toEqual([
+      ['C', 'var(--c-root)', '', 'R'], ['E', 'var(--c-triad)', '', '3'], ['G', 'var(--c-fifth)', '', '5'],
+    ]);
+    // Cm: the 3rd is E♭, spelled from the chord.
+    expect(drawnDots([null, 3, 5, 5, 4, 3])).toContainEqual(['E♭', 'var(--c-triad)', '', '♭3']);
+    // G7 without its 5th.
+    expect(drawnDots([3, null, 3, 4, null, null])).toEqual([
+      ['G', 'var(--c-root)', '', 'R'], ['F', 'var(--c-seventh)', '', '♭7'], ['B', 'var(--c-triad)', '', '3'],
+    ]);
+  });
+
+  test('the bass of a slash chord has the badge, from the chord or foreign to it', () => {
+    expect(drawnDots([0, 3, 2, 0, 1, 0])[0]).toEqual(['E', 'var(--c-triad)', 'B', '3']);
+    // C E G over F♯.
+    expect(drawnDots([2, 3, 2, 0, 1, 0])[0].slice(1, 3)).toEqual(['var(--c-ext)', 'B']);
+  });
+
+  test('without a match, or with too few notes, its dots stay neutral', () => {
+    for (const frets of [[1, 10, 4, null, 6, null], [null, 3, null, 0, null, null], Array(6).fill(null)]) {
+      expect(identifyDots(standard, frets)).toEqual(noteMap(c, 'names'));
     }
   });
 });

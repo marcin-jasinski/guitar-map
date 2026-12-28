@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { STANDARD, clickCell, dot, drag, expect, hashOf, loadAudio, neck, openInTab, played, tab, test } from './fixtures';
 import type { Page } from '@playwright/test';
 
@@ -131,4 +132,65 @@ test('an Identify view is saved, restored and fitted to the string count', async
   // So does loading a favorite of another count while on Identify itself.
   await app.getByTitle('Load this view').click();
   await expect(shape(app)).toHaveText('0-3-2-0-1-0');
+});
+
+test('the whole tab works from the keyboard: name a shape, strum it, open it in the Chord tab, clear it', async ({ app }) => {
+  const best = app.locator('section strong');
+  const openAs = (chord: string) => app.getByRole('button', { name: `Open in Chord tab: ${chord}`, exact: true });
+  const play = app.getByRole('button', { name: '▶ Play', exact: true });
+
+  // The first key loads the samples, as a click does.
+  const loaded = app.waitForResponse((r) => r.url().endsWith('/D5.mp3'));
+  await tab(app, 'identify').press('Enter');
+  await loaded;
+  await expect(app.getByText('Loading guitar sounds…')).toBeHidden();
+  await expect(best).toHaveText('C');
+  await expect(neck(app).getByRole('button', { name: 'C, R, string 5 fret 3' })).toBeVisible();
+
+  await fretOf(app, 6).focus();
+  await app.keyboard.press('0'); // typing picks the option in a select
+  await expect(shape(app)).toHaveText('0-3-2-0-1-0');
+  await expect(best).toHaveText('C/E');
+  await play.press('Enter');
+  await expect.poll(async () => (await played(app)).length).toBe(6);
+
+  // The exported title names the chord too, while the heading above keeps the frets alone.
+  const [download] = await Promise.all([
+    app.waitForEvent('download'),
+    app.getByRole('button', { name: 'SVG', exact: true }).press('Enter'),
+  ]);
+  expect(await readFile(await download.path(), 'utf8')).toContain('>C/E (0-3-2-0-1-0) — Standard</text>');
+
+  // The printed heading holds only the frets, so the name stays, without its button.
+  await app.emulateMedia({ media: 'print' });
+  await expect(best).toBeVisible();
+  await expect(openAs('C/E')).toBeHidden();
+  await app.emulateMedia({ media: null });
+
+  await openAs('C/E').press('Enter');
+  await expect(tab(app, 'chord')).toHaveAttribute('aria-selected', 'true');
+  await expect(shape(app)).toHaveText('C/E');
+  await expect(app.getByLabel('Bass note', { exact: true })).toHaveValue('4');
+  await expect(app.getByText(/^Shape 1 of/)).toBeVisible();
+
+  await tab(app, 'identify').press('Enter');
+  await expect(shape(app)).toHaveText('0-3-2-0-1-0');
+
+  // Any match opens, not only the best one.
+  await fretOf(app, 6).focus();
+  await app.keyboard.press('Home'); // the first option mutes the string
+  await fretOf(app, 5).focus();
+  await app.keyboard.press('0');
+  await expect(best).toHaveText('Am7');
+  await openAs('C6/A').press('Enter');
+  await expect(shape(app)).toHaveText('C6/A');
+  await expect(app.getByLabel('Bass note', { exact: true })).toHaveValue('9');
+  await expect(app.getByText(/^Shape 1 of/)).toBeVisible();
+  await tab(app, 'identify').press('Enter');
+  await expect(shape(app)).toHaveText('x-0-2-0-1-0');
+
+  await app.getByRole('button', { name: 'Clear', exact: true }).press('Enter');
+  await expect(shape(app)).toHaveText('x-x-x-x-x-x');
+  await expect(app.getByText('Add at least three different notes')).toBeVisible();
+  await expect(best).toHaveCount(0);
 });

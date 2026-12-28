@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ChordNames from './lib/ChordNames.svelte';
   import Favorites from './lib/Favorites.svelte';
   import Fretboard from './lib/Fretboard.svelte';
   import Progression from './lib/Progression.svelte';
@@ -22,11 +23,12 @@
     type Tuning,
   } from './lib/theory';
   import { fileSlug } from './lib/export';
-  import { defaultFrets } from './lib/identify';
+  import { defaultFrets, identifyFrets } from './lib/identify';
   import { DEFAULT_BPM, MAX_BPM, MIN_BPM, voicingReadout } from './lib/progression';
   import { takeLink } from './lib/share';
   import {
     describeContent,
+    describeView,
     favoriteName,
     loadSession,
     saveSession,
@@ -45,6 +47,7 @@
     chordVoicings,
     contentRoot,
     effectiveLabelMode,
+    identifyDots,
     inSelection,
     noteMap,
     parseCell,
@@ -96,7 +99,9 @@
   // The region belongs to the tabs that can drag one: Identify ignores it, and keeps it for them.
   let region = $derived(content.kind === 'identify' ? null : selection);
 
-  let dots = $derived(noteMap(content, labelMode));
+  let dots = $derived(
+    content.kind === 'identify' ? identifyDots(tuning, content.frets) : noteMap(content, labelMode),
+  );
   // A selection is its own way of looking: it draws from the whole neck and then
   // clips to the box, so it isn't trapped inside whatever window Show was on —
   // that window would otherwise leave only its handful of cells to select from.
@@ -409,6 +414,12 @@
   </div>
 {/snippet}
 
+{#snippet triadLegend()}
+  <li><i style="background:var(--c-root)"></i>root</li>
+  <li><i style="background:var(--c-triad)"></i>3rd</li>
+  <li><i style="background:var(--c-fifth)"></i>5th</li>
+{/snippet}
+
 <main>
   {#if content.kind === 'progression'}
     <Progression bind:this={progressionTab} bind:content bind:tuning={() => tuning, setTuning} {snapshot} onLoad={loadView} onBridge={openContent} />
@@ -439,7 +450,7 @@
     <h2>{describeContent(content)}</h2>
     <Fretboard
       {tuning} {dots} {win} {cells} {ghosts} {muted}
-      exportTitle={`${describeContent(content)} — ${tuning.name || autoLabel(tuning)}`}
+      exportTitle={`${describeView(content, tuning)} — ${tuning.name || autoLabel(tuning)}`}
       exportName={fileSlug(favoriteName(snapshot()))}
       barre={null}
       showWindow={false}
@@ -448,8 +459,15 @@
       onPickRoot={() => {}}
       onPickCell={pickFret}
     />
+    <!-- Under the neck, so that a longer list never moves it from under the pointer. -->
+    <ChordNames {tuning} frets={content.frets} onOpen={openContent} />
     <p class="hint">Click a position to set its string's fret. Click a note to mute its string.</p>
     <ul class="legend">
+      {#if identifyFrets(tuning, content.frets).length}
+        {@render triadLegend()}
+        <li><i style="background:var(--c-seventh)"></i>7th</li>
+        <li><i style="background:var(--c-ext)"></i>other chord tone</li>
+      {/if}
       <li><i class="open"></i>open string</li>
     </ul>
   </section>
@@ -702,9 +720,7 @@
         {/each}
         <li><i class="split"></i>split fill = shared note</li>
       {:else}
-        <li><i style="background:var(--c-root)"></i>root</li>
-        <li><i style="background:var(--c-triad)"></i>3rd</li>
-        <li><i style="background:var(--c-fifth)"></i>5th</li>
+        {@render triadLegend()}
         <!-- A selected degree fades the rest of the scale back, so the extensions
              only exist as colours when none is selected, and 7th only without a triad. -->
         {#if !(content.kind === 'scale' && content.degree) || sevenths}
