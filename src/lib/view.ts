@@ -203,16 +203,15 @@ const NOTES_PER_STRING = 3;
 const REACH = 4;
 
 /**
- * One ascending path from a single root, not every position in the pitch range.
- * Each pitch is placed once, staying on a string until the hand is full or the
- * reach is spent, which is what produces the familiar two-and-three-notes-per-
- * string shape rather than a cloud of duplicates.
+ * The path from `anchor` up. With `stretch`, a string whose hand is full keeps
+ * the notes that no later string can play, however many and however far.
  */
-export function octavePath(
+function walk(
   tuning: Tuning,
   dots: Map<number, Dot>,
   anchor: Anchor,
   octaves: number,
+  stretch: boolean,
 ): Set<string> {
   const cells = new Set<string>();
   const open = (s: number) => fretMidi(tuning, s, 0);
@@ -222,21 +221,24 @@ export function octavePath(
   let placed = 0;
   let first = anchor.fret;
 
+  const canPlay = (s: number, midi: number) => midi >= open(s) && midi - open(s) <= LAST_FRET;
   const fits = (s: number, midi: number) => {
-    const fret = midi - open(s);
-    if (fret < 0 || fret > LAST_FRET) return false;
+    if (!canPlay(s, midi)) return false;
     if (placed === 0) return true;
-    return placed < NOTES_PER_STRING && fret - first <= REACH;
+    return placed < NOTES_PER_STRING && midi - open(s) - first <= REACH;
   };
+  const onlyHere = (s: number, midi: number) =>
+    canPlay(s, midi) && !tuning.strings.some((_, later) => later > s && canPlay(later, midi));
 
   for (let midi = anchor.midi; midi <= top; midi++) {
     if (!dots.has(midi % 12)) continue;
     while (!fits(string, midi) && string + 1 < tuning.strings.length) {
+      if (stretch && onlyHere(string, midi)) break;
       string++;
       placed = 0;
     }
+    if (!canPlay(string, midi)) break;
     const fret = midi - open(string);
-    if (fret < 0 || fret > LAST_FRET) break;
     if (placed === 0) first = fret;
     cells.add(cellKey(string, fret));
     placed++;
@@ -244,7 +246,32 @@ export function octavePath(
   return cells;
 }
 
-/** Anchors whose path actually completes the requested octaves on this neck. */
+const reaches = (tuning: Tuning, cells: ReadonlySet<string>, midi: number) =>
+  cellMidis(tuning, cells).includes(midi);
+
+/**
+ * One ascending path from a single root, not every position in the pitch range.
+ * Each pitch is placed once, staying on a string until the hand is full or the
+ * reach is spent, which is what produces the familiar two-and-three-notes-per-
+ * string shape rather than a cloud of duplicates. Only if that stops before the
+ * last octave closes does a string take extra notes (TICKET-042).
+ */
+export function octavePath(
+  tuning: Tuning,
+  dots: Map<number, Dot>,
+  anchor: Anchor,
+  octaves: number,
+): Set<string> {
+  const path = walk(tuning, dots, anchor, octaves, false);
+  if (reaches(tuning, path, anchor.midi + 12 * octaves)) return path;
+  return walk(tuning, dots, anchor, octaves, true);
+}
+
+/**
+ * Anchors whose path actually completes the requested octaves on this neck.
+ * Stretched paths count only if no root has a path within reach: a favorite stores
+ * an index into this list, so a list that works must not grow (TICKET-042).
+ */
 export function usableAnchors(
   tuning: Tuning,
   content: Content,
@@ -252,15 +279,12 @@ export function usableAnchors(
   octaves: number,
 ): Anchor[] {
   const all = rootAnchors(tuning, content);
-  const fits = all.filter((a) => {
-    const top = a.midi + 12 * octaves;
-    const path = octavePath(tuning, dots, a, octaves);
-    for (const key of path) {
-      if (fretMidi(tuning, ...parseCell(key)) === top) return true;
-    }
-    return false;
-  });
-  return fits.length ? fits : all;
+  const complete = (stretch: boolean) =>
+    all.filter((a) => reaches(tuning, walk(tuning, dots, a, octaves, stretch), a.midi + 12 * octaves));
+  const inReach = complete(false);
+  if (inReach.length) return inReach;
+  const stretched = complete(true);
+  return stretched.length ? stretched : all;
 }
 
 const clampIndex = (i: number, len: number) => Math.max(0, Math.min(len - 1, i));

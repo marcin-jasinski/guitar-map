@@ -35,3 +35,8 @@
 2026-12-28T19:03:55+01:00 P4-06 test@sonnet r1 PASS (542 unit, 52 e2e); test-guard clean
 2026-12-28T19:04:50+01:00 P4-06 review r1 correctness@opus spec-security@opus standards@sonnet: 0 accepted, 1 nit deferred
 2026-12-28T19:04:50+01:00 P4-06 gate PASS, committing
+2026-12-28T19:04:51+01:00 P4-06 committed 6e45e09
+2026-12-28T19:08:16+01:00 P4-07 implement@inherit DONE (571 unit, 52 e2e; fixes 48 new-scale, 58 old-scale, 28 arpeggio cases; D01 counted 4 arpeggios before the P4-03 chord types)
+2026-12-28T19:10:30+01:00 P4-07 test@sonnet r1 PASS (576 unit, 52 e2e; old/new comparison: 0 complete views changed, 0 preset cases incomplete); test-guard clean
+2026-12-28T19:12:30+01:00 P4-07 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
+2026-12-28T19:12:30+01:00 P4-07 gate PASS, committing

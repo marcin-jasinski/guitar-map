@@ -15,7 +15,7 @@ import {
   playedPitches,
   type Board,
 } from './view';
-import { CHORDS, PRESET_TUNINGS, ROOTS, bassOptions, chordNotes, chordSymbol, fretMidi, notePc, requiredTones, type Tuning } from './theory';
+import { CHORDS, PRESET_TUNINGS, ROOTS, SCALES, autoLabel, bassOptions, chordNotes, chordSymbol, fretMidi, notePc, requiredTones, type Tuning } from './theory';
 import type { Content, Display } from './store.svelte';
 
 const standard = PRESET_TUNINGS[0];
@@ -306,6 +306,124 @@ describe('octave mode', () => {
     const m = midis(b);
     expect(new Set(m).size).toBe(m.length);
     expect(new Set(m.map((x) => x % 12))).toEqual(new Set([0, 4, 7]));
+  });
+});
+
+describe('octave paths run through every octave asked for (TICKET-042)', () => {
+  const NEW_SCALES = [
+    'Major blues', 'Phrygian dominant', 'Altered (super Locrian)',
+    'Whole tone', 'Diminished (whole–half)', 'Diminished (half–whole)',
+  ];
+  const HALF_WHOLE = 'Diminished (half–whole)';
+  const COUNTS = [1, 2, 3];
+  const scaleOf = (root: string, scale: string): Content => ({ kind: 'scale', root, scale, degree: null });
+  const view = (tuning: Tuning, c: Content, display: Display, startFret = 0) =>
+    board(tuning, { startFret, width: 5 }, c, noteMap(c, 'names'), display);
+  const path = (tuning: Tuning, c: Content, octaves: number, anchor = 0) =>
+    [...view(tuning, c, { mode: 'octaves', octaves, anchor }).cells];
+  const anchorsOf = (tuning: Tuning, c: Content, octaves: number) =>
+    usableAnchors(tuning, c, noteMap(c, 'names'), octaves);
+  /** The scale's pitches from a root to the root that many octaves up. */
+  const run = (scale: string, from: number, octaves: number) => [
+    ...Array.from({ length: octaves }, (_, o) => SCALES[scale].intervals.map((i) => from + 12 * o + i)).flat(),
+    from + 12 * octaves,
+  ];
+
+  test('a view that is complete within reach keeps its roots and its path', () => {
+    // Literal values from before the stretch. The open low E would be complete only by stretching.
+    const c = scaleOf('E', HALF_WHOLE);
+    const roots = (octaves: number) => anchorsOf(standard, c, octaves).map((a) => `${a.string}:${a.fret}`).join(' ');
+    expect(roots(1)).toBe('0:12 1:7 2:2 0:24 1:19 2:14 3:9 4:5 5:0 3:21 4:17 5:12');
+    expect(roots(2)).toBe('0:12 1:7 2:2 0:24 1:19 2:14 3:9 4:5 5:0');
+    expect(roots(3)).toBe('0:12 1:7 2:2');
+    expect([0, 1, 2].map((anchor) => path(standard, c, 3, anchor).join(' '))).toEqual([
+      '0:12 0:13 0:15 1:11 1:13 1:14 2:11 2:12 2:14 3:10 3:12 3:13 4:11 4:12 4:14 5:10 5:12 5:13 5:15 5:16 5:18 5:19 5:21 5:22 5:24',
+      '1:7 1:8 1:10 2:6 2:8 2:9 3:6 3:7 3:9 4:6 4:8 4:9 5:6 5:7 5:9 5:10 5:12 5:13 5:15 5:16 5:18 5:19 5:21 5:22 5:24',
+      '2:2 2:3 2:5 3:1 3:3 3:4 4:2 4:3 4:5 5:1 5:3 5:4 5:6 5:7 5:9 5:10 5:12 5:13 5:15 5:16 5:18 5:19 5:21 5:22 5:24',
+    ]);
+  });
+
+  test.each(Object.keys(SCALES))('%s is complete from every root offered, in every preset tuning', (scale) => {
+    for (const tuning of PRESET_TUNINGS) for (const root of ROOTS) for (const octaves of COUNTS) {
+      const c = scaleOf(root, scale);
+      const label = `${tuning.name}, ${root}, ${octaves} oct`;
+      const anchors = anchorsOf(tuning, c, octaves);
+      expect(anchors.length, label).toBeGreaterThan(0);
+      anchors.forEach((a, i) => {
+        const { cells } = view(tuning, c, { mode: 'octaves', octaves, anchor: i });
+        expect(cellMidis(tuning, cells), `${label}, root ${i}`).toEqual(run(scale, a.midi, octaves));
+      });
+    }
+  });
+
+  // The arpeggios that stopped early before the stretch.
+  test.each(['sus4', '7sus4', '9sus4', '11', 'm11'])('the %s arpeggio runs through three octaves in every preset tuning', (chord) => {
+    for (const tuning of PRESET_TUNINGS) for (const root of ROOTS) {
+      const c: Content = { kind: 'arpeggio', root, chord };
+      const tones = new Set(CHORDS[chord].intervals.map((i) => i % 12));
+      anchorsOf(tuning, c, 3).forEach((a, i) => {
+        const expected = Array.from({ length: 37 }, (_, n) => n).filter((n) => tones.has(n % 12)).map((n) => a.midi + n);
+        const { cells } = view(tuning, c, { mode: 'octaves', octaves: 3, anchor: i });
+        expect(cellMidis(tuning, cells), `${tuning.name}, ${root}, root ${i}`).toEqual(expected);
+      });
+    }
+  });
+
+  test('half–whole from F in standard tuning draws all 25 notes of three octaves', () => {
+    const cells = path(standard, scaleOf('F', HALF_WHOLE), 3);
+    expect(cells).toHaveLength(25);
+    expect([cells[0], cells.at(-1)]).toEqual(['0:1', '5:13']);
+  });
+
+  test('a string takes as many notes as the path needs, not one extra at most', () => {
+    const openG = PRESET_TUNINGS.find((t) => t.name === 'Open G')!;
+    const cells = path(openG, scaleOf('E♭', HALF_WHOLE), 3);
+    expect(cells).toHaveLength(25);
+    expect(cells.filter((k) => k.startsWith('1:'))).toEqual(['1:0', '1:2', '1:3', '1:5', '1:6']);
+  });
+
+  test.each<[string, Tuning]>([
+    ['out of pitch order', { name: 'Reentrant', strings: [{ note: 'G', octave: 4 }, { note: 'C', octave: 4 }, { note: 'E', octave: 4 }, { note: 'A', octave: 4 }] }],
+    ['with a gap of more than an octave', { name: 'Gap', strings: [{ note: 'E', octave: 1 }, { note: 'A', octave: 3 }, { note: 'D', octave: 4 }, { note: 'G', octave: 4 }] }],
+  ])('a custom tuning %s draws each pitch once, even if the path is incomplete', (_, tuning) => {
+    for (const scale of Object.keys(SCALES)) for (const root of ROOTS) for (const octaves of COUNTS) {
+      const c = scaleOf(root, scale);
+      anchorsOf(tuning, c, octaves).forEach((a, i) => {
+        const midis = cellMidis(tuning, new Set(path(tuning, c, octaves, i)));
+        const label = `${autoLabel(tuning)}, ${root} ${scale}, ${octaves} oct, root ${i}`;
+        expect(midis[0], label).toBe(a.midi);
+        expect(new Set(midis).size, label).toBe(midis.length);
+      });
+    }
+  });
+
+  test.each(NEW_SCALES)('%s is drawn in every view and preset tuning, and plays what is drawn', (scale) => {
+    for (const tuning of PRESET_TUNINGS) for (const root of ROOTS) {
+      const c = scaleOf(root, scale);
+      const rootPc = notePc(root);
+      const tones = new Set(SCALES[scale].intervals.map((i) => (rootPc + i) % 12));
+      const drawn = (display: Display, startFret = 0) => {
+        const { cells } = view(tuning, c, display, startFret);
+        const midis = [...new Set(cellMidis(tuning, cells))].sort((a, b) => a - b);
+        const label = `${tuning.name}, ${root}, ${display.mode} from fret ${startFret}`;
+        expect(midis.length, label).toBeGreaterThan(0);
+        expect(midis.every((m) => tones.has(m % 12)), label).toBe(true);
+        return { cells, midis, label };
+      };
+
+      const boards = [
+        drawn({ mode: 'position', octaves: 1, anchor: 0 }, 0),
+        drawn({ mode: 'position', octaves: 1, anchor: 0 }, 7),
+        drawn({ mode: 'octaves', octaves: 3, anchor: 0 }),
+      ];
+      for (const { cells, midis, label } of boards) {
+        expect(playedPitches(tuning, cells, rootPc, false), label).toEqual(midis);
+      }
+
+      const { cells, midis, label } = drawn({ mode: 'whole', octaves: 1, anchor: 0 });
+      const lowestRoot = midis.find((m) => m % 12 === rootPc)!;
+      expect(playedPitches(tuning, cells, rootPc, true), label).toEqual(run(scale, lowestRoot, 1));
+    }
   });
 });
 

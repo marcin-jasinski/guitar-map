@@ -41,7 +41,8 @@ brings back the view you were on, tuning included; the other tabs start fresh.
   one muted inner string. A shape may leave out a less important tone, such as the 5th of a 7th
   chord; the text below the neck then names it.
 - **Octaves** — 1–3 octaves up from a root, with faint "ghost" markers showing other places the
-  same shape could start; click one to jump there.
+  same shape could start; click one to jump there. When no path within normal reach covers the chosen
+  octaves, a string may take extra notes.
 - **Whole neck** — every occurrence of every note, all 24 frets, no window.
 - **← / →** (or the arrow keys) step through whichever of the above you're on: window position,
   chord voicing, or octave-start root.

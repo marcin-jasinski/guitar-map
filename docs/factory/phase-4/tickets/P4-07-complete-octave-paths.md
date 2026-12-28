@@ -1,7 +1,7 @@
 ---
 id: P4-07
 title: Complete octave paths that stop early, and close TICKET-042
-status: ready
+status: done
 plan_tasks: [4.4]
 decisions: [D01]
 spec: []
@@ -52,17 +52,17 @@ Implementation notes. `board()` and `App.svelte` need no change:
   add roots to lists that work today and move saved anchors.
 
 ## Acceptance criteria
-- [ ] AC1 (D01): for every `SCALES` key, `PRESET_TUNINGS` entry, `ROOTS` entry and 1–3 octaves, and every index in `usableAnchors`, the pitches drawn are the scale's pitches from `anchor.midi` to `anchor.midi + 12 * octaves`,
+- [x] AC1 (D01): for every `SCALES` key, `PRESET_TUNINGS` entry, `ROOTS` entry and 1–3 octaves, and every index in `usableAnchors`, the pitches drawn are the scale's pitches from `anchor.midi` to `anchor.midi + 12 * octaves`,
       with no gap or duplicate.
-- [ ] AC2 (D01): half–whole from F in standard tuning, 3 octaves: 25 notes, from string index 0, fret 1, to string index 5, fret 13.
-- [ ] AC3 (D01): half–whole from E♭ in Open G, 3 octaves: complete, with five notes on string index 1 (frets 0, 2, 3, 5, 6). This guards against a four-note cap.
-- [ ] AC4 (D01): a case that is complete today keeps its anchor list and its cells, pinned as literal values taken **before** the change.
-- [ ] AC5 (D01): a custom tuning out of pitch order, and one with a gap of more than an octave: no crash and no duplicate pitch. Completeness is not required there.
-- [ ] AC6 (TICKET-042): position, octave and whole-neck views draw every new scale in every preset tuning, and playback gives exactly the drawn pitches; on the whole neck, those of one octave from the lowest root, as today.
-- [ ] AC7 (D01): `docs/USER_GUIDE.md`, under "Octaves", has one sentence saying that a string may take extra notes when no path within normal reach covers the chosen octaves.
-- [ ] AC8 (brief, "Done when"): every criterion of TICKET-042 is met. `wayfinder/tickets/042-more-scales.md` has its boxes ticked, ends with `## Resolution` (what changed, decisions taken, manual checks still open: none)
+- [x] AC2 (D01): half–whole from F in standard tuning, 3 octaves: 25 notes, from string index 0, fret 1, to string index 5, fret 13.
+- [x] AC3 (D01): half–whole from E♭ in Open G, 3 octaves: complete, with five notes on string index 1 (frets 0, 2, 3, 5, 6). This guards against a four-note cap.
+- [x] AC4 (D01): a case that is complete today keeps its anchor list and its cells, pinned as literal values taken **before** the change.
+- [x] AC5 (D01): a custom tuning out of pitch order, and one with a gap of more than an octave: no crash and no duplicate pitch. Completeness is not required there.
+- [x] AC6 (TICKET-042): position, octave and whole-neck views draw every new scale in every preset tuning, and playback gives exactly the drawn pitches; on the whole neck, those of one octave from the lowest root, as today.
+- [x] AC7 (D01): `docs/USER_GUIDE.md`, under "Octaves", has one sentence saying that a string may take extra notes when no path within normal reach covers the chosen octaves.
+- [x] AC8 (brief, "Done when"): every criterion of TICKET-042 is met. `wayfinder/tickets/042-more-scales.md` has its boxes ticked, ends with `## Resolution` (what changed, decisions taken, manual checks still open: none)
       and has `status: closed`. Task 4.4 is ticked in `docs/plan.md`.
-- [ ] AC9 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC9 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1–AC6: `src/lib/view.test.ts`. All existing tests there stay unedited, "the shape stays under the hand: at most three notes per string, in reach" included.
@@ -84,3 +84,19 @@ Implementation notes. `board()` and `App.svelte` need no change:
 For the Resolution, check against the code and the Notes of P4-06, and include:
 - D01, and that it also fixes 58 cases of the old scales and 4 of the arpeggios, all at 3 octaves. A fixed scale case on a preset tuning offers a single root, so the root arrows have nowhere to go there.
 - The fixed list of nine for the parent scale, and the scale groups.
+- Checked against the code before and after: the fix covers 28 arpeggio cases, not 4. The 4 are `sus4`; the other 24 are `7sus4`, `9sus4`, `11` and `m11`,
+  added by P4-03. The Resolution gives 28. All other complete views (scales and arpeggios on presets) kept the same roots and cells.
+- Decided: `CONTEXT.md` is unchanged, because `Display` does not describe how a path crosses the strings.
+- No existing test was changed; new tests and imports were only added.
+
+Test mapping (tester, round 1; `view.test.ts` = `src/lib/view.test.ts`):
+- AC1: `view.test.ts` "%s is complete from every root offered, in every preset tuning" (every `SCALES` key).
+- AC2: `view.test.ts` "half–whole from F in standard tuning draws all 25 notes of three octaves".
+- AC3: `view.test.ts` "a string takes as many notes as the path needs, not one extra at most".
+- AC4: `view.test.ts` "a view that is complete within reach keeps its roots and its path"; also a one-off comparison with HEAD (presets, roots, 1-3 octaves): 4838/4838 old-scale, 2400/2400 new-scale and 13436/13436 arpeggio views complete before are unchanged.
+- AC5: `view.test.ts` "a custom tuning %s draws each pitch once, even if the path is incomplete".
+- AC6: `view.test.ts` "%s is drawn in every view and preset tuning, and plays what is drawn".
+- Arpeggios (D01, not an AC; added by tester): `view.test.ts` "the %s arpeggio runs through three octaves in every preset tuning". The HEAD comparison found 58 old-scale, 48 new-scale and 28 arpeggio cases incomplete before, none after.
+- AC7: read in the `docs/USER_GUIDE.md` diff (under "Octaves").
+- AC8: read; TICKET-042 criteria are proven by `theory.test.ts` (spellings, groups, triads), `progression.test.ts` (list of nine), `view.test.ts` (views and playback), `src/App.test.ts` (select groups).
+- AC9: gate run: check, 576 unit tests and 52 browser tests pass.
