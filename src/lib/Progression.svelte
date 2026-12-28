@@ -9,8 +9,7 @@
   import Favorites from './Favorites.svelte';
   import Fretboard from './Fretboard.svelte';
   import TuningPicker from './TuningPicker.svelte';
-  import { onDestroy } from 'svelte';
-  import { playNote, strum } from './audio.svelte';
+  import { audioStatus, playNote, playProgression, stopSequence, strum } from './audio.svelte';
   import { fileSlug } from './export';
   import { ROOTS, autoLabel, fretMidi, type Tuning } from './theory';
   import {
@@ -23,6 +22,8 @@
   } from './store.svelte';
   import {
     ALL_LAYERS,
+    DEFAULT_BEATS_PER_BAR,
+    DEFAULT_BPM,
     PRESET_PROGRESSIONS,
     PROG_CAP,
     SUPPORTED_SUFFIXES,
@@ -45,6 +46,7 @@
     type Preset,
     type Tonality,
   } from './progression';
+  import { planLap } from './transport';
   import { board, chordTypes, inSelection, type NeckSelection } from './view';
 
   let {
@@ -122,43 +124,32 @@
   let selection = $state<NeckSelection | null>(null);
   let cells = $derived(new Set([...neck.cells].filter((k) => inSelection(selection, k))));
 
-  const strumFrets = (frets: (number | null)[]) =>
-    strum(frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f)])));
+  const midisOf = (frets: (number | null)[]) => frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f)]));
 
-  // ponytail: setTimeout per chord, no Tone.Transport — drifts a few ms, fine for a run-through.
-  let timers: ReturnType<typeof setTimeout>[] = [];
-  let playing = $state(false);
   let loop = $state(false);
-  function stopProgression() {
-    timers.forEach(clearTimeout);
-    timers = [];
-    playing = false;
+  /** Read afresh for each lap, so an edit made while playing is heard from the next one (TICKET-033). */
+  const nextLap = () => ({
+    ...planLap({
+      chords: prog.chords,
+      bpm: prog.bpm ?? DEFAULT_BPM,
+      beatsPerBar: prog.beatsPerBar ?? DEFAULT_BEATS_PER_BAR,
+      countIn: false,
+    }),
+    midis: voicings.map((v) => midisOf(v.frets)),
+  });
+  /** One button both starts playback and, while it sounds, stops it. */
+  function play() {
+    if (audioStatus.sequencing) return stopSequence();
+    playProgression(nextLap, () => loop, (i) => {
+      // The progression may have been shortened since this lap was planned.
+      if (i < prog.chords.length) prog.step = i;
+    });
   }
-  /** One pass. The chain is re-read each lap, so an edit made while looping is
-   *  heard on the next time round rather than never. */
-  function lap() {
-    const chain = voicings;
-    timers = chain.map((v, i) =>
-      setTimeout(() => {
-        // The progression may have been shortened since this lap was scheduled.
-        if (i < prog.chords.length) prog.step = i;
-        strumFrets(v.frets);
-      }, i * 1200),
-    );
-    timers.push(setTimeout(() => (loop && voicings.length ? lap() : stopProgression()), chain.length * 1200));
-  }
-  function playProgression() {
-    if (playing) return stopProgression();
-    playing = true;
-    lap();
-  }
-  onDestroy(stopProgression);
 
   /** A progression loaded over a progression keeps this component mounted, so its
-   *  own region and playback have to be cleared here (TICKET-032 §2). `App` calls
-   *  this for every view it loads, favorite or link (TICKET-034). */
+   *  own region has to be cleared here (TICKET-032 §2). `App` calls this for every
+   *  view it loads, favorite or link (TICKET-034), and stops playback itself. */
   export function reset() {
-    stopProgression();
     selection = null;
   }
 
@@ -339,7 +330,7 @@
   </ol>
 
   <div class="row">
-    <button class="grow" onclick={playProgression} disabled={!voicings.length}>{playing ? '■ Stop' : '▶ Play progression'}</button>
+    <button class="grow" onclick={play} disabled={!audioStatus.sequencing && !voicings.length}>{audioStatus.sequencing ? '■ Stop' : '▶ Play progression'}</button>
     <button class="x" aria-pressed={loop} onclick={() => (loop = !loop)} aria-label="Loop" title="Loop">⟳</button>
   </div>
   <button class="wide" onclick={() => (editing = !editing)}>{editing ? 'Done' : 'Edit progression'}</button>
@@ -423,7 +414,7 @@
        override stepper (§5). -->
   {#if currentVoicing}
     <div class="voicing">
-      <button class="x" onclick={() => strumFrets(currentVoicing.frets)} aria-label="Play {chordSymbolOf(prog.key, current)}">▶</button>
+      <button class="x" onclick={() => strum(midisOf(currentVoicing.frets))} aria-label="Play {chordSymbolOf(prog.key, current)}">▶</button>
       <span class="readout">{voicingReadout(currentVoicing.frets)}</span>
       <button class="x" onclick={() => stepShape(-1)} disabled={shapeIndex <= 0} aria-label="Lower voicing">◄</button>
       <span class="shape">

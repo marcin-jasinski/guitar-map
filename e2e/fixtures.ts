@@ -126,3 +126,52 @@ export async function drag(page: Page, from: string, to: string) {
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
   await page.mouse.up();
 }
+
+/** The hash of a share link, made without the app's own encoder. */
+export const hashOf = (view: unknown) => '#v1=' + Buffer.from(JSON.stringify(view)).toString('base64url');
+export const STANDARD = {
+  name: 'Standard',
+  strings: [['E', 2], ['A', 2], ['D', 3], ['G', 3], ['B', 3], ['E', 4]].map(([note, octave]) => ({ note, octave })),
+};
+/** What a link clicked in an already running tab does. */
+export const openInTab = (page: Page, hash: string) => page.evaluate((h) => void (location.hash = h), hash);
+
+type RailChord = { degree: number; quality: string; beats?: number };
+/** Opens a progression in C major at 240 BPM unless told otherwise, so tests need not wait long. */
+export const openProgression = (
+  page: Page,
+  chords: RailChord[],
+  fields: { bpm?: number; beatsPerBar?: number; step?: number } = {},
+) =>
+  openInTab(
+    page,
+    hashOf({
+      tuning: STANDARD,
+      content: { kind: 'progression', key: { root: 'C', tonality: 'major' }, step: 0, bpm: 240, ...fields, chords },
+    }),
+  );
+
+/** When each strum so far started. Its strings follow 0.045 s apart, so a wider gap is a new strum. */
+export const strums = async (page: Page) => {
+  const starts = (await played(page)).map(({ at }) => at).sort((a, b) => a - b);
+  return starts.filter((at, i) => i === 0 || at - starts[i - 1] > 0.1);
+};
+/** The pitch shifts of each strum so far, string by string: what tells one voicing from another. */
+export const strumPitches = async (page: Page) => {
+  const out: number[][] = [];
+  let last = -1;
+  for (const { at, rate } of (await played(page)).sort((a, b) => a.at - b.at)) {
+    if (at - last > 0.1) out.push([]);
+    out[out.length - 1].push(rate);
+    last = at;
+  }
+  return out;
+};
+export const gaps = (times: number[]) => times.slice(1).map((at, i) => at - times[i]);
+
+/** Waits until a rail entry is the highlighted one, and gives that moment on the audio clock. */
+export const litAt = (entry: Locator) =>
+  entry.evaluate(async (el) => {
+    while (!el.classList.contains('on')) await new Promise((r) => setTimeout(r, 5));
+    return (window as unknown as Recorder).__tap!.context.currentTime;
+  });

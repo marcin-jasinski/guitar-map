@@ -28,6 +28,13 @@ test('a strum staggers low→high by 0.045s and keeps true per-tuning pitch', ()
   expect(calls.every((c) => c.dur === 1.4)).toBe(true);
 });
 
+test('a strum takes a duration, the same for every string', () => {
+  const { sampler, calls } = stub();
+  scheduleStrum(sampler, 10, [40, 45, 50], 2.4);
+  expect(calls.map((c) => c.dur)).toEqual([2.4, 2.4, 2.4]);
+  expect(calls.map((c) => c.time)).toEqual([10, 10.045, 10.09]);
+});
+
 test('a sequence steps by gap and rings gap×1.6', () => {
   const { sampler, calls } = stub();
   scheduleSequence(sampler, 0, [60, 62, 64], 0.3);

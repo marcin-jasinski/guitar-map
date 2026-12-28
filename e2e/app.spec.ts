@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { dot, drag, expect, loadAudio, neck, played, tab, test } from './fixtures';
+import { dot, drag, expect, gaps, loadAudio, neck, openProgression, played, strums, tab, test } from './fixtures';
 
 const stored = (page: Page, key: string) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
@@ -141,14 +141,34 @@ test('a refresh brings back a progression with its key, chords, step and pin', a
 test('a refresh brings back a progression that was shortened while it played', async ({ app }) => {
   const chords = app.getByRole('button', { name: /in the Chord tab$/ });
 
-  await tab(app, 'progression').click();
+  await loadAudio(app);
+  // 0.75 s per chord; the preset's chords have the default 4 beats, so 1 s.
+  await openProgression(app, [1, 6, 4, 5].map((degree) => ({ degree, quality: 'major', beats: 3 })));
   await expect(chords).toHaveCount(4);
+  await app.getByRole('button', { name: 'Loop' }).click();
   await app.getByRole('button', { name: '▶ Play progression' }).click();
   await expect(app.getByRole('button', { name: '■ Stop' })).toBeVisible();
+  // The lap is planned as it begins, a moment after the press.
+  await expect.poll(async () => (await strums(app)).length).toBeGreaterThan(0);
   await app.getByLabel('Load a progression').selectOption('preset:ii–V–I');
   await expect(chords).toHaveCount(3);
-  // The lap under way was scheduled for four chords; let it run out.
+  // The lap under way was planned for four chords and runs out as it was; the edit is heard in the next.
+  // Its fourth chord is gone, so the highlight stays on a chord that is there. Looked at once, not
+  // retried: the next lap would put a wrong step right.
+  // Watched inside the page, frame by frame: `expect.poll` can be a second late.
+  await app.waitForFunction(() => {
+    const w = window as unknown as { __started: { at: number }[]; __tap: AnalyserNode };
+    const starts = w.__started.map(({ at }) => at).sort((a, b) => a - b);
+    const fourth = starts.filter((at, i) => i === 0 || at - starts[i - 1] > 0.1)[3];
+    return w.__tap.context.currentTime > fourth + 0.2;
+  });
+  expect(await app.locator('.rail .entry.on').count()).toBe(1);
+  await expect.poll(async () => (await strums(app)).length, { timeout: 10_000 }).toBeGreaterThan(4);
+  await app.getByRole('button', { name: 'Loop' }).click();
   await expect(app.getByRole('button', { name: '▶ Play progression' })).toBeVisible({ timeout: 10_000 });
+  const times = gaps(await strums(app));
+  expect(times).toHaveLength(6);
+  [0.75, 0.75, 0.75, 0.75, 1, 1].forEach((gap, i) => expect(Math.abs(times[i] - gap)).toBeLessThan(0.01));
   await expect(app.locator('.rail .entry.on')).toHaveCount(1);
   await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'progression', chords: { length: 3 } } });
   await app.reload();

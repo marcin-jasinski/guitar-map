@@ -10,6 +10,7 @@
  * second click.
  */
 import { freq } from './theory';
+import type { Lap } from './transport';
 
 // One recorded note every few semitones; the Sampler pitch-shifts to fill the gaps —
 // a few samples per few octaves, not one per fret.
@@ -42,21 +43,25 @@ export type Sampler = { triggerAttackRelease(hz: number, dur: number, time: numb
 export const scheduleNote = (s: Sampler, now: number, midi: number) =>
   s.triggerAttackRelease(freq(midi), NOTE_DUR, now);
 
-export const scheduleStrum = (s: Sampler, now: number, midis: number[]) =>
-  midis.forEach((m, i) => s.triggerAttackRelease(freq(m), NOTE_DUR, now + i * STRUM_STAGGER));
+export const scheduleStrum = (s: Sampler, now: number, midis: number[], dur = NOTE_DUR) =>
+  midis.forEach((m, i) => s.triggerAttackRelease(freq(m), dur, now + i * STRUM_STAGGER));
 
 export const scheduleSequence = (s: Sampler, now: number, midis: number[], gap: number) =>
   midis.forEach((m, i) => s.triggerAttackRelease(freq(m), gap * SEQUENCE_RING, now + i * gap));
 
 // ---- lazy load & the fire-and-forget surface -----------------------------------
 
-/** The slice of `Tone.Transport` used to make a sequence stoppable mid-run. */
+/** The slice of `Tone.Transport` used to make a run stoppable midway. */
 type Transport = {
   schedule(cb: (time: number) => void, time: number): number;
+  scheduleOnce(cb: (time: number) => void, time: number): number;
   cancel(): void;
   start(): void;
   stop(): void;
 };
+
+/** The slice of `Tone.Draw` used: runs `cb` on the animation frame nearest to `time`. */
+type Draw = { schedule(cb: () => void, time: number): unknown };
 
 /** Where a run plays (TICKET-033). `cut` fades it out for good: notes already handed to
  *  Web Audio cannot be taken back, so an output is discarded, never faded back in. */
@@ -72,11 +77,12 @@ let newOutput: (() => Output) | undefined;
 /** The latest run's output. It outlives a run that ends by itself, whose last note rings out. */
 let output: Output | undefined;
 let transport: Transport | undefined;
+let draw: Draw | undefined;
 let now: (() => number) | undefined;
 let loadingPromise: Promise<void> | undefined;
 
-/** Reactive flags: *why* the first click made no sound, and whether a sequence
- *  is still running (so its Play button can offer Stop). */
+/** Reactive flags: *why* the first click made no sound, and whether a run
+ *  is still going (so its Play button can offer Stop). */
 export const audioStatus = $state({ loading: false, sequencing: false });
 
 /** Lazy, once. Runs inside the first user gesture, so `Tone.start()` is allowed. */
@@ -107,6 +113,7 @@ function ensureLoaded(): void {
     };
     now = () => Tone.now();
     transport = Tone.getTransport();
+    draw = Tone.getDraw();
     sampler = newSampler().toDestination();
     audioStatus.loading = false;
   })();
@@ -126,7 +133,7 @@ export const playNote = (midi: number) => withSampler((s, t) => scheduleNote(s, 
 /** Chords: a quick low→high strum. */
 export const strum = (midis: number[]) => withSampler((s, t) => scheduleStrum(s, t, midis));
 
-/** Cancel a running sequence's pending notes and cut the ones it already started.
+/** Cancel the current run's pending notes and cut the ones it already started.
  *  Sampler.releaseAll can't do this: triggerAttackRelease forgets its sources the
  *  moment it schedules them. */
 export function stopSequence(): void {
@@ -152,6 +159,49 @@ export const playSequence = (midis: number[], gap = 0.3) =>
     };
     scheduleSequence(deferred, 0, midis, gap);
     tr.schedule(() => (audioStatus.sequencing = false), midis.length * gap);
+    audioStatus.sequencing = true;
+    tr.start();
+  });
+
+/** A lap to play: its plan, and the pitches of each chord the plan names. */
+export type PlannedLap = Lap & { midis: number[][] };
+
+/**
+ * Progressions, lap by lap (TICKET-033). `nextLap` is called as each lap begins, so an edit is
+ * heard from the next lap; `loop` is read as each lap ends. `onStep` gets the index of each
+ * chord strummed, in time with its sound.
+ */
+export const playProgression = (nextLap: () => PlannedLap, loop: () => boolean, onStep: (chord: number) => void) =>
+  withSampler(() => {
+    const tr = transport!;
+    stopSequence();
+    const run = (output = newOutput!());
+    /** `start` is on the Transport's clock, `now` is the same moment on the audio clock. */
+    const playLap = (start: number, now: number) => {
+      const { events, duration, midis } = nextLap();
+      // An empty lap has no length, so looping it would never end.
+      if (!duration) {
+        audioStatus.sequencing = false;
+        return;
+      }
+      for (const { time, chord, ring } of events) {
+        if (chord === undefined) continue;
+        const play = (at: number) => {
+          scheduleStrum(run.sampler, at, midis[chord], ring);
+          // After Stop the frame may still come, and the step is no longer this run's to move.
+          draw!.schedule(() => output === run && onStep(chord), at);
+        };
+        // The Transport skips an event added at the very tick it is playing.
+        if (time === 0) play(now);
+        else tr.scheduleOnce(play, start + time);
+      }
+      const end = start + duration;
+      tr.scheduleOnce((at) => {
+        if (loop()) playLap(end, at);
+        else audioStatus.sequencing = false;
+      }, end);
+    };
+    tr.scheduleOnce((at) => playLap(0, at), 0);
     audioStatus.sequencing = true;
     tr.start();
   });

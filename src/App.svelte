@@ -186,8 +186,9 @@
 
   /** A bridge (TICKET-027): set a target tab's content, then switch to it. Because
    *  content is per-tab, the progression survives the excursion — the tab bar is the
-   *  way back. */
+   *  way back. Playback belongs to the tab it was started on, so it stops (TICKET-033). */
   function openContent(c: Content) {
+    stopSequence();
     stash[tab] = content;
     tab = c.kind;
     content = c;
@@ -210,7 +211,7 @@
     playSequence(upDown ? [...run, ...run.slice(0, -1).reverse()] : run);
   }
 
-  // Its own region and playback live inside the tab, out of reach of the state here.
+  // Its own region lives inside the tab, out of reach of the state here.
   let progressionTab = $state<ReturnType<typeof Progression>>();
 
   const snapshot = () => {

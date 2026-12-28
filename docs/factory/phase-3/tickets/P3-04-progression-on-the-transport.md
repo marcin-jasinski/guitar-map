@@ -1,7 +1,7 @@
 ---
 id: P3-04
 title: Play progressions in time through the Transport
-status: ready
+status: done
 plan_tasks: [3.2]
 decisions: [D01, D02]
 spec: []
@@ -78,20 +78,20 @@ Implementation notes:
   and the component has no `onDestroy` stop.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-033): no `setTimeout` is left in progression playback.
-- [ ] AC2 (TICKET-033): with ⟳ on, recorded strum starts are evenly spaced across a lap boundary (within 10 ms). With ⟳ off, playback ends after one
+- [x] AC1 (TICKET-033): no `setTimeout` is left in progression playback.
+- [x] AC2 (TICKET-033): with ⟳ on, recorded strum starts are evenly spaced across a lap boundary (within 10 ms). With ⟳ off, playback ends after one
       lap and the button returns to Play.
-- [ ] AC3 (TICKET-033): a progression without tempo fields plays 2.4 s per chord; `bpm`, `beatsPerBar` and `beats` from the content are used, also for repeated strums.
-- [ ] AC4 (TICKET-033): the highlighted chord follows the sound: it moves to a chord when that chord is strummed.
-- [ ] AC5 (TICKET-033, D01): Stop silences pending and ringing strums: during a long chord the level is above zero, and after Stop it is near zero well before the
+- [x] AC3 (TICKET-033): a progression without tempo fields plays 2.4 s per chord; `bpm`, `beatsPerBar` and `beats` from the content are used, also for repeated strums.
+- [x] AC4 (TICKET-033): the highlighted chord follows the sound: it moves to a chord when that chord is strummed.
+- [x] AC5 (TICKET-033, D01): Stop silences pending and ringing strums: during a long chord the level is above zero, and after Stop it is near zero well before the
       chord would have ended. No strum starts and the step does not move after Stop. Play straight after Stop is audible.
-- [ ] AC6 (TICKET-033): an edit to chords or voicing during a lap is heard from the next lap only. A chord removed during the lap causes no error and no invalid step.
-- [ ] AC7 (TICKET-033): leaving the tab (tab bar, ↗, "Solo on") and loading a favorite or link stop playback; the loaded view keeps its own step.
-- [ ] AC8 (TICKET-033): Play pressed before the samples are ready does nothing: the button stays on Play and the step does not move.
-- [ ] AC9 (TICKET-033): `scheduleStrum` takes an optional duration, the same for each string, with 1.4 s as default. Existing `audio.test.ts` tests are unchanged.
-- [ ] AC10: `docs/USER_GUIDE.md` (Playback) says that a progression plays in time, that changes are heard from the next lap, and what ⟳ does. The `audio.svelte.ts` row in
+- [x] AC6 (TICKET-033): an edit to chords or voicing during a lap is heard from the next lap only. A chord removed during the lap causes no error and no invalid step.
+- [x] AC7 (TICKET-033): leaving the tab (tab bar, ↗, "Solo on") and loading a favorite or link stop playback; the loaded view keeps its own step.
+- [x] AC8 (TICKET-033): Play pressed before the samples are ready does nothing: the button stays on Play and the step does not move.
+- [x] AC9 (TICKET-033): `scheduleStrum` takes an optional duration, the same for each string, with 1.4 s as default. Existing `audio.test.ts` tests are unchanged.
+- [x] AC10: `docs/USER_GUIDE.md` (Playback) says that a progression plays in time, that changes are heard from the next lap, and what ⟳ does. The `audio.svelte.ts` row in
       `CONTEXT.md` covers progression playback.
-- [ ] AC11 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC11 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - Vitest, `src/lib/audio.test.ts`: a new test for AC9.
@@ -120,3 +120,22 @@ Implementation notes:
 
 ## Notes
 The default pace changes from 1.2 s to 2.4 s per chord. The brief asks for this.
+- Decided: a stopped run's pending highlight callbacks are ignored (they check that their output is still the current one), not cancelled in Tone's Draw, because this also covers a new run.
+- Decided: `App` alone stops playback (`switchTab`, `openContent`, `loadView`); `Progression.reset()` now only clears the region.
+- Changed on purpose, `e2e/app.spec.ts` "a refresh brings back a progression that was shortened while it played": loads the audio first, plays a link at 240 BPM (a default lap now takes 9.6 s), and also checks that the edit is heard from the next lap only.
+- Changed on purpose, `e2e/share.spec.ts` "a link opened over a playing progression stops it and clears the region": loads the audio first, since Play now does nothing without samples. `hashOf`, `STANDARD` and `openInTab` moved to `e2e/fixtures.ts`.
+- AC3's default tempo (2.4 s per chord) is read in the code (`DEFAULT_BPM` passed to `planLap`) and pinned in `transport.test.ts`; the browser tests use set tempos.
+- Manual check still open (brief): by ear, looping has no audible gap, and chords and highlight feel together.
+
+AC to test mapping (tester, round 1):
+- AC1: read in the diff; progression playback has no `setTimeout` (the one in `audio.svelte.ts` disposes a cut output).
+- AC2: `playback.spec.ts` "a progression loops in time without a gap, and the highlight follows it".
+- AC3: the same test (`bpm`, `beatsPerBar`, `beats`, repeated strum); default 2.4 s in `share.spec.ts` "a link opened over a playing progression ..." (added check).
+- AC4: `playback.spec.ts` "... the highlight follows it".
+- AC5: `playback.spec.ts` "Stop silences a progression ..."; added: a highlight already due when Stop is pressed does not move.
+- AC6: `app.spec.ts` "... shortened while it played" (added: valid highlight during the removed fourth chord); added to the loop test: a voicing edit is heard from the next lap, and removing every chord ends a loop.
+- AC7: `playback.spec.ts` "... \"Solo on\" stops it"; `share.spec.ts` link test; tab bar, ↗ and favorite share `stopSequence` in `switchTab`, `openContent`, `loadView`.
+- AC8: `playback.spec.ts` "a progression needs loaded samples to start ...".
+- AC9: `audio.test.ts` "a strum takes a duration, the same for every string".
+- AC10: read in the diff (`USER_GUIDE.md` Playback, `CONTEXT.md` row).
+- AC11: gate passed (check, 364 unit, 41 browser); playback tests 70/70 with `--repeat-each=10`.

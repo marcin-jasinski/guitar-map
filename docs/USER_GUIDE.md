@@ -101,12 +101,18 @@ a newer version or is over 5 MB is refused, and nothing changes.
 
 ## Playback
 
-Click any note to hear it. Chords strum low-to-high; scales, arpeggios and progressions play
-their notes in sequence. Playback follows what's actually drawn — step to a different voicing
-or octave and the sound moves with it.
+Click any note to hear it. Chords strum low-to-high; scales and arpeggios play their notes in
+sequence. Playback follows what's actually drawn — step to a different voicing or octave and the
+sound moves with it.
 
-**Stop** cuts a scale or arpeggio run at once, including the note that is sounding, and so does
-switching tabs or loading a favorite. Notes and chords you click yourself ring on.
+**Play progression** plays the chords in time, at 100 beats per minute and four beats per chord
+unless the progression says otherwise, and the highlighted chord follows the sound. A chord longer
+than a bar is strummed again at every bar's length. With **⟳** on, the progression repeats without
+a gap; switch it off and playback ends with the lap under way. Changes to the chords or their
+voicings are heard from the next lap.
+
+**Stop** cuts a scale, arpeggio or progression at once, including what is still sounding, and so
+does switching tabs or loading a favorite. Notes and chords you click yourself ring on.
 
 ## Keyboard
 
