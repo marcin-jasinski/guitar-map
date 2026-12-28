@@ -49,9 +49,12 @@ Choosing timbres by hand, slap/fretless sounds, bass-specific voicing rules.
 - [ ] Scale, chord, arpeggio and progression views work on 4, 5 and 6 bass strings
 - [ ] Preset indices of existing tunings are unchanged
 
-## Manual checks (real browser)
+### Proven in the browser (`e2e/`)
 
 - [ ] No bass sample is requested while only guitar tunings are used
+
+## Manual checks
+
 - [ ] The licence was checked at the source and ships with the samples, or the fallback is documented
 
 ## Working rules (unattended run)
@@ -64,15 +67,15 @@ Choosing timbres by hand, slap/fretless sounds, bass-specific voicing rules.
 - Change an existing test only where this ticket deliberately changes the behaviour it pins, and
   name each one in the notes; an unexplained test change counts as weakening.
 - Put logic in pure functions with Vitest tests beside the module (`src/lib/*.test.ts`);
-  components are tested through `svelte/server` `render`. The test environment is Node, without a
-  DOM, and the repo has no browser test tool: do not add one here.
+  components' markup through `svelte/server` `render`. What needs a real browser gets a Playwright
+  test under `e2e/`, using `e2e/fixtures.ts`.
 - "Manual checks", where present, are for a human. Implement the behaviour, but do not tick them and
   do not fail or park the work because they have no automated test.
 
 ## Done when
 
 - [ ] Every acceptance criterion above is met and proven by a test or a command
-- [ ] `npm test`, `npm run check` and `npm run build` all pass
+- [ ] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
 - [ ] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
       type or domain term changed
 - [ ] The last change that completes this brief appends `## Resolution` here (what changed,

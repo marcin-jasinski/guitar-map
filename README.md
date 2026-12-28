@@ -18,6 +18,7 @@ in the code comments refer to it.
 npm install
 npm run dev      # local dev server
 npm test         # theory, view and render tests
+npm run test:e2e # browser tests on the production build (once: npx playwright install chromium)
 npm run check    # svelte-check + tsc
 npm run build    # static bundle in dist/ — deploy anywhere, no backend
 ```

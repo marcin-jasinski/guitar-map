@@ -24,7 +24,8 @@ shape is derived at runtime from an interval formula and a tuning definition.
   pitch-shifted to cover the full range.
 - **`localStorage`** for persistence — favorites and custom tunings. No backend, no accounts;
   the build output in `dist/` is a static bundle deployable anywhere.
-- **Vitest** for tests (`*.test.ts` files next to the modules they cover).
+- **Vitest** for tests (`*.test.ts` files next to the modules they cover), and **Playwright**
+  (`e2e/`, Chromium, against the production build) for behaviour that needs a real browser.
 
 ## Module map
 

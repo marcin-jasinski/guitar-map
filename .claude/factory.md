@@ -27,10 +27,10 @@ ignore_dirty: []
 
 commands:
   fast: "npm test"
-  gate: "npm run check && npm test && npm run build"
+  gate: "npm run check && npm test && npm run test:e2e"   # test:e2e builds the app first
   extra_gates: []
 
-simulation:                        # no personas, scenarios or browser test tool in this repository
+simulation:                        # no personas or scenarios in this repository; browser tests are part of the gate
   enabled: false
 
 quality_checks: []
@@ -93,6 +93,9 @@ standards_map:
 - No new runtime dependency and no backend. Saved user data must keep loading: `Store.version`
   stays 1, and keys of `SCALES` and `CHORDS` are never renamed.
 - Every note dot keeps a text label and an ARIA label; nothing is told by colour alone.
-- Tests: Vitest in Node, beside the module, without a DOM; components through `svelte/server`.
+- Tests: pure logic in Vitest, beside the module, without a DOM. Behaviour that needs a browser
+  (clicks, drags, keys, storage, downloads, network) in Playwright under `e2e/`, using
+  `e2e/fixtures.ts`. Wait on conditions, not time; no retries. Keep the browser suite small.
+- Playwright needs Chromium: if it is missing, run `npx playwright install chromium`.
 - Code, UI text, docs and `REPORT.md` are in English. The end-of-run summary to the user is in Polish.
 - This is Windows: run the gate with the Bash tool. PowerShell 5.1 does not support `&&`.

@@ -28,7 +28,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 ### Done when
 - [ ] All acceptance criteria of TICKET-032 are met, and each brief is closed with a Resolution
 - [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] A favorite loaded over an active selection shows the whole saved view on every tab (manual)
+- [ ] A favorite loaded over an active selection shows the whole saved view on every tab
 
 ## [ ] Phase 2 — Share, export and back up
 **Kind:** feature
@@ -53,9 +53,9 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 ### Done when
 - [ ] All acceptance criteria of TICKET-034, TICKET-035, TICKET-045 are met, and each brief is closed with a Resolution
 - [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] A copied link opens the same view in another browser and leaves favorites unchanged (manual)
+- [ ] A copied link opens the same view in another browser and leaves favorites unchanged
 - [ ] Exported SVG and PNG look like the neck on screen, in light and dark theme (manual)
-- [ ] The printed page holds only heading, neck, legend and notes (manual)
+- [ ] The printed page holds only heading, neck, legend and notes
 
 ## [ ] Phase 3 — Tempo and metronome
 **Kind:** feature
@@ -76,8 +76,9 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 ### Done when
 - [ ] All acceptance criteria of TICKET-033 are met, and each brief is closed with a Resolution
 - [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] Looping has no gap, the highlighted chord follows the sound, and Stop silences everything (manual)
-- [ ] With chords off and click on it works as a plain metronome (manual)
+- [ ] The highlighted chord follows the sound, and Stop silences everything
+- [ ] By ear, looping has no gap and the click sits with the chords (manual)
+- [ ] With chords off and click on it works as a plain metronome
 
 ## [ ] Phase 4 — More chords and scales
 **Kind:** feature
@@ -103,7 +104,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 ### Done when
 - [ ] All acceptance criteria of TICKET-037, TICKET-042, TICKET-038 are met, and each brief is closed with a Resolution
 - [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] "Add to overlay" keeps the chords already in the Chord tab (manual)
+- [ ] "Add to overlay" keeps the chords already in the Chord tab
 
 ## [ ] Phase 5 — Identify and practise
 **Kind:** feature
@@ -125,8 +126,8 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 ### Done when
 - [ ] All acceptance criteria of TICKET-036, TICKET-039 are met, and each brief is closed with a Resolution
 - [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] Identify and all three quizzes can be used from the keyboard alone (manual)
-- [ ] Going to Practice and back leaves the other tabs untouched (manual)
+- [ ] Identify and all three quizzes can be used from the keyboard alone
+- [ ] Going to Practice and back leaves the other tabs untouched
 
 ## [ ] Phase 6 — Every player and instrument
 **Kind:** feature
@@ -151,9 +152,9 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 ### Done when
 - [ ] All acceptance criteria of TICKET-040, TICKET-041, TICKET-043 are met, and each brief is closed with a Resolution
 - [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] Clicking and dragging hit the right cell in both orientations, and the setting survives a refresh (manual)
+- [ ] Clicking and dragging hit the right cell in both orientations, and the setting survives a refresh
 - [ ] The licence of the bass samples is confirmed at its source, or the documented fallback is in place (manual)
-- [ ] No bass sample is requested while only guitar tunings are used (manual)
+- [ ] No bass sample is requested while only guitar tunings are used
 
 ## [ ] Phase 7 — Offline
 **Kind:** feature
@@ -172,5 +173,5 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 ### Done when
 - [ ] All acceptance criteria of TICKET-044 are met, and each brief is closed with a Resolution
 - [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] With `npm run preview`, after one visit, the page loads and plays notes with the network off (manual)
-- [ ] `npm run dev` registers no service worker (manual)
+- [ ] With the production build, after one visit, the page loads and plays notes with the network off
+- [ ] The dev server registers no service worker

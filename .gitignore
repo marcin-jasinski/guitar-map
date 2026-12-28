@@ -83,6 +83,10 @@ dist-ssr
 *.sln
 *.sw?
 
+# Playwright
+test-results/
+playwright-report/
+
 # Dark factory run state
 .claude/factory-run*.json
 docs/factory/**/.tmp/
