@@ -5,6 +5,7 @@
    *
    * Dumb by design: it draws whatever pitch classes `dots` hands it.
    */
+  import { downloadBlob, pngBlob, standaloneSvg, svgBlob } from './export';
   import { LAST_FRET, fretMidi, type FretWindow, type Tuning } from './theory';
   import { cellKey, type Barre, type Dot, type NeckSelection } from './view';
 
@@ -19,6 +20,8 @@
     lines = [],
     muted = [],
     selection = $bindable(null),
+    exportTitle = '',
+    exportName = 'guitar-map',
     onCenter,
     onPlayNote,
     onPickRoot,
@@ -41,6 +44,10 @@
     /** Dragged-out region of neck. The parent owns it — it filters `cells` — but
      *  the gesture and the Clear control live here, where the neck is. */
     selection?: NeckSelection | null;
+    /** Drawn above the neck in an exported image (TICKET-035). */
+    exportTitle?: string;
+    /** File name of an exported image, without the extension. */
+    exportName?: string;
     onCenter: (fret: number) => void;
     onPlayNote: (midi: number) => void;
     /** Re-anchor the octave view on one of the faint roots. */
@@ -134,6 +141,22 @@
     if (dragged && marquee) selection = marquee;
     drag = null;
   }
+
+  // ---- export (TICKET-035) --------------------------------------------------------
+
+  let exportFailed = $state(false);
+
+  async function save(kind: 'svg' | 'png') {
+    exportFailed = false;
+    // Read before the wait below, during which the view can change.
+    const filename = `${exportName}.${kind}`;
+    try {
+      const image = standaloneSvg(svg, exportTitle);
+      downloadBlob(kind === 'svg' ? svgBlob(image) : await pngBlob(image), filename);
+    } catch {
+      exportFailed = true;
+    }
+  }
 </script>
 
 <!-- Escape is the gesture people already try; the button is the one a keyboard
@@ -152,7 +175,14 @@
   {:else}
     <span>Drag across the neck to show only that part of it.</span>
   {/if}
+  <div class="export" role="group" aria-label="Download the neck">
+    <button onclick={() => save('svg')} title="Download the neck as an SVG image">SVG</button>
+    <button onclick={() => save('png')} title="Download the neck as a PNG image">PNG</button>
+  </div>
 </div>
+{#if exportFailed}
+  <p class="warn" role="status">The image could not be saved.</p>
+{/if}
 
 <div class="scroll">
   <svg
@@ -335,6 +365,7 @@
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     color: var(--muted); font-size: 0.78rem; margin-bottom: 6px;
   }
+  .export { display: flex; gap: 6px; margin-left: auto; }
   .selbar button { font-size: 0.72rem; padding: 3px 9px; }
   .marquee { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
   /* Grows to fill the column; below min-width the neck scrolls rather than

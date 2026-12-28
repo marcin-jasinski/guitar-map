@@ -1,7 +1,7 @@
 ---
 id: P2-04
 title: Export the neck as a standalone SVG and a 2x PNG
-status: ready
+status: done
 plan_tasks: [2.3]
 decisions: [D03]
 spec: []
@@ -87,18 +87,18 @@ Implementation notes:
 - No DOM access at module top level: `Fretboard` is also rendered in Node.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-035): `fileSlug` tests cover accidentals, punctuation, length and the empty case.
-- [ ] AC2 (TICKET-035): the exported SVG contains no `var(` and no `class`-dependent styling (no `class` attribute), in light and dark theme.
-- [ ] AC3 (TICKET-035, Q04): the PNG is exactly 2× the exported SVG's viewBox and includes the title.
-- [ ] AC4 (TICKET-035): the exported SVG parses as XML, has `width` and `height` equal to its viewBox size, a `--panel`
+- [x] AC1 (TICKET-035): `fileSlug` tests cover accidentals, punctuation, length and the empty case.
+- [x] AC2 (TICKET-035): the exported SVG contains no `var(` and no `class`-dependent styling (no `class` attribute), in light and dark theme.
+- [x] AC3 (TICKET-035, Q04): the PNG is exactly 2× the exported SVG's viewBox and includes the title.
+- [x] AC4 (TICKET-035): the exported SVG parses as XML, has `width` and `height` equal to its viewBox size, a `--panel`
       background over all of it, and no marquee, hover zones or `tabindex`. The fret numbers 0–24 are still there.
-- [ ] AC5 (TICKET-035): SVG and PNG buttons are in the neck's top bar on all four tabs, with or without a selection. The file name is
+- [x] AC5 (TICKET-035): SVG and PNG buttons are in the neck's top bar on all four tabs, with or without a selection. The file name is
       the slug of `favoriteName()`, e.g. `c-major-ionian-standard-frets-5-9.svg`.
-- [ ] AC6 (TICKET-035): in a window too narrow for the neck, the whole neck is still exported. With a selection, only its notes are in the file.
-- [ ] AC7 (D03): on the V7/V step of the default progression the SVG title is `D7 (V7/V) — parent: C Ionian — Standard`, and
+- [x] AC6 (TICKET-035): in a window too narrow for the neck, the whole neck is still exported. With a selection, only its notes are in the file.
+- [x] AC7 (D03): on the V7/V step of the default progression the SVG title is `D7 (V7/V) — parent: C Ionian — Standard`, and
       it changes after stepping. An empty progression exports with the title `C major — Standard`. The heading on screen is unchanged.
-- [ ] AC8: a title longer than the image is shrunk or cut and does not run past the edges.
-- [ ] AC9: `docs/USER_GUIDE.md` describes the two buttons. `CONTEXT.md` (module map) and `README.md` (file table) name
+- [x] AC8: a title longer than the image is shrunk or cut and does not run past the edges.
+- [x] AC9: `docs/USER_GUIDE.md` describes the two buttons. `CONTEXT.md` (module map) and `README.md` (file table) name
       `src/lib/export.ts`. Task 2.3 is ticked in `docs/plan.md`.
 
 ## Test plan
@@ -126,3 +126,19 @@ Implementation notes:
 ## Notes
 - Manual check from the brief, not an AC: by eye, the SVG opened on its own looks like the neck on screen, in light and dark theme.
 - For `REPORT.md`: the Progression title adds the current chord to the brief's "heading plus tuning" (D03).
+- Decided: the title is one line in `--font-ui`, 20 units high and shrunk to 12 before it is cut with `…`, in a 36-unit band, because that lines up with the wood and keeps the neck's scale.
+- Decided: `xmlns` is written by `XMLSerializer` from the element's namespace, not set by hand, because it is already there.
+- Decided: the failure message is "The image could not be saved.", under the top bar, and the next export clears it.
+- No existing test changed.
+- Seen, not changed (on screen today, so also in the file): in dark theme a faded open-string note has a dark label on the dark panel and is nearly unreadable.
+
+AC → test mapping (tester, round 1; e2e = `e2e/export.spec.ts`)
+- AC1: `src/lib/export.test.ts`, `describe('fileSlug')`.
+- AC2: e2e "the SVG stands on its own, in light and dark theme" (no `var(`/`class=`; added: every element drawn without the stylesheet matches the screen).
+- AC3: e2e "the PNG is twice the size of the SVG and shows the title".
+- AC4: e2e "the SVG stands on its own…" (XML, size, `--panel` background, fret numbers; marquee and hover zones by the added element-by-element comparison).
+- AC5: e2e "every tab exports the whole neck…" (added: buttons in the top bar and the file name on each of the four tabs).
+- AC6: e2e "every tab exports the whole neck, and a selection only its notes" (added: the neck really is scrolled; selection frame not in the file).
+- AC7: e2e "a progression is titled with its current chord".
+- AC8: `src/lib/export.test.ts` `describe('fitTitle')`; e2e "a long tuning name from a link is cut to fit, and stays text".
+- AC9: read the diff (USER_GUIDE, CONTEXT.md, README.md, plan.md task 2.3 ticked).

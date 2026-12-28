@@ -37,9 +37,10 @@ shape is derived at runtime from an interval formula and a tuning definition.
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
 | `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot`, which validates an untrusted view snapshot. |
 | `src/lib/share.ts` | A view as a link: `encodeView` turns a `Snapshot` into a URL hash, `decodeView` reads one back through `parseSnapshot`, and `takeLink` reads the address bar's hash and removes it. |
+| `src/lib/export.ts` | The neck as a file: `standaloneSvg` copies the drawn neck with its styles inline and a title above it, `pngBlob` draws that at 2×, `fileSlug` makes the file name, and `downloadBlob` saves any blob. |
 | `src/lib/audio.ts` | Sampler playback: single note, strum (chord), sequence (scale/arpeggio). Pure scheduling functions are unit-tested against a stubbed sampler. |
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, wires `view.ts` output into `Fretboard.svelte`. |
-| `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select. |
+| `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG and PNG download buttons. |
 | `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs). |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and the custom tuning builder. |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. |

@@ -11,8 +11,16 @@
   import TuningPicker from './TuningPicker.svelte';
   import { onDestroy } from 'svelte';
   import { playNote, strum } from './audio.svelte';
-  import { ROOTS, fretMidi, type Tuning } from './theory';
-  import { store, type Content, type Favorite, type ProgressionContent } from './store.svelte';
+  import { fileSlug } from './export';
+  import { ROOTS, autoLabel, fretMidi, type Tuning } from './theory';
+  import {
+    describeContent,
+    favoriteName,
+    store,
+    type Content,
+    type Favorite,
+    type ProgressionContent,
+  } from './store.svelte';
   import {
     ALL_LAYERS,
     PRESET_PROGRESSIONS,
@@ -71,6 +79,13 @@
   // forward layers draw nothing (§4.3, §4.6).
   let nextChord = $derived(prog.chords.length > 1 ? prog.chords[(prog.step + 1) % prog.chords.length] : undefined);
   let advice = $derived(inferParent(prog));
+  // The exported image shows one chord, so its title names that chord, unlike the heading.
+  let exportTitle = $derived.by(() => {
+    const tuningPart = tuning.name || autoLabel(tuning);
+    return advice && current
+      ? `${chordSymbolOf(prog.key, current)} (${numeralOf(prog.key, current)}) — parent: ${advice.name} — ${tuningPart}`
+      : `${describeContent(content)} — ${tuningPart}`;
+  });
   let swaps = $derived(advice?.exceptions.get(prog.step) ?? []);
   let dots = $derived(progressionDots(prog.key, current, nextChord, advice, prog.step, layers));
 
@@ -376,6 +391,8 @@
     {lines}
     {cells}
     bind:selection
+    {exportTitle}
+    exportName={fileSlug(favoriteName(snapshot()))}
     barre={null}
     ghosts={neck.ghosts}
     showWindow={false}

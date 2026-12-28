@@ -39,6 +39,14 @@ brings back the view you were on, tuning included; the other tabs start fresh.
 You can also **drag a rectangle directly on the fretboard** to select a custom region — this is
 a session-only way of looking, not saved with favorites.
 
+## Saving the neck as an image
+
+**SVG** and **PNG**, above the neck on every tab, download it as an image: SVG stays sharp at any
+size, and PNG opens everywhere. The image always holds the whole neck, even the part scrolled out of
+view, with the notes you see now: a dragged region, a voicing or the progression's layers stay as
+they are. Its colours follow your light or dark theme. A title above the neck names what is shown and
+the tuning; on the Progression tab it also names the current chord. A very long title is cut to fit.
+
 ## Labels
 
 Toggle note **names**, scale **degrees**, or **intervals**. Degrees need a key, so they're only

@@ -112,3 +112,4 @@ For the Resolution, check against the code and the Notes of P2-06, and include:
 - Known limits: a rename made on the other device is not brought over; after a clash, deleting the original or passing backups back
   and forth can leave two favorites with the same view; a very large import may not survive a refresh if the browser's storage is full.
 - Manual checks: the brief lists none.
+- From the P2-04 review (unproven, not filed as a finding): `downloadBlob` revokes the blob URL after `setTimeout(…, 0)`, which may be too early in Safari; the browser tests cover only Chromium. This ticket reuses it.

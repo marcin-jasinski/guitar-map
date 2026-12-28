@@ -10,6 +10,7 @@
     PRESET_TUNINGS,
     ROOTS,
     SCALES,
+    autoLabel,
     bassOptions,
     chordSymbol,
     defaultBass,
@@ -17,10 +18,12 @@
     notePc,
     type Tuning,
   } from './lib/theory';
+  import { fileSlug } from './lib/export';
   import { voicingReadout } from './lib/progression';
   import { takeLink } from './lib/share';
   import {
     describeContent,
+    favoriteName,
     loadSession,
     saveSession,
     type Content,
@@ -486,6 +489,8 @@
     <Fretboard
       {tuning} {dots} {win} {cells} {ghosts} {muted}
       bind:selection
+      exportTitle={`${describeContent(content)} — ${tuning.name || autoLabel(tuning)}`}
+      exportName={fileSlug(favoriteName(snapshot()))}
       barre={neck.barre}
       showWindow={!selection && display.mode === 'position' && !oneChord}
       onCenter={center}
