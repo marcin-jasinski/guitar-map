@@ -176,6 +176,8 @@ const objectsIn = (v: unknown): object[] =>
 test.each<[string, Snapshot]>([
   ['scale', scaleView()],
   ['scale without a degree', { ...scaleView(), content: { kind: 'scale', root: 'C', scale: 'Minor blues', degree: null } }],
+  ['scale with 7ths', { ...scaleView(), content: { kind: 'scale', root: 'C', scale: 'Dorian', degree: 5, sevenths: true } }],
+  ['scale with 7ths off', { ...scaleView(), content: { kind: 'scale', root: 'C', scale: 'Dorian', degree: 5, sevenths: false } }],
   ['arpeggio', arpeggioView()],
   ['chord', chordView()],
   ['chord overlay', chordView({ root: 'C', type: 'major' }, { root: 'G', type: '6' }, { root: 'B♭', type: 'sus4', bass: 0 })],
@@ -217,6 +219,7 @@ test.each<[Snapshot, string, unknown[]]>([
   [scaleView(), 'content.root', ['H', 'C♭', '', 0, null]],
   [scaleView(), 'content.scale', ['Klingon', 'constructor', 'toString', '__proto__', ['Dorian'], null]],
   [scaleView(), 'content.degree', [undefined, 0, 8, 1.5, '2']],
+  [scaleView(), 'content.sevenths', [null, 0, 1, 'true', {}]],
   [arpeggioView(), 'content.root', ['H', 'C♭', null]],
   [arpeggioView(), 'content.chord', ['power', 'constructor', 'toString', ['major'], null]],
   [chordView(), 'content.slots', [null, {}, [], Array(4).fill({ root: 'C', type: 'major' })]],
@@ -267,6 +270,7 @@ test('parseSnapshot reads an undefined optional field as absent', () => {
   const untimed = { bpm: undefined, beatsPerBar: undefined };
   expect(parseSnapshot({ ...progressionView(), ...absent, tuning, content: { ...progressionView().content, ...untimed, chords: [chord] } }))
     .toStrictEqual({ tuning: { strings: STANDARD.strings }, content: progressionView({ degree: 1, quality: 'minor' }).content });
+  expect(parseSnapshot({ ...scaleView(), content: { ...scaleView().content, sevenths: undefined } })).toStrictEqual(scaleView());
   expect(parseSnapshot(chordView({ root: 'C', type: 'major', bass: undefined })))
     .toStrictEqual(chordView({ root: 'C', type: 'major' }));
 });

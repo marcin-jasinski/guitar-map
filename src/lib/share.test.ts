@@ -47,6 +47,10 @@ const longProgression: Snapshot = {
 
 const VIEWS: [string, Snapshot][] = [
   ['scale with a selected degree', scaleView()],
+  [
+    'scale with 7ths',
+    { tuning: STANDARD, content: { kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: 5, sevenths: true }, ...VIEW },
+  ],
   ['slash chord', { tuning: STANDARD, content: { kind: 'chord', slots: [{ root: 'C', type: 'major', bass: 4 }] }, ...VIEW }],
   [
     '3-chord overlay',

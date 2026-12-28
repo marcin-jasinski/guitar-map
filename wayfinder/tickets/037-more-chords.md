@@ -2,7 +2,7 @@
 id: TICKET-037
 title: Extended and altered chords
 label: wayfinder:task
-status: open
+status: closed
 assignee: null
 blocked_by: [TICKET-032]
 map: null
@@ -68,15 +68,15 @@ Rootless voicings, maj13/m13, combined alterations such as `7♭9♯5`.
 
 ## Acceptance criteria
 
-- [ ] Spelling tests: C7♯9 = C D♯ E G B♭; C7♭9 = C D♭ E G B♭; E♭7♭5 has B𝄫; C13 has A
-- [ ] In standard tuning C9 offers `x-3-2-3-3-3`, G13 offers `3-x-3-4-5-x`, C6/9 offers
+- [x] Spelling tests: C7♯9 = C D♯ E G B♭; C7♭9 = C D♭ E G B♭; E♭7♭5 has B𝄫; C13 has A
+- [x] In standard tuning C9 offers `x-3-2-3-3-3`, G13 offers `3-x-3-4-5-x`, C6/9 offers
       `x-3-2-2-3-3`
-- [ ] For every new type, on roots C, E♭ and F♯, in every preset tuning: at least one shape, and
+- [x] For every new type, on roots C, E♭ and F♯, in every preset tuning: at least one shape, and
       none omits a non-optional tone
-- [ ] Pruned and memoised results equal those of the plain search on a sample of chords
-- [ ] Label tests: `add9` shows 9, `13` shows 9 and 13, `6` shows 6, `7♯9` shows ♯9
-- [ ] Guide voices resolve for all types, and the "all 16 qualities" test covers all 33
-- [ ] The time for G13 on an 8-string tuning is recorded in the Resolution
+- [x] Pruned and memoised results equal those of the plain search on a sample of chords
+- [x] Label tests: `add9` shows 9, `13` shows 9 and 13, `6` shows 6, `7♯9` shows ♯9
+- [x] Guide voices resolve for all types, and the "all 16 qualities" test covers all 33
+- [x] The time for G13 on an 8-string tuning is recorded in the Resolution
 
 ## Working rules (unattended run)
 
@@ -95,9 +95,68 @@ Rootless voicings, maj13/m13, combined alterations such as `7♭9♯5`.
 
 ## Done when
 
-- [ ] Every acceptance criterion above is met and proven by a test or a command
-- [ ] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
-- [ ] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
+- [x] Every acceptance criterion above is met and proven by a test or a command
+- [x] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
+- [x] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
       type or domain term changed
-- [ ] The last change that completes this brief appends `## Resolution` here (what changed,
+- [x] The last change that completes this brief appends `## Resolution` here (what changed,
       decisions taken, manual checks still open) and sets `status: closed`
+
+## Resolution
+
+There are 33 chord types, and a voicing leaves out only tones it may omit, in five commits (factory run
+Phase 4, tickets P4-01 to P4-05).
+
+**What changed**
+
+- **Data** `CHORDS` has the 17 new types. Each entry has a `group`, and an `optional` list where a voicing may
+  drop a tone.
+- **Voicing search** `chordVoicings()` offers only shapes that sound every required tone (`requiredTones`).
+  If the whole neck has none, it searches again without that filter, and `omits` names what is missing. The
+  hint below the neck reads "This shape omits …".
+- **Speed** The search is pruned, and the last 200 results are remembered.
+- **Labels** Chord tensions read `9`, `11` and `13`, with their accidentals.
+- **Pickers** All three chord-type selects have the six headings, derived from `CHORD_GROUPS`.
+- **Typed symbols** `parseChord()` rewrites common spellings to the shipped suffix, then needs an exact match.
+
+**Time for G13 on 8 strings** (F♯1 B1 E2 A2 D3 G3 B3 E4). The search function alone, in Node on a plain tuning
+object, without the memo, two series of 15 runs: median 78 to 86 ms, against 140 to 144 ms unpruned. A
+remembered result takes under 0.1 ms. In the app, a production build in Chromium, choosing G13 takes a median
+of 144 ms, redraw included. It took 303 ms while the search read the reactive `$state` tuning; `chordVoicings()`
+now searches on a plain copy. Opening a link to a 32-chord progression (13, m11, 11, 9 and 7♭9 in turn), the
+slowest case, went from 5.7 s to 2.5 s on these 8 strings and from 2.4 s to 1.2 s on 7 (medians of 5 runs).
+The brief's span rule alone skips nothing: a 5-fret window spans at most 4 frets, and `MAX_SPAN` is 5. The
+rules on inner muted strings and on the number of played strings do the work.
+
+**Decisions taken**
+
+- The memo drops the oldest stored result, and its key holds the note names, so F♯7 and G♭7 each name an
+  omitted tone in their own spelling.
+- `9sus4` shows `9` because it has a 7th, though no 3rd. The existing `add9` now shows `9` instead of `2`;
+  `sus2` keeps `2`.
+- `V7♭5/V` is a secondary dominant: a diminished quality now needs the ♭3 as well as the ♭5.
+- `min`/`-` and `M`/`Maj`/`Δ` are prefixes, so `C-9` and `CM9` parse too. Parentheses go only around
+  alterations and `maj7`, so `Cmaj7 (shell)` still parses. A bare `CM` or `Cmaj` stays unsupported.
+
+**Consequence for old favorites.** The required-tone filter also applies to the old chord types. A favorite
+stores the *index* of its shape, so an old one may open on another shape of the same chord. In standard
+tuning this concerns `maj7 shell`, one `add9` (on A) and most slash chords, inversions included. Without a
+slash bass, triads, sixths and sevenths keep their number of shapes. There is no migration, and
+`Store.version` stays 1.
+
+**Existing tests changed on purpose**
+
+- `view.test.ts`: "a foreign bass counts as a pitch class, a chord tone in the bass does not" now expects every
+  C/B♭ shape to sound G, and C7/B♭ to have more shapes, since the 5th is required only in the triad.
+- `view.test.ts`: "every string under a barre is played" is split by chord type, because it came near the
+  time limit. Its cases and assertions are the same.
+- `view.test.ts`: the `boards` helper and the direct calls of `chordVoicings()` pass the new required tones, and
+  the helper's type is read-only. No assertion changed.
+- `progression.test.ts`: "an unsupported suffix parses to null" used `C13` and `G7♯9`, which are valid now;
+  it uses `Cmaj13` and `G7♭9♯5` instead.
+- `progression.test.ts`: the test that guide voices resolve for all 16 qualities now covers all 33, as this brief asks.
+
+**Known limit:** switching a slash bass on starts at the chord's second interval, so chords with both a 9th
+and a 3rd start on the 9th, as `add9` already did.
+
+**Manual checks still open:** none; this brief lists none.

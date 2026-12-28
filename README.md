@@ -6,7 +6,7 @@ all-fourths, DADGAD and any custom tuning work from the same engine — no per-t
 authoring.
 
 Four tabs — **Scale**, **Chord**, **Arpeggio**, **Progression** — share one fretboard: pick a
-root/key, see the shape drawn (with diatonic-triad and multi-chord-overlay highlighting), hear
+root/key, see the shape drawn (with diatonic triad or seventh and multi-chord-overlay highlighting), hear
 it played back through a sampled guitar tone, and save the whole view as a favorite. See
 [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) for how to use it, and [`CONTEXT.md`](CONTEXT.md)
 for the tech stack, module map, and domain glossary.
@@ -40,6 +40,7 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 | `src/lib/Progression.svelte` | Progression tab UI |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and builder |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, "Copy link" to the current view, and backup export and import |
+| `src/lib/ScalesThatFit.svelte` | The list of scales that fit a chord, on the Chord and Arpeggio tabs |
 | `src/App.svelte` | Tabs, sidebar controls and view state |
 
 The spelling engine is the one piece of non-trivial pure logic, so its tricky cases

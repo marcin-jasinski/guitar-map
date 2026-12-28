@@ -2,7 +2,7 @@
 id: TICKET-038
 title: Connect chords and scales both ways
 label: wayfinder:task
-status: open
+status: closed
 assignee: null
 blocked_by: [TICKET-037]
 map: null
@@ -37,17 +37,17 @@ Scales from other roots, ranking by style, changes to the Progression tab's pare
 
 ## Acceptance criteria
 
-- [ ] C major sevenths: Cmaj7 Dm7 Em7 Fmaj7 G7 Am7 Bm7♭5, with the numerals above
-- [ ] A harmonic minor sevenths: AmMaj7, Bm7♭5, Cmaj7♯5, Dm7, E7, Fmaj7, G♯°7
-- [ ] Every 7-note scale resolves every degree to a known chord for sizes 3 and 4
-- [ ] `scalesFor('C','dom7')` includes Mixolydian and excludes Major; `scalesFor('C','maj7')`
+- [x] C major sevenths: Cmaj7 Dm7 Em7 Fmaj7 G7 Am7 Bm7♭5, with the numerals above
+- [x] A harmonic minor sevenths: AmMaj7, Bm7♭5, Cmaj7♯5, Dm7, E7, Fmaj7, G♯°7
+- [x] Every 7-note scale resolves every degree to a known chord for sizes 3 and 4
+- [x] `scalesFor('C','dom7')` includes Mixolydian and excludes Major; `scalesFor('C','maj7')`
       includes Major and Lydian
-- [ ] A chord opened from F♯ major's 7th degree (E♯°) shows a valid root in the Chord tab
-- [ ] Old scale favorites load with triads
+- [x] A chord opened from F♯ major's 7th degree (E♯°) shows a valid root in the Chord tab
+- [x] Old scale favorites load with triads
 
 ### Proven in the browser (`e2e/`)
 
-- [ ] "Add to overlay" keeps the chords already in the Chord tab
+- [x] "Add to overlay" keeps the chords already in the Chord tab
 
 ## Working rules (unattended run)
 
@@ -66,9 +66,41 @@ Scales from other roots, ranking by style, changes to the Progression tab's pare
 
 ## Done when
 
-- [ ] Every acceptance criterion above is met and proven by a test or a command
-- [ ] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
-- [ ] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
+- [x] Every acceptance criterion above is met and proven by a test or a command
+- [x] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
+- [x] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
       type or domain term changed
-- [ ] The last change that completes this brief appends `## Resolution` here (what changed,
+- [x] The last change that completes this brief appends `## Resolution` here (what changed,
       decisions taken, manual checks still open) and sets `status: closed`
+
+## Resolution
+
+Chords and scales now lead to each other: a scale shows its triads or sevenths and sends one to the Chord tab,
+and a chord lists the scales that fit it (factory run Phase 4, tickets P4-08 to P4-11).
+
+**What changed**
+
+- **Sevenths** `diatonicChords(root, scale, size)` in `theory.ts` finds each degree's type in `CHORDS`;
+  `diatonicTriads` is a thin wrapper. The *Triads / 7ths* switch is stored as `sevenths` on the scale content.
+- **Scale to chord** "Open in Chord tab" and "Add to overlay" appear with a degree selected. With three chords in
+  the Chord tab, "Add to overlay" is off and a line below says why.
+- **Chord to scales** `scalesFor(root, type)` in `theory.ts` and the new `ScalesThatFit.svelte`, on the Chord tab with
+  one chord and on the Arpeggio tab. The first 5 show, with "Show all" if there are more; another chord closes it again.
+  A scale opened from the list starts with triads and no degree selected.
+
+**Decisions taken**
+
+- D02 (`docs/factory/phase-4/decisions/D02-overlay-with-nothing-parked.md`): if the Chord tab has not been opened yet,
+  "Add to overlay" starts the overlay with the new chord alone, without the default C major.
+- Numerals outside C major follow the same rule: `iMaj7`, `IIImaj7♯5`, `vii°7`.
+- Roots are mapped into `ROOTS` in both directions, by `menuRoot`: E♯° opens as F°, and the scales for C♭7 are on B.
+  Where two roots fit, a flat name takes the flat one.
+- "Off" is stored as an absent `sevenths`, so old favorites and backups still match.
+- "All its tones" includes the optional ones; `optional` is about shapes only. So the altered scale is not listed for
+  `7♯9` or `7♭9`, though players may expect it: it lacks the natural 5th those types hold. `maj7♯5` fits no scale.
+
+**Existing tests changed:** in `src/lib/backup.test.ts`, "export then import into an empty store gives identical
+favorites and tunings" and "importing the same file twice adds nothing the second time" count one more favorite,
+because the sample store gained a scale with 7ths.
+
+**Manual checks still open:** none; this brief lists none.

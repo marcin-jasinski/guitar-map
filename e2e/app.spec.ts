@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { dot, drag, expect, gaps, loadAudio, neck, openProgression, played, strums, tab, test } from './fixtures';
+import type { Locator, Page } from '@playwright/test';
+import { dot, drag, expect, gaps, hashOf, loadAudio, neck, openInTab, openProgression, played, STANDARD, strums, tab, test } from './fixtures';
 
 const stored = (page: Page, key: string) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
@@ -56,6 +56,59 @@ test('each tab keeps its own content', async ({ app }) => {
   await expect(app.getByRole('heading', { level: 2 })).toHaveText('E Major (Ionian)');
   await tab(app, 'chord').click();
   await expect(app.getByRole('heading', { level: 2 })).toHaveText('G');
+});
+
+test('all three chord-type pickers list the types under six headings', async ({ app }) => {
+  const groups = [
+    ['Triads', ['major', 'minor', 'dim', 'aug']],
+    ['Sevenths', ['maj7', 'min7', 'dom7', 'm7♭5', 'dim7', 'mMaj7']],
+    ['Sixth / sus / add', ['6', 'm6', '6/9', 'sus2', 'sus4', '7sus4', '9sus4', 'add9', 'madd9']],
+    ['Extended', ['9', 'maj9', 'm9', '11', 'm11', '13']],
+    ['Altered', ['maj7♯5', '7♯5', '7♭5', '7♭9', '7♯9']],
+    ['Shell', ['maj7 shell', 'dom7 shell', 'min7 shell']],
+  ];
+  // Each option as its value; one whose text differs from its value shows up as both.
+  const expectGroups = async (picker: Locator) => {
+    await expect(picker).toBeVisible();
+    const read = await picker.locator('optgroup').evaluateAll((gs) =>
+      (gs as HTMLOptGroupElement[]).map((g) => [
+        g.label,
+        [...g.querySelectorAll('option')].map((o) => (o.text === o.value ? o.value : `${o.value}: ${o.text}`)),
+      ]),
+    );
+    expect(read).toEqual(groups);
+    await expect(picker.locator('option')).toHaveCount(33); // none outside the groups
+  };
+
+  await tab(app, 'arpeggio').click();
+  await expectGroups(app.getByLabel('Chord type'));
+  await expect(app.getByLabel('Chord type')).toHaveValue('maj7');
+  await app.getByLabel('Chord type').selectOption('6/9');
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C6/9 arpeggio');
+  await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'arpeggio', chord: '6/9' } });
+  await app.reload();
+  await expect(app.getByLabel('Chord type')).toHaveValue('6/9');
+
+  await tab(app, 'progression').click();
+  await app.getByRole('button', { name: 'Edit progression' }).click();
+  const quality = app.getByLabel('Quality').first();
+  await expectGroups(quality);
+  await expect(quality).toHaveValue('major');
+  await quality.selectOption('m9');
+  await expect(app.getByRole('button', { name: 'Play Cm9' })).toBeVisible();
+
+  await tab(app, 'chord').click();
+  const type = app.getByLabel('Chord 1 type');
+  await expectGroups(type);
+  await expect(type).toHaveValue('major');
+  await type.selectOption('13');
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C13');
+  await expect(type).toHaveValue('13');
+
+  // The view left open comes back with its type selected.
+  await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'chord', slots: [{ type: '13' }] } });
+  await app.reload();
+  await expect(type).toHaveValue('13');
 });
 
 test('a favorite survives a refresh and restores its view', async ({ app }) => {
@@ -296,6 +349,203 @@ test('a refresh brings back a scale with its triad and the whole neck', async ({
   await expect(whole).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('the degree chips switch between triads and 7ths, and a refresh keeps the choice', async ({ app }) => {
+  const sizes = app.getByRole('group', { name: 'Diatonic chord size' });
+  const size = (name: string) => sizes.getByRole('button', { name, exact: true });
+  const triad = app.getByRole('button', { name: /^V\s*G$/ });
+  const seventh = app.getByRole('button', { name: /^V7\s*G7$/ });
+  const legend = app.locator('.legend').getByText('7th', { exact: true });
+  const showsSeventh = async () => {
+    await expect(size('7ths')).toHaveAttribute('aria-pressed', 'true');
+    await expect(seventh).toHaveAttribute('aria-pressed', 'true');
+    await expect(legend).toBeVisible();
+    await expect(app.getByRole('button', { name: 'Clear 7th' })).toBeVisible();
+  };
+
+  const save = app.getByRole('button', { name: '★ Save this view' });
+  const favorites = app.getByTitle('Load this view'); // listed oldest first
+
+  await triad.click();
+  await expect(legend).toBeHidden();
+  await save.click(); // a favorite with triads
+  await size('7ths').click();
+  await showsSeventh();
+  await expect(app.getByRole('heading', { name: 'Diatonic 7ths' })).toBeVisible();
+  await expect(app.locator('.chips b')).toHaveText(['Imaj7', 'ii7', 'iii7', 'IVmaj7', 'V7', 'vi7', 'viiø7']);
+  await expect(app.locator('.chips span')).toHaveText(['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7♭5']);
+
+  await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'scale', degree: 5, sevenths: true } });
+  await app.reload();
+  await showsSeventh();
+  await save.click(); // a favorite with 7ths
+
+  await size('Triads').click();
+  await expect(triad).toHaveAttribute('aria-pressed', 'true');
+  await expect(legend).toBeHidden();
+  // Stored as if it had never been switched.
+  await expect.poll(async () => (await session(app)).content)
+    .toEqual({ kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: 5 });
+
+  // Each favorite brings back its own chord size.
+  await favorites.last().click();
+  await showsSeventh();
+  await favorites.first().click();
+  await expect(size('Triads')).toHaveAttribute('aria-pressed', 'true');
+  await expect(triad).toHaveAttribute('aria-pressed', 'true');
+
+  // Another scale keeps the switch and clears the degree.
+  await size('7ths').click();
+  await app.getByLabel('Scale', { exact: true }).selectOption('Dorian');
+  await expect(size('7ths')).toHaveAttribute('aria-pressed', 'true');
+  await expect(app.getByRole('button', { name: 'Clear 7th' })).toBeHidden();
+
+  // Only seven-note scales have diatonic chords.
+  await app.getByLabel('Scale', { exact: true }).selectOption('Major pentatonic');
+  await expect(sizes).toBeHidden();
+});
+
+test('a scale degree opens in the Chord tab or joins its overlay, up to three chords', async ({ app }) => {
+  const open = app.getByRole('button', { name: 'Open in Chord tab' });
+  const add = app.getByRole('button', { name: 'Add to overlay' });
+  const hint = app.getByText('The Chord tab already has three chords');
+  const chip = (name: RegExp) => app.locator('.chips').getByRole('button', { name });
+  const showsSlots = async (slots: [string, string][]) => {
+    await expect(tab(app, 'chord')).toHaveAttribute('aria-selected', 'true');
+    await expect(app.getByLabel(/^Chord \d root$/)).toHaveCount(slots.length);
+    for (const [i, [root, type]] of slots.entries()) {
+      await expect(app.getByLabel(`Chord ${i + 1} root`)).toHaveValue(root);
+      await expect(app.getByLabel(`Chord ${i + 1} type`)).toHaveValue(type);
+    }
+  };
+
+  await expect(chip(/^V\s*G$/)).toBeVisible();
+  await expect(open).toBeHidden();
+  await expect(add).toBeHidden();
+  await chip(/^V\s*G$/).click();
+  await expect(open).toBeVisible();
+  // The Chord tab has not been open yet, so the chord comes alone, without the default C major.
+  await add.click();
+  await showsSlots([['G', 'major']]);
+
+  await app.getByLabel('Chord 1 root').selectOption('E♭');
+  await app.getByLabel('Chord 1 type').selectOption('min7');
+  await app.getByRole('button', { name: '+ Add chord' }).click();
+  await app.getByLabel('Chord 2 root').selectOption('A');
+  await app.getByLabel('Chord 2 type').selectOption('sus4');
+  await tab(app, 'scale').click();
+  await app.getByRole('button', { name: '7ths', exact: true }).click();
+  await expect(hint).toBeHidden();
+  await add.click();
+  await showsSlots([['E♭', 'min7'], ['A', 'sus4'], ['G', 'dom7']]);
+
+  await tab(app, 'scale').click();
+  await expect(add).toBeDisabled();
+  await expect(hint).toBeVisible();
+  await open.click();
+  await showsSlots([['G', 'dom7']]);
+});
+
+test('a degree spelled outside the root menu opens under its enharmonic root, and a loaded overlay counts', async ({ app }) => {
+  const add = app.getByRole('button', { name: 'Add to overlay' });
+  const hint = app.getByText('The Chord tab already has three chords');
+
+  // A C major the player has seen is the tab's content: it is kept, with its bass.
+  const slash = app.getByLabel('Slash chord — bass note');
+  await tab(app, 'chord').click();
+  await slash.check();
+  const bass = await app.getByLabel('Bass note', { exact: true }).inputValue();
+  await tab(app, 'scale').click();
+  await app.getByLabel('Root note').selectOption('F♯');
+  await app.locator('.chips').getByRole('button', { name: /E♯°$/ }).click();
+  await add.click();
+  await expect(app.getByLabel('Chord 1 root')).toHaveValue('C');
+  await expect(app.getByLabel('Chord 2 root')).toHaveValue('F');
+  await expect(app.getByLabel('Chord 2 type')).toHaveValue('dim');
+  await app.getByRole('button', { name: 'Remove chord 2' }).click();
+  await expect(slash).toBeChecked();
+  await expect(app.getByLabel('Bass note', { exact: true })).toHaveValue(bass);
+
+  await tab(app, 'scale').click();
+  await app.getByRole('button', { name: 'Open in Chord tab' }).click();
+  await expect(app.getByLabel(/^Chord \d root$/)).toHaveCount(1);
+  await expect(app.getByLabel('Chord 1 root')).toHaveValue('F');
+  await expect(app.getByLabel('Chord 1 type')).toHaveValue('dim');
+
+  // Save three chords, then go back to one, so that only the favorite can fill the overlay.
+  const addChord = app.getByRole('button', { name: '+ Add chord' });
+  await addChord.click();
+  await addChord.click();
+  await app.getByRole('button', { name: '★ Save this view' }).click();
+  await app.getByRole('button', { name: 'Remove chord 3' }).click();
+  await app.getByRole('button', { name: 'Remove chord 2' }).click();
+  await tab(app, 'scale').click();
+  await expect(add).toBeEnabled();
+  await app.getByTitle('Load this view').click();
+  await expect(app.getByLabel('Chord 3 root')).toBeVisible();
+  await tab(app, 'scale').click();
+  await expect(add).toBeDisabled();
+  await expect(hint).toBeVisible();
+});
+
+test('the scales that fit a chord are listed, and one opens on the Scale tab', async ({ app }) => {
+  const heading = app.getByRole('heading', { name: 'Scales that fit' });
+  const entries = app.getByRole('list', { name: 'Scales that fit' }).getByRole('button');
+  const showAll = app.getByRole('button', { name: /^Show all/ });
+  const title = app.getByRole('heading', { level: 2 });
+
+  // A degree and 7ths left on the Scale tab must not reach the scale opened from the chord.
+  await app.getByRole('button', { name: '7ths', exact: true }).click();
+  await app.getByRole('button', { name: /^V7\s*G7$/ }).click();
+  await tab(app, 'chord').click();
+  await expect(entries).toHaveCount(5);
+  await showAll.click();
+  await expect(entries).toHaveCount(7);
+  await expect(showAll).toBeHidden();
+  await app.getByLabel('Slash chord — bass note').check();
+  await expect(entries).toHaveCount(7);
+  // B♭ is no tone of C major, so a list that counted the bass would be shorter.
+  await app.getByLabel('Bass note', { exact: true }).selectOption('10');
+  await expect(entries).toHaveCount(7);
+
+  await app.getByLabel('Chord 1 type').selectOption('minor');
+  await expect(entries).toHaveCount(5);
+  await expect(showAll).toBeVisible();
+  // Another root alone is another chord too.
+  await showAll.click();
+  await expect(showAll).toBeHidden();
+  await app.getByLabel('Chord 1 root').selectOption('E♭');
+  await expect(entries).toHaveCount(5);
+  await entries.filter({ hasText: 'Dorian' }).click();
+  await expect(tab(app, 'scale')).toHaveAttribute('aria-selected', 'true');
+  await expect(title).toHaveText('E♭ Dorian');
+  await expect(app.getByLabel('Root note')).toHaveValue('E♭');
+  await expect(app.getByRole('button', { name: 'Triads', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(app.locator('.chips [aria-pressed="true"]')).toHaveCount(0);
+
+  await tab(app, 'chord').click();
+  await expect(app.getByLabel('Chord 1 root')).toHaveValue('E♭');
+  await expect(app.getByLabel('Chord 1 type')).toHaveValue('minor');
+  await expect(app.getByLabel('Slash chord — bass note')).toBeChecked();
+  await app.getByRole('button', { name: '+ Add chord' }).click();
+  await expect(heading).toBeHidden();
+  await app.getByRole('button', { name: '+ Add chord' }).click();
+  await expect(heading).toBeHidden();
+
+  await tab(app, 'arpeggio').click();
+  await expect(entries).toHaveText(['C Major (Ionian)', 'C Lydian']);
+  await entries.last().click();
+  await expect(title).toHaveText('C Lydian');
+  await tab(app, 'arpeggio').click();
+  await expect(title).toHaveText('Cmaj7 arpeggio');
+
+  // A chord from a progression can have a root the menus do not list.
+  await openInTab(app, hashOf({ tuning: STANDARD, content: { kind: 'chord', slots: [{ root: 'C♭', type: 'dom7' }] } }));
+  await expect(title).toHaveText('C♭7');
+  await entries.first().click();
+  await expect(app.getByLabel('Root note')).toHaveValue('B');
+  await expect(title).toHaveText('B Mixolydian');
+});
+
 test('an edit made while a fast progression loops is saved before Stop', async ({ app }) => {
   await loadAudio(app);
   // At 240 BPM one-beat chords move the step every 250 ms, sooner than the session is saved.
@@ -414,4 +664,40 @@ test('stepping a progression follows the chords, and opens one in the Chord tab'
   await expect(app.getByRole('button', { name: 'Play D7' })).toBeVisible();
   await app.getByRole('button', { name: 'Open D7 in the Chord tab' }).click();
   await expect(app.getByRole('heading', { level: 2 })).toHaveText('D7');
+});
+
+test('the stepper offers the shapes the neck draws, and a shape names what it omits', async ({ app }) => {
+  const open = (type: string) =>
+    openInTab(app, hashOf({
+      tuning: STANDARD,
+      content: { kind: 'chord', slots: [{ root: 'C', type, bass: 10 }] },
+      display: { mode: 'position', octaves: 1, anchor: 0 },
+    }));
+  /** Steps through every shape, giving the dots and the hint of each. */
+  const walk = async () => {
+    const count = Number((await app.getByText(/^Shape 1 of/).innerText()).match(/of (\d+)/)![1]);
+    const seen: { dots: string; hint: string }[] = [];
+    for (let i = 1; i <= count; i++) {
+      if (i > 1) await app.getByRole('button', { name: 'Next', exact: true }).click();
+      await expect(app.getByText(`Shape ${i} of ${count},`)).toBeVisible();
+      const labels = await neck(app).getByRole('button').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+      seen.push({ dots: labels.join('|'), hint: await app.locator('p.hint').innerText() });
+    }
+    return seen;
+  };
+
+  // C/B♭ needs its 5th. A stepper with more shapes than the neck would draw its last one twice.
+  await open('major');
+  await expect(app.getByRole('heading', { level: 2 })).toContainText('C/B♭');
+  const slash = await walk();
+  expect(new Set(slash.map((s) => s.dots)).size).toBe(slash.length);
+  expect(slash.filter((s) => s.hint.includes('omits'))).toEqual([]);
+
+  // C7/B♭ may leave it out.
+  await open('dom7');
+  await expect(app.getByRole('heading', { level: 2 })).toContainText('C7/B♭');
+  const seventh = await walk();
+  expect(new Set(seventh.map((s) => s.dots)).size).toBe(seventh.length);
+  expect(seventh.some((s) => s.hint.includes('This shape omits G.'))).toBe(true);
+  expect(seventh.filter((s) => s.hint.includes('Nothing complete'))).toEqual([]);
 });

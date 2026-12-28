@@ -80,7 +80,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [ ] By ear, looping has no gap and the click sits with the chords (manual)
 - [x] With chords off and click on it works as a plain metronome
 
-## [ ] Phase 4 — More chords and scales
+## [x] Phase 4 — More chords and scales
 **Kind:** feature
 **Depends on:** Phase 1
 **Goal:** 33 chord types with musically valid shapes, six more scales, and links between chords and scales in both directions.
@@ -93,18 +93,18 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - `wayfinder/tickets/038-chord-scale-links.md`
 
 ### Tasks
-- [ ] 4.1 Let the voicing search know which tones may be omitted; prune and memoise it — TICKET-037
-- [ ] 4.2 Add the 17 chord types, tension labels and grouped pickers — TICKET-037
-- [ ] 4.3 Accept common spellings of typed chord symbols — TICKET-037
-- [ ] 4.4 Add six scales without changing parent-scale inference — TICKET-042
-- [ ] 4.5 Generalise diatonic triads to sevenths, with the Triads / 7ths switch — TICKET-038
-- [ ] 4.6 Open a scale degree in the Chord tab or add it to the overlay — TICKET-038
-- [ ] 4.7 List the scales that fit a chord — TICKET-038
+- [x] 4.1 Let the voicing search know which tones may be omitted; prune and memoise it — TICKET-037
+- [x] 4.2 Add the 17 chord types, tension labels and grouped pickers — TICKET-037
+- [x] 4.3 Accept common spellings of typed chord symbols — TICKET-037
+- [x] 4.4 Add six scales without changing parent-scale inference — TICKET-042
+- [x] 4.5 Generalise diatonic triads to sevenths, with the Triads / 7ths switch — TICKET-038
+- [x] 4.6 Open a scale degree in the Chord tab or add it to the overlay — TICKET-038
+- [x] 4.7 List the scales that fit a chord — TICKET-038
 
 ### Done when
-- [ ] All acceptance criteria of TICKET-037, TICKET-042, TICKET-038 are met, and each brief is closed with a Resolution
-- [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] "Add to overlay" keeps the chords already in the Chord tab
+- [x] All acceptance criteria of TICKET-037, TICKET-042, TICKET-038 are met, and each brief is closed with a Resolution
+- [x] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
+- [x] "Add to overlay" keeps the chords already in the Chord tab
 
 ## [ ] Phase 5 — Identify and practise
 **Kind:** feature

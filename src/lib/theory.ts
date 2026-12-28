@@ -46,7 +46,7 @@ export type Note = {
   name: string;
   /** Scale-degree number, 1-based off the letter step. */
   degree: string;
-  /** Interval name relative to the root: `R`, `♭3`, `5`, `♭7`… */
+  /** Interval name relative to the root: `R`, `♭3`, `5`, `♭7`…, and `♯9` for a chord's tension. */
   interval: string;
   role: Role;
 };
@@ -66,49 +66,107 @@ export function note(root: string, semitones: number, letterStep: number): Note 
 
 /**
  * `letterSteps` is what makes spelling key-correct: it pins each interval to a
- * scale degree letter. Pentatonics inherit their parent scale's letters; blues
- * reuses the 5th's letter for its ♭5, the one deliberate repeated letter (§2).
+ * scale degree letter. Pentatonics inherit their parent scale's letters. The blues
+ * and diminished scales repeat a letter, as minor blues does for its ♭5 (§2, TICKET-042).
  */
 type Formula = { intervals: number[]; letterSteps: number[] };
 
-export const SCALES: Record<string, Formula> = {
-  'Major (Ionian)': { intervals: [0, 2, 4, 5, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Dorian': { intervals: [0, 2, 3, 5, 7, 9, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Phrygian': { intervals: [0, 1, 3, 5, 7, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Lydian': { intervals: [0, 2, 4, 6, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Mixolydian': { intervals: [0, 2, 4, 5, 7, 9, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Natural minor (Aeolian)': { intervals: [0, 2, 3, 5, 7, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Locrian': { intervals: [0, 1, 3, 5, 6, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Harmonic minor': { intervals: [0, 2, 3, 5, 7, 8, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Melodic minor (asc.)': { intervals: [0, 2, 3, 5, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Minor pentatonic': { intervals: [0, 3, 5, 7, 10], letterSteps: [0, 2, 3, 4, 6] },
-  'Major pentatonic': { intervals: [0, 2, 4, 7, 9], letterSteps: [0, 1, 2, 4, 5] },
-  'Minor blues': { intervals: [0, 3, 5, 6, 7, 10], letterSteps: [0, 2, 3, 4, 4, 6] },
+/** `group`: the scale's heading in the picker (TICKET-042). */
+export const SCALES: Record<string, Formula & { group: string }> = {
+  'Major (Ionian)': { intervals: [0, 2, 4, 5, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Dorian': { intervals: [0, 2, 3, 5, 7, 9, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Phrygian': { intervals: [0, 1, 3, 5, 7, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Lydian': { intervals: [0, 2, 4, 6, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Mixolydian': { intervals: [0, 2, 4, 5, 7, 9, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Natural minor (Aeolian)': { intervals: [0, 2, 3, 5, 7, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Minor' },
+  'Locrian': { intervals: [0, 1, 3, 5, 6, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Harmonic minor': { intervals: [0, 2, 3, 5, 7, 8, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Minor' },
+  'Melodic minor (asc.)': { intervals: [0, 2, 3, 5, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Minor' },
+  'Minor pentatonic': { intervals: [0, 3, 5, 7, 10], letterSteps: [0, 2, 3, 4, 6], group: 'Pentatonic and blues' },
+  'Major pentatonic': { intervals: [0, 2, 4, 7, 9], letterSteps: [0, 1, 2, 4, 5], group: 'Pentatonic and blues' },
+  'Minor blues': { intervals: [0, 3, 5, 6, 7, 10], letterSteps: [0, 2, 3, 4, 4, 6], group: 'Pentatonic and blues' },
+  'Major blues': { intervals: [0, 2, 3, 4, 7, 9], letterSteps: [0, 1, 2, 2, 4, 5], group: 'Pentatonic and blues' },
+  'Phrygian dominant': { intervals: [0, 1, 4, 5, 7, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Dominant and symmetric' },
+  'Altered (super Locrian)': { intervals: [0, 1, 3, 4, 6, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Dominant and symmetric' },
+  'Whole tone': { intervals: [0, 2, 4, 6, 8, 10], letterSteps: [0, 1, 2, 3, 4, 6], group: 'Dominant and symmetric' },
+  'Diminished (whole–half)': { intervals: [0, 2, 3, 5, 6, 8, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 5, 6], group: 'Dominant and symmetric' },
+  'Diminished (half–whole)': { intervals: [0, 1, 3, 4, 6, 7, 9, 10], letterSteps: [0, 1, 2, 2, 3, 4, 5, 6], group: 'Dominant and symmetric' },
 };
 
-export const CHORDS: Record<string, Formula & { suffix: string }> = {
-  'major': { intervals: [0, 4, 7], letterSteps: [0, 2, 4], suffix: '' },
-  'minor': { intervals: [0, 3, 7], letterSteps: [0, 2, 4], suffix: 'm' },
-  'dim': { intervals: [0, 3, 6], letterSteps: [0, 2, 4], suffix: '°' },
-  'aug': { intervals: [0, 4, 8], letterSteps: [0, 2, 4], suffix: '+' },
-  'maj7': { intervals: [0, 4, 7, 11], letterSteps: [0, 2, 4, 6], suffix: 'maj7' },
-  'min7': { intervals: [0, 3, 7, 10], letterSteps: [0, 2, 4, 6], suffix: 'm7' },
-  'dom7': { intervals: [0, 4, 7, 10], letterSteps: [0, 2, 4, 6], suffix: '7' },
-  'm7♭5': { intervals: [0, 3, 6, 10], letterSteps: [0, 2, 4, 6], suffix: 'm7♭5' },
-  'dim7': { intervals: [0, 3, 6, 9], letterSteps: [0, 2, 4, 6], suffix: '°7' },
-  'sus2': { intervals: [0, 2, 7], letterSteps: [0, 1, 4], suffix: 'sus2' },
-  'sus4': { intervals: [0, 5, 7], letterSteps: [0, 3, 4], suffix: 'sus4' },
-  '6': { intervals: [0, 4, 7, 9], letterSteps: [0, 2, 4, 5], suffix: '6' },
-  'add9': { intervals: [0, 2, 4, 7], letterSteps: [0, 1, 2, 4], suffix: 'add9' },
-  'maj7 shell': { intervals: [0, 4, 11], letterSteps: [0, 2, 6], suffix: 'maj7 (shell)' },
-  'dom7 shell': { intervals: [0, 4, 10], letterSteps: [0, 2, 6], suffix: '7 (shell)' },
-  'min7 shell': { intervals: [0, 3, 10], letterSteps: [0, 2, 6], suffix: 'm7 (shell)' },
-};
+/** Entries under their headings, both in the order they are declared. */
+const grouped = (entries: [string, { group: string }][]) =>
+  [...new Set(entries.map(([, { group }]) => group))].map((label) => ({
+    label,
+    types: entries.filter(([, { group }]) => group === label).map(([type]) => type),
+  }));
+
+/** The scales under their headings, for the picker (TICKET-042). */
+export const SCALE_GROUPS = grouped(Object.entries(SCALES));
+
+/**
+ * `optional`: the intervals a voicing may leave out, never the root. `group`: the
+ * type's heading in the pickers (TICKET-037).
+ */
+type ChordType = Formula & { suffix: string; group: string; optional?: number[] };
+
+/** In picker order. An array, because an object would list keys such as `6` and `13` first. */
+const CHORD_TYPES: [string, ChordType][] = [
+  ['major', { intervals: [0, 4, 7], letterSteps: [0, 2, 4], suffix: '', group: 'Triads' }],
+  ['minor', { intervals: [0, 3, 7], letterSteps: [0, 2, 4], suffix: 'm', group: 'Triads' }],
+  ['dim', { intervals: [0, 3, 6], letterSteps: [0, 2, 4], suffix: '°', group: 'Triads' }],
+  ['aug', { intervals: [0, 4, 8], letterSteps: [0, 2, 4], suffix: '+', group: 'Triads' }],
+  ['maj7', { intervals: [0, 4, 7, 11], letterSteps: [0, 2, 4, 6], suffix: 'maj7', optional: [7], group: 'Sevenths' }],
+  ['min7', { intervals: [0, 3, 7, 10], letterSteps: [0, 2, 4, 6], suffix: 'm7', optional: [7], group: 'Sevenths' }],
+  ['dom7', { intervals: [0, 4, 7, 10], letterSteps: [0, 2, 4, 6], suffix: '7', optional: [7], group: 'Sevenths' }],
+  ['m7♭5', { intervals: [0, 3, 6, 10], letterSteps: [0, 2, 4, 6], suffix: 'm7♭5', group: 'Sevenths' }],
+  ['dim7', { intervals: [0, 3, 6, 9], letterSteps: [0, 2, 4, 6], suffix: '°7', group: 'Sevenths' }],
+  ['mMaj7', { intervals: [0, 3, 7, 11], letterSteps: [0, 2, 4, 6], suffix: 'mMaj7', optional: [7], group: 'Sevenths' }],
+  ['6', { intervals: [0, 4, 7, 9], letterSteps: [0, 2, 4, 5], suffix: '6', group: 'Sixth / sus / add' }],
+  ['m6', { intervals: [0, 3, 7, 9], letterSteps: [0, 2, 4, 5], suffix: 'm6', group: 'Sixth / sus / add' }],
+  ['6/9', { intervals: [0, 2, 4, 7, 9], letterSteps: [0, 1, 2, 4, 5], suffix: '6/9', group: 'Sixth / sus / add' }],
+  ['sus2', { intervals: [0, 2, 7], letterSteps: [0, 1, 4], suffix: 'sus2', group: 'Sixth / sus / add' }],
+  ['sus4', { intervals: [0, 5, 7], letterSteps: [0, 3, 4], suffix: 'sus4', group: 'Sixth / sus / add' }],
+  ['7sus4', { intervals: [0, 5, 7, 10], letterSteps: [0, 3, 4, 6], suffix: '7sus4', optional: [7], group: 'Sixth / sus / add' }],
+  ['9sus4', { intervals: [0, 2, 5, 7, 10], letterSteps: [0, 1, 3, 4, 6], suffix: '9sus4', optional: [7], group: 'Sixth / sus / add' }],
+  ['add9', { intervals: [0, 2, 4, 7], letterSteps: [0, 1, 2, 4], suffix: 'add9', group: 'Sixth / sus / add' }],
+  ['madd9', { intervals: [0, 2, 3, 7], letterSteps: [0, 1, 2, 4], suffix: 'madd9', group: 'Sixth / sus / add' }],
+  ['9', { intervals: [0, 2, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '9', optional: [7], group: 'Extended' }],
+  ['maj9', { intervals: [0, 2, 4, 7, 11], letterSteps: [0, 1, 2, 4, 6], suffix: 'maj9', optional: [7], group: 'Extended' }],
+  ['m9', { intervals: [0, 2, 3, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: 'm9', optional: [7], group: 'Extended' }],
+  ['11', { intervals: [0, 2, 4, 5, 7, 10], letterSteps: [0, 1, 2, 3, 4, 6], suffix: '11', optional: [2, 4, 7], group: 'Extended' }],
+  ['m11', { intervals: [0, 2, 3, 5, 7, 10], letterSteps: [0, 1, 2, 3, 4, 6], suffix: 'm11', optional: [2, 7], group: 'Extended' }],
+  ['13', { intervals: [0, 2, 4, 7, 9, 10], letterSteps: [0, 1, 2, 4, 5, 6], suffix: '13', optional: [2, 7], group: 'Extended' }],
+  ['maj7♯5', { intervals: [0, 4, 8, 11], letterSteps: [0, 2, 4, 6], suffix: 'maj7♯5', group: 'Altered' }],
+  ['7♯5', { intervals: [0, 4, 8, 10], letterSteps: [0, 2, 4, 6], suffix: '7♯5', group: 'Altered' }],
+  ['7♭5', { intervals: [0, 4, 6, 10], letterSteps: [0, 2, 4, 6], suffix: '7♭5', group: 'Altered' }],
+  ['7♭9', { intervals: [0, 1, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '7♭9', optional: [7], group: 'Altered' }],
+  ['7♯9', { intervals: [0, 3, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '7♯9', optional: [7], group: 'Altered' }],
+  ['maj7 shell', { intervals: [0, 4, 11], letterSteps: [0, 2, 6], suffix: 'maj7 (shell)', group: 'Shell' }],
+  ['dom7 shell', { intervals: [0, 4, 10], letterSteps: [0, 2, 6], suffix: '7 (shell)', group: 'Shell' }],
+  ['min7 shell', { intervals: [0, 3, 10], letterSteps: [0, 2, 6], suffix: 'm7 (shell)', group: 'Shell' }],
+];
+
+export const CHORDS: Record<string, ChordType> = Object.fromEntries(CHORD_TYPES);
+
+/** The chord types under their headings, for the pickers (TICKET-037). */
+export const CHORD_GROUPS = grouped(CHORD_TYPES);
 
 /** The 17 spelled roots — both spellings of each black key, no B♯/E♯/C♭/F♭ (§2). */
 export const ROOTS = [
   'C', 'C♯', 'D♭', 'D', 'D♯', 'E♭', 'E', 'F', 'F♯', 'G♭', 'G', 'G♯', 'A♭', 'A', 'A♯', 'B♭', 'B',
 ];
+
+/**
+ * The root in `ROOTS` that sounds the same as a spelled name, for a chord that goes
+ * to a root menu (TICKET-038): E♯ gives F. Of two that fit, a flat name takes the
+ * flat one, so C𝄫 gives B♭.
+ */
+export function menuRoot(name: string): string {
+  if (ROOTS.includes(name)) return name;
+  const same = ROOTS.filter((r) => notePc(r) === notePc(name));
+  const flat = /[♭𝄫]/u.test(name);
+  return same.find((r) => r.includes('♭') === flat) ?? same[0];
+}
 
 /**
  * Every name `spell()` can produce: 7 letters × the -6..5 range of `wrap()`. A
@@ -124,7 +182,40 @@ const notesOf = (root: string, f: Formula) =>
   f.intervals.map((iv, i) => note(root, iv, f.letterSteps[i]));
 
 export const scaleNotes = (root: string, scale: string) => notesOf(root, SCALES[scale]);
-export const chordNotes = (root: string, chord: string) => notesOf(root, CHORDS[chord]);
+
+/**
+ * A chord's tones. Its tensions are named an octave up: the 2nd reads `9` beside a
+ * 3rd or a 7th, the 4th `11` beside a 3rd, the 6th `13` beside a 7th, so `sus2`,
+ * `sus4` and `6` keep their plain numbers (TICKET-037).
+ */
+export function chordNotes(root: string, chord: string): Note[] {
+  const { letterSteps } = CHORDS[chord];
+  const third = letterSteps.includes(2);
+  const seventh = letterSteps.includes(6);
+  const tension: Record<number, boolean> = { 1: third || seventh, 3: third, 5: seventh };
+  return notesOf(root, CHORDS[chord]).map((n, i) => {
+    const step = letterSteps[i];
+    return tension[step] ? { ...n, interval: n.interval.replace(/\d$/, String(step + 8)) } : n;
+  });
+}
+
+/** The pitch classes a voicing of the chord has to sound: all but the optional ones (TICKET-037). */
+export function requiredTones(root: string, chord: string): number[] {
+  const { intervals, optional = [] } = CHORDS[chord];
+  return intervals.filter((iv) => !optional.includes(iv)).map((iv) => mod(notePc(root) + iv, 12));
+}
+
+/**
+ * The scales that, built on the chord's own root, hold all its tones, the optional ones
+ * too, in `SCALES` order (TICKET-038). Compared by pitch class, so spelling plays no part.
+ */
+export function scalesFor(root: string, type: string): string[] {
+  const tones = chordNotes(root, type).map((n) => n.pc);
+  return Object.keys(SCALES).filter((scale) => {
+    const pcs = scaleNotes(root, scale).map((n) => n.pc);
+    return tones.every((pc) => pcs.includes(pc));
+  });
+}
 
 /**
  * Semitone → letter step for a slash chord's bass, read chromatically: two
@@ -155,43 +246,62 @@ export const defaultBass = (chord: string) => CHORDS[chord].intervals[1];
 export const chordSymbol = (root: string, chord: string, bass?: number) =>
   root + CHORDS[chord].suffix + (bass === undefined ? '' : `/${bassOptions(root, chord)[bass].name}`);
 
-export type Triad = { degree: number; numeral: string; symbol: string; notes: Note[] };
+/** `root` is spelled by the scale (`E♯`), so it can be outside `ROOTS`; `type` is a `CHORDS` key. */
+export type DiatonicChord = {
+  degree: number;
+  numeral: string;
+  symbol: string;
+  root: string;
+  type: string;
+  notes: Note[];
+};
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
 /**
- * Diatonic triads of a 7-note scale (§7). Returns `[]` for pentatonic/blues —
- * the rule is mechanical: 7 notes → the selector shows.
+ * A lower-case numeral already says minor, so it drops the suffix's leading `m`,
+ * and `m7♭5` reads `ø7` (TICKET-038). The Progression tab's `numeralOf()` differs.
  */
-export function diatonicTriads(root: string, scale: string): Triad[] {
+function diatonicNumeral(degree: number, type: string): string {
+  const { intervals, suffix } = CHORDS[type];
+  const numeral = NUMERALS[degree - 1];
+  if (intervals[1] !== 3) return numeral + suffix;
+  return numeral.toLowerCase() + (type === 'm7♭5' ? 'ø7' : suffix.replace(/^m/, ''));
+}
+
+/**
+ * Diatonic triads (`size` 3) or sevenths (4) of a 7-note scale (§7, TICKET-038).
+ * Returns `[]` for the others — the rule is mechanical: 7 notes → the selector shows.
+ */
+export function diatonicChords(root: string, scale: string, size: 3 | 4): DiatonicChord[] {
   const scaleN = scaleNotes(root, scale);
   if (scaleN.length !== 7) return [];
   const semis = SCALES[scale].intervals;
+  const steps = [0, 2, 4, 6].slice(0, size);
 
   return scaleN.map((tonic, i) => {
-    const stack = [0, 2, 4].map((s) => mod(i + s, 7));
-    // Interval of each stacked note above the triad's own root.
+    const stack = steps.map((s) => mod(i + s, 7));
+    // Interval of each stacked note above the chord's own root.
     const above = stack.map((d) => mod(semis[d] - semis[i], 12));
-    const [, third, fifth] = above;
-    const chord =
-      third === 4 && fifth === 8 ? 'aug'
-      : third === 3 && fifth === 6 ? 'dim'
-      : third === 3 ? 'minor'
-      : 'major';
-
-    const minorish = chord === 'minor' || chord === 'dim';
-    const numeral =
-      (minorish ? NUMERALS[i].toLowerCase() : NUMERALS[i]) + (CHORDS[chord].suffix === 'm' ? '' : CHORDS[chord].suffix);
+    // Letter steps have to match too, so that no other type fits by accident.
+    // Every 7-note scale in `SCALES` finds a type on every degree (theory.test.ts).
+    const [type] = CHORD_TYPES.find(
+      ([, c]) => String(c.intervals) === String(above) && String(c.letterSteps) === String(steps),
+    )!;
 
     return {
       degree: i + 1,
-      numeral,
-      symbol: chordSymbol(tonic.name, chord),
-      // Notes keep the scale's own spelling; only the role re-keys to this triad.
-      notes: stack.map((d, k) => ({ ...scaleN[d], role: (['root', '3rd', '5th'] as Role[])[k] })),
+      numeral: diatonicNumeral(i + 1, type),
+      symbol: chordSymbol(tonic.name, type),
+      root: tonic.name,
+      type,
+      // Notes keep the scale's own spelling; only the role re-keys to this chord.
+      notes: stack.map((d, k) => ({ ...scaleN[d], role: ROLES[steps[k]] })),
     };
   });
 }
+
+export const diatonicTriads = (root: string, scale: string) => diatonicChords(root, scale, 3);
 
 // ---- pitch, tuning, audio frequency (§5, §6) ----------------------------------
 

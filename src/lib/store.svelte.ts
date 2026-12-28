@@ -37,7 +37,8 @@ import {
 export type ChordSlot = { root: string; type: string; bass?: number };
 
 export type Content =
-  | { kind: 'scale'; root: string; scale: string; degree: number | null }
+  /** `sevenths` makes the degree chips 7th chords; absent means triads (TICKET-038). */
+  | { kind: 'scale'; root: string; scale: string; degree: number | null; sevenths?: boolean }
   | { kind: 'arpeggio'; root: string; chord: string }
   | { kind: 'chord'; slots: ChordSlot[] }
   /** Absent `bpm` and `beatsPerBar` mean the defaults in `progression.ts` (TICKET-033). */
@@ -271,7 +272,14 @@ function parseContent(raw: unknown): Content | null {
     case 'scale':
       if (!isOneOf(ROOTS, c.root) || !isKeyOf(SCALES, c.scale)) return null;
       if (c.degree !== null && !isInt(c.degree, 1, 7)) return null;
-      return { kind: 'scale', root: c.root, scale: c.scale, degree: c.degree };
+      if (c.sevenths !== undefined && typeof c.sevenths !== 'boolean') return null;
+      return {
+        kind: 'scale',
+        root: c.root,
+        scale: c.scale,
+        degree: c.degree,
+        ...(c.sevenths !== undefined && { sevenths: c.sevenths }),
+      };
     case 'arpeggio':
       if (!isOneOf(ROOTS, c.root) || !isKeyOf(CHORDS, c.chord)) return null;
       return { kind: 'arpeggio', root: c.root, chord: c.chord };

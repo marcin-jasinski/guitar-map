@@ -2,20 +2,23 @@
   import Favorites from './lib/Favorites.svelte';
   import Fretboard from './lib/Fretboard.svelte';
   import Progression from './lib/Progression.svelte';
+  import ScalesThatFit from './lib/ScalesThatFit.svelte';
   import TuningPicker from './lib/TuningPicker.svelte';
   import { audioStatus, playNote, playSequence, preloadAudio, stopSequence, strum } from './lib/audio.svelte';
   import {
-    CHORDS,
+    CHORD_GROUPS,
     LAST_FRET,
     PRESET_TUNINGS,
     ROOTS,
-    SCALES,
+    SCALE_GROUPS,
     autoLabel,
     bassOptions,
     chordSymbol,
     defaultBass,
-    diatonicTriads,
+    diatonicChords,
+    menuRoot,
     notePc,
+    requiredTones,
     type Tuning,
   } from './lib/theory';
   import { fileSlug } from './lib/export';
@@ -26,6 +29,7 @@
     favoriteName,
     loadSession,
     saveSession,
+    type ChordSlot,
     type Content,
     type Display,
     type LabelMode,
@@ -76,7 +80,7 @@
   let tab = $state<Tab>(initial?.content.kind ?? 'scale');
   let content = $state<Content>(initial?.content ?? structuredClone(DEFAULT_CONTENT.scale));
   // Inactive tabs park their content here; the active tab's lives in `content`.
-  const stash: Partial<Record<Tab, Content>> = {};
+  const stash = $state<Partial<Record<Tab, Content>>>({});
   let win = $state(initial?.window ?? { startFret: 5, width: 5 });
   let labelMode = $state<LabelMode>(initial?.labelMode ?? 'names');
   // Default to the position: the whole neck at once is the reference view, not
@@ -108,7 +112,9 @@
       : undefined,
   );
   let voicings = $derived(
-    oneChord ? chordVoicings(tuning, dots, notePc(contentRoot(content)), bassPc) : [],
+    oneChord && slot1
+      ? chordVoicings(tuning, dots, notePc(slot1.root), requiredTones(slot1.root, slot1.type), bassPc)
+      : [],
   );
   // A bass the neck cannot put underneath the chord: there is nothing to step
   // through, so the stepper goes away and the hint says why (TICKET-029).
@@ -136,9 +142,23 @@
       : [],
   );
   let activeLabel = $derived(effectiveLabelMode(content, labelMode));
-  let triads = $derived(content.kind === 'scale' ? diatonicTriads(content.root, content.scale) : []);
+  let sevenths = $derived(content.kind === 'scale' && content.sevenths === true);
+  let degreeChords = $derived(
+    content.kind === 'scale' ? diatonicChords(content.root, content.scale, sevenths ? 4 : 3) : [],
+  );
+  // The selected degree's chord, under a root the Chord tab's menu offers (TICKET-038).
+  let degreeSlot = $derived.by((): ChordSlot | null => {
+    const picked = content.kind === 'scale' ? degreeChords[(content.degree ?? 0) - 1] : undefined;
+    return picked ? { root: menuRoot(picked.root), type: picked.type } : null;
+  });
+  // Empty until the Chord tab has been open: its default C major was never the player's choice.
+  let parkedSlots = $derived(stash.chord?.kind === 'chord' ? stash.chord.slots : []);
   let root = $derived(contentRoot(content));
   let slots = $derived(content.kind === 'chord' ? content.slots : []);
+  // The one chord on show, whose scales are listed (TICKET-038).
+  let fitChord = $derived(
+    content.kind === 'arpeggio' ? { root: content.root, type: content.chord } : oneChord ? slot1 : null,
+  );
 
   // The window clamps to the neck; near an edge the clicked fret stays inside it
   // but may not be dead-centre (§4).
@@ -195,10 +215,23 @@
     content = c;
   }
 
+  /** Adds a chord to those the Chord tab holds, up to three, and goes there (TICKET-038). */
+  function addToOverlay(slot: ChordSlot) {
+    if (parkedSlots.length < 3) openContent({ kind: 'chord', slots: [...parkedSlots, slot] });
+  }
+
   /** Selecting the same degree again clears it, back to the plain scale (§7). */
   function selectDegree(degree: number | null) {
     if (content.kind !== 'scale') return;
     content = { ...content, degree: content.degree === degree ? null : degree };
+  }
+
+  /** Triads are stored as no field at all, so a view switched there and back equals
+   *  the one it started as (TICKET-038). */
+  function setSevenths(on: boolean) {
+    if (content.kind !== 'scale') return;
+    if (on) content.sevenths = true;
+    else delete content.sevenths;
   }
 
   /** Run back down too, the way a scale is practised. Session-only, like the layers. */
@@ -349,16 +382,24 @@
           {#each ROOTS as r}<option value={r}>{r}</option>{/each}
         </select>
         <select bind:value={content.scale} aria-label="Scale" onchange={() => (selectDegree(null), resetStep())}>
-          {#each Object.keys(SCALES) as s}<option value={s}>{s}</option>{/each}
+          {#each SCALE_GROUPS as { label, types }}
+            <optgroup {label}>
+              {#each types as s}<option value={s}>{s}</option>{/each}
+            </optgroup>
+          {/each}
         </select>
       </div>
       {@render playRow('scale')}
 
-      <!-- Seven-note scales only; for pentatonic/blues the selector is hidden, not disabled (§7). -->
-      {#if triads.length}
-        <h3>Diatonic triads</h3>
+      <!-- Seven-note scales only; for the others the selector is hidden, not disabled (§7). -->
+      {#if degreeChords.length}
+        <h3>Diatonic {sevenths ? '7ths' : 'triads'}</h3>
+        <div class="seg" role="group" aria-label="Diatonic chord size">
+          <button aria-pressed={!sevenths} onclick={() => setSevenths(false)}>Triads</button>
+          <button aria-pressed={sevenths} onclick={() => setSevenths(true)}>7ths</button>
+        </div>
         <div class="chips">
-          {#each triads as t}
+          {#each degreeChords as t}
             <button
               aria-pressed={content.degree === t.degree}
               onclick={() => selectDegree(t.degree)}
@@ -367,8 +408,16 @@
             </button>
           {/each}
         </div>
-        {#if content.degree}
-          <button class="wide" onclick={() => selectDegree(null)}>Clear triad</button>
+        {#if degreeSlot}
+          {@const slot = degreeSlot}
+          <div class="row">
+            <button class="grow" onclick={() => openContent({ kind: 'chord', slots: [slot] })}>Open in Chord tab</button>
+            <button class="grow" disabled={parkedSlots.length >= 3} onclick={() => addToOverlay(slot)}>Add to overlay</button>
+          </div>
+          {#if parkedSlots.length >= 3}
+            <p class="muted">The Chord tab already has three chords, the most an overlay can hold.</p>
+          {/if}
+          <button class="wide" onclick={() => selectDegree(null)}>Clear {sevenths ? '7th' : 'triad'}</button>
         {/if}
       {/if}
     {:else if content.kind === 'arpeggio'}
@@ -377,7 +426,11 @@
           {#each ROOTS as r}<option value={r}>{r}</option>{/each}
         </select>
         <select bind:value={content.chord} aria-label="Chord type" onchange={resetStep}>
-          {#each Object.keys(CHORDS) as c}<option value={c}>{c}</option>{/each}
+          {#each CHORD_GROUPS as { label, types }}
+            <optgroup {label}>
+              {#each types as c}<option value={c}>{c}</option>{/each}
+            </optgroup>
+          {/each}
         </select>
       </div>
       {@render playRow('arpeggio')}
@@ -391,7 +444,11 @@
             {#each ROOTS as r}<option value={r}>{r}</option>{/each}
           </select>
           <select bind:value={slot.type} aria-label="Chord {i + 1} type" onchange={resetStep}>
-            {#each Object.keys(CHORDS) as c}<option value={c}>{c}</option>{/each}
+            {#each CHORD_GROUPS as { label, types }}
+              <optgroup {label}>
+                {#each types as c}<option value={c}>{c}</option>{/each}
+              </optgroup>
+            {/each}
           </select>
           <button
             class="x" aria-label="Play {chordSymbol(slot.root, slot.type, oneChord ? slot.bass : undefined)}"
@@ -433,6 +490,13 @@
           + Add chord
         </button>
       {/if}
+    {/if}
+
+    {#if fitChord}
+      <!-- Keyed, so another chord closes "Show all" again. -->
+      {#key `${fitChord.root} ${fitChord.type}`}
+        <ScalesThatFit root={fitChord.root} type={fitChord.type} onOpen={openContent} />
+      {/key}
     {/if}
 
     <h3>Show</h3>
@@ -549,7 +613,7 @@
         Notes in the position. Click a fret to move it; ← → nudge it. Click any note to hear it.
       {/if}
       {#if neck.omits.length}
-        <span class="omit">Nothing complete fits here — omits {neck.omits.join(', ')}.</span>
+        <span class="omit">This shape omits {neck.omits.join(', ')}.</span>
       {/if}
     </p>
     <ul class="legend">
@@ -562,12 +626,14 @@
         <li><i style="background:var(--c-root)"></i>root</li>
         <li><i style="background:var(--c-triad)"></i>3rd</li>
         <li><i style="background:var(--c-fifth)"></i>5th</li>
-        <!-- A selected triad fades the rest of the scale back, so 7th and the
-             extensions only exist as colours when no triad is selected. -->
+        <!-- A selected degree fades the rest of the scale back, so the extensions
+             only exist as colours when none is selected, and 7th only without a triad. -->
+        {#if !(content.kind === 'scale' && content.degree) || sevenths}
+          <li><i style="background:var(--c-seventh)"></i>7th</li>
+        {/if}
         {#if content.kind === 'scale' && content.degree}
           <li><i style="background:var(--c-scale)"></i>scale tone</li>
         {:else}
-          <li><i style="background:var(--c-seventh)"></i>7th</li>
           <li><i style="background:var(--c-ext)"></i>other {content.kind === 'scale' ? 'scale' : 'chord'} tone</li>
         {/if}
       {/if}

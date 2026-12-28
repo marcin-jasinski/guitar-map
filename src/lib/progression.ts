@@ -2,17 +2,17 @@
  * The chord-progression model (spec §1) and everything computed from it. A
  * progression is a key plus an ordered list of Roman-numeral chords; the numeral
  * is stored, the chord symbol is always derived. No new music data — degrees map
- * to `theory.ts`'s `spell()` and the 16 shipped `CHORDS`.
+ * to `theory.ts`'s `spell()` and the 33 shipped `CHORDS`.
  */
 import {
   CHORDS,
   LAST_FRET,
-  SCALES,
   chordNotes,
   chordSymbol,
   fretMidi,
   note,
   notePc,
+  requiredTones,
   scaleNotes,
   spell,
   type Note,
@@ -113,7 +113,7 @@ export const chordNotesOf = (key: Key, ch: Chord): Note[] => chordNotes(chordRoo
 export const chordSymbolOf = (key: Key, ch: Chord): string => chordSymbol(chordRoot(key, ch), ch.quality);
 
 /** Lower-case numeral iff the quality contains a minor 3rd (interval 3 at
- *  letter-step 2) — the same test `diatonicTriads()` uses, over all 16 qualities. */
+ *  letter-step 2) — the same test `diatonicTriads()` uses, over all 33 qualities. */
 const minorish = (q: keyof typeof CHORDS) =>
   CHORDS[q].intervals.some((iv, i) => CHORDS[q].letterSteps[i] === 2 && iv === 3);
 
@@ -169,7 +169,9 @@ export type ParentAdvice = {
   strained: boolean;
 };
 
-const isDiminished = (q: keyof typeof CHORDS) => CHORDS[q].intervals.includes(6);
+/** A ♭5 alone is not enough: `7♭5` has a major 3rd and stays a dominant (TICKET-037). */
+const isDiminished = (q: keyof typeof CHORDS) =>
+  CHORDS[q].intervals.includes(3) && CHORDS[q].intervals.includes(6);
 
 /** Every non-diatonic chord's function, from its numeral (§3). */
 function functionLabel(key: Key, ch: Chord): string {
@@ -187,10 +189,26 @@ function functionLabel(key: Key, ch: Chord): string {
 }
 
 /**
+ * The scales `inferParent` chooses from, in the order that breaks its ties. A fixed
+ * list, so a scale added to `SCALES` never changes the advice (TICKET-042).
+ */
+export const PARENT_SCALES = [
+  'Major (Ionian)',
+  'Dorian',
+  'Phrygian',
+  'Lydian',
+  'Mixolydian',
+  'Natural minor (Aeolian)',
+  'Locrian',
+  'Harmonic minor',
+  'Melodic minor (asc.)',
+];
+
+/**
  * The parent scale to solo with, plus per-chord exceptions (§3). Score the nine
- * shipped 7-note scales rooted on the tonic by role-weighted chord-tone coverage
+ * `PARENT_SCALES` rooted on the tonic by role-weighted chord-tone coverage
  * (3rd/7th count 2, root/5th/other count 1), walking the chords as stored so a
- * repeat counts as prominence. Ties break by declaration order in `SCALES`.
+ * repeat counts as prominence. Ties break by their order in the list.
  * Returns null for an empty progression — no chords means every scale scores 0
  * and the tie-break would confidently name the wrong thing (§4.6).
  */
@@ -199,14 +217,13 @@ export function inferParent(prog: Progression): ParentAdvice | null {
   const tonic = prog.key.root;
 
   let best: { scaleKey: string; score: number; pcs: Set<number> } | null = null;
-  for (const [scaleKey, f] of Object.entries(SCALES)) {
-    if (f.intervals.length !== 7) continue; // pentatonics/blues can only lose to their parents
+  for (const scaleKey of PARENT_SCALES) {
     const pcs = new Set(scaleNotes(tonic, scaleKey).map((n) => n.pc));
     let score = 0;
     for (const ch of prog.chords)
       for (const n of chordNotesOf(prog.key, ch))
         if (pcs.has(n.pc)) score += n.role === '3rd' || n.role === '7th' ? 2 : 1;
-    // Strictly greater, so the first-declared scale wins an exact tie.
+    // Strictly greater, so the first-listed scale wins an exact tie.
     if (!best || score > best.score) best = { scaleKey, score, pcs };
   }
   const { scaleKey, pcs } = best!;
@@ -243,16 +260,35 @@ export const SUPPORTED_SUFFIXES = Object.values(CHORDS)
   .join(', ');
 
 /**
+ * A typed suffix, accidentals normalised, in the spelling `CHORDS` uses (TICKET-037).
+ * Case matters: `M7` is maj7, `m7` is minor. Parentheses go only around alterations
+ * and `maj7`, so `maj7 (shell)` stays whole. Anything else passes through unchanged.
+ */
+const shippedSuffix = (typed: string) =>
+  typed
+    .replace(/^dim7$/, '°7')
+    .replace(/^dim$/, '°')
+    .replace(/^aug$/, '+')
+    .replace(/^ø7?$/, 'm7♭5')
+    .replace(/^69$/, '6/9')
+    .replace(/^7alt$/, '7♯9')
+    .replace(/^Δ$/, 'maj7')
+    .replace(/^(Maj|M|Δ)/, 'maj')
+    .replace(/^(min|-)/, 'm')
+    .replace(/\(([♭♯]\d+)\)/g, '$1')
+    .replace(/\(maj7\)/, 'Maj7');
+
+/**
  * Back-analyse a typed chord symbol to a numeral (§1): the typed letter picks the
  * degree (so in C major `C♯` is ♯I and `D♭` is ♭II), the accidental sets `alter`,
- * and the suffix must match a shipped `CHORDS` suffix. Returns null for anything
+ * and the suffix, once in its shipped spelling, must match one in `CHORDS`. Returns null for anything
  * outside the vocabulary — the caller warns softly and stores nothing.
  */
 export function parseChord(key: Key, text: string): Chord | null {
   const m = text.trim().match(/^([A-Ga-g])([#♯b♭𝄪𝄫]*)(.*)$/);
   if (!m) return null;
   const rootName = m[1].toUpperCase() + norm(m[2]);
-  const suffix = norm(m[3]).trim().replace(/^dim7$/, '°7').replace(/^dim$/, '°').replace(/^aug$/, '+');
+  const suffix = shippedSuffix(norm(m[3]).trim());
   const entry = Object.entries(CHORDS).find(([, f]) => f.suffix === suffix);
   if (!entry) return null;
 
@@ -376,7 +412,7 @@ export const guideCells = (tuning: Tuning, frets: (number | null)[], guides: num
 export function chordCandidates(tuning: Tuning, key: Key, chord: Chord): (number | null)[][] {
   const root = chordRoot(key, chord);
   const dots = noteMap({ kind: 'chord', slots: [{ root, type: chord.quality }] }, 'names');
-  const all = chordVoicings(tuning, dots, notePc(root)).map((b) => {
+  const all = chordVoicings(tuning, dots, notePc(root), requiredTones(root, chord.quality)).map((b) => {
     const frets: (number | null)[] = new Array(tuning.strings.length).fill(null);
     for (const cell of b.cells) {
       const [s, f] = cell.split(':').map(Number);

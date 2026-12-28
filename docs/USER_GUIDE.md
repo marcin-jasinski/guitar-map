@@ -5,14 +5,32 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
 
 ## The four tabs
 
-- **Scale** — pick a root and a scale. Play it, or pick a diatonic triad chip (`I ii iii IV V
-  vi vii°`) to highlight just that triad within the scale; click it again to clear. The triad
-  selector only appears for seven-note scales (pentatonics and blues don't have one).
-- **Chord** — pick a root and chord type. **+ Add chord** brings in up to two more chords
+- **Scale** — pick a root and a scale. The scales are listed under four headings: Major modes, Minor
+  (natural, harmonic, melodic), Pentatonic and blues (minor and major of each), and Dominant and
+  symmetric (Phrygian dominant, altered, whole tone, and the whole–half and half–whole diminished
+  scales). Play it, or pick a diatonic triad chip (`I ii iii IV V vi vii°`) to highlight just that
+  triad within the scale; click it again to clear. The **Triads / 7ths** switch above the chips
+  turns them into seventh chords (`Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7`): a chip then highlights
+  four notes, the 7th in its own color. The switch keeps the selected degree and is saved with the
+  view. The switch and the chips only appear for seven-note
+  scales (pentatonic, blues, whole-tone and diminished scales don't have one).
+  With a chip selected, **Open in Chord tab** shows that chord alone in the Chord tab, in place of what
+  was there. **Add to overlay** adds it to the chords already in the Chord tab, up to three; with three
+  there, the button is off and a line below it says why. If you have not opened the Chord tab yet, the
+  overlay starts with that chord. A root the menu does not list gets its other name: E♯° opens as F°.
+- **Chord** — pick a root and chord type. The types are listed under six headings: Triads,
+  Sevenths, Sixth / sus / add, Extended (`9`, `maj9`, `m9`, `11`, `m11`, `13`), Altered (such as
+  `7♯9` or `7♭5`) and Shell (three notes). The Arpeggio and Progression tabs offer the same list.
+  **+ Add chord** brings in up to two more chords
   (three total) as an overlay on the same neck: shared notes render as a split-color fill, so
   you can see which chords share a tone. Each chord slot has its own play button.
+  With one chord, **Scales that fit** lists the scales on the chord's root that hold all its notes; a
+  slash bass is not counted. The first five show, and **Show all** lists the rest. Click a scale to open
+  it on the Scale tab; the chord is still there when you come back. A chord root the menu does not list
+  gets its other name: the scales for C♭7 are on B. No scale here fits `maj7♯5`, and the list says so. The 5th
+  counts even where a shape may leave it out, so the altered scale is not listed for `7♯9`.
 - **Arpeggio** — a chord's notes, played one at a time instead of strummed. Looks identical to
-  viewing that chord directly.
+  viewing that chord directly, and has the same **Scales that fit** list.
 - **Progression** — build a chord progression in a key (Roman numerals, with secondary
   dominants like `V7/V`), step through it, and jump a chord over to the Chord tab to see its
   shape on the neck. Each chord gets an automatic voicing, read out below the neck; stepping to
@@ -20,6 +38,9 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
   voicing that no longer fits, after a change of tuning, string count or major/minor, is ignored:
   the chord gets an automatic voicing and a note below the neck names it. The pin is kept, so it
   comes back when you undo the change.
+  You can also type a chord symbol, such as `Dm7`. Common spellings work too: `M7`, `Maj7` or `Δ` for
+  `maj7`; `min` or `-` for `m`, as in `C-7`; `dim`, `aug` and `ø`; `69` for `6/9`; `7alt` for `7♯9`;
+  `#` and `b` for `♯` and `♭`; and parentheses, as in `G7(b9)` or `Cm(maj7)`.
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
 brings back the view you were on, tuning included; the other tabs start fresh.
@@ -29,9 +50,11 @@ brings back the view you were on, tuning included; the other tabs start fresh.
 - **Position** (scale/arpeggio) or **Voicings** (a single chord) — a 4–6 fret window you slide
   along the neck, or a list of playable fingerings for that one chord. Chords with four or more
   notes (slash chords over a bass from outside the chord included) and shells may show shapes with
-  one muted inner string.
+  one muted inner string. A shape may leave out a less important tone, such as the 5th of a 7th
+  chord; the text below the neck then names it.
 - **Octaves** — 1–3 octaves up from a root, with faint "ghost" markers showing other places the
-  same shape could start; click one to jump there.
+  same shape could start; click one to jump there. When no path within normal reach covers the chosen
+  octaves, a string may take extra notes.
 - **Whole neck** — every occurrence of every note, all 24 frets, no window.
 - **← / →** (or the arrow keys) step through whichever of the above you're on: window position,
   chord voicing, or octave-start root.
@@ -57,6 +80,11 @@ to swap and any warnings.
 Toggle note **names**, scale **degrees**, or **intervals**. Degrees need a key, so they're only
 offered on the Scale tab. With 2+ chords overlaid, labels lock to names (there's no single root
 to number degrees against).
+
+In a chord, intervals name the added notes the way the chord symbol does: `9`, `11` and `13`, with
+their accidentals (`♭9`, `♯9`), rather than `2`, `4` and `6`. The plain numbers stay where the note is
+not such an extension: `2` in sus2, `4` in the sus4 chords, `6` in the sixth chords. In scales, and for
+a bass note from outside the chord, the numbers are always the plain ones.
 
 ## Tuning
 

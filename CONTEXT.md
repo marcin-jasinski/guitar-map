@@ -32,7 +32,7 @@ shape is derived at runtime from an interval formula and a tuning definition.
 
 | Module | Owns |
 |---|---|
-| `src/lib/theory.ts` | Pure music theory: scales, chords, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
+| `src/lib/theory.ts` | Pure music theory: scales, chords, the diatonic chords (triads or sevenths) of a 7-note scale, the scales that fit a chord, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
 | `src/lib/transport.ts` | The timing of one lap of a progression: `planLap` gives every beat, accent and strum, how long each strum rings, and the lap duration; `commitBpm` makes a typed tempo valid. Pure; no sound. |
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
@@ -44,6 +44,7 @@ shape is derived at runtime from an interval formula and a tuning definition.
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, the tempo and loop of scale and arpeggio playback, wires `view.ts` output into `Fretboard.svelte`. |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG, PNG and Print buttons. Each component's own `@media print` rules hide what does not go on paper; `app.css` sets the page and its light colours. |
 | `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs), with the tempo, beats-per-bar and chord-length controls and the Loop, Click, Count-in and Chords switches. |
+| `src/lib/ScalesThatFit.svelte` | The "Scales that fit" list of the Chord tab (one chord) and the Arpeggio tab: what `scalesFor` in `theory.ts` returns, the first 5 until "Show all". An entry opens its scale on the Scale tab, on the chord's root taken through `menuRoot`. |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and the custom tuning builder. |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. Its Export and Import buttons save and merge a backup file. |
 
@@ -56,7 +57,10 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 - **`Content`** — what's selected to view: a tagged union over `scale` / `chord` (1–3 slots,
   ≥2 = overlay) / `arpeggio` / `progression`. Each tab keeps its own `Content` in a stash, so
   switching tabs doesn't lose your place (bridges between tabs set a target tab's content and
-  switch to it, e.g. sending a progression chord to the Chord tab). A progression may also hold a
+  switch to it, e.g. sending a progression chord to the Chord tab). A scale degree's chord can replace
+  the Chord tab's content or join its stashed slots, up to 3; with nothing stashed it comes alone,
+  without the default C major ([TICKET-038](wayfinder/tickets/038-chord-scale-links.md)). A scale may also hold
+  `sevenths`, which makes its diatonic chords sevenths; absent means triads. A progression may also hold a
   tempo `bpm` (40–240, default 100), a meter `beatsPerBar` (2, 3, 4 or 6, default 4) and, on each
   chord, a length `beats` (1–16, default 4 in every meter). All three are optional; an absent
   field stays absent when parsed and means its default.
@@ -64,16 +68,22 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   (1–3 octaves up from a chosen root anchor), or `whole` (every occurrence, all 24 frets).
 - **`Board`** — the computed `{ cells, barre, omits, ghosts }` for the current `Content` +
   `Display`: which `(string, fret)` cells get a dot, whether they're barred, which chord tones
-  don't fit in the window (`omits`), and faint alternate-root markers in octave mode (`ghosts`).
+  the voicing leaves out (`omits`: optional ones, or any after the search's fallback), and faint
+  alternate-root markers in octave mode (`ghosts`).
 - **`Dot`** — what a pitch class *looks like*: label, color(s), faded/outline state. `view.ts`
   separates "what a pitch class looks like" (`Dot`, from `noteMap`) from "where it appears"
   (`Board`, from `board`) — the same map of dots gets projected onto different fret ranges.
-- **Voicing** — one playable fingering of a single chord, found by brute-force search over a
+- **Voicing** — one playable fingering of a single chord, found by a pruned search over a
   5-fret window and scored by completeness, root-in-bass, and hand span/finger count. A single
   chord (not overlay, not scale/arpeggio) steps through its voicings rather than sliding a
   window. Hard requirements — the root sounds, the one-mute rule holds, one hand reaches it
-  — are filters, not score; a **bass** adds one more. Root-in-bass is a *score*; bass-in-bass is
-  a *filter*, and the two never both apply. *One-mute rule:* played strings are adjacent, except
+  — are filters, not score; a **bass** adds one more. So do the chord's *required tones*
+  (`requiredTones`): all but the `optional` intervals of its `CHORDS` entry, such as the 5th of
+  `dom7`. Only if no shape on the whole neck sounds them all does the search repeat without that
+  filter; `omits` names what a shape leaves out in both cases
+  ([TICKET-037](wayfinder/tickets/037-more-chords.md)). `chordVoicings` remembers its last 200
+  results and hands the same ones to every caller, so they are shared and must not be changed.
+  Root-in-bass is a *score*; bass-in-bass is a *filter*, and the two never both apply. *One-mute rule:* played strings are adjacent, except
   that a chord with 4+ pitch classes (a foreign bass counts as one) or with no 5th also gets shapes
   with exactly one muted string between played ones, at most 4 played strings and none open.
   A barre at the lowest fret crosses neither an open string nor the mute; failing that, a
@@ -94,6 +104,8 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   0 and below, so beat 1 is always the first chord's.
 - **Chord-slot root** — may be any name the spelling engine produces (`SPELLED_ROOTS`, e.g. `C♭`
   or `E𝄫`), since a chord sent from a progression keeps its spelling; the menus offer only `ROOTS`.
+  A chord sent from a scale degree goes through `menuRoot`, which gives the enharmonic root in `ROOTS`
+  (E♯ → F, C𝄫 → B♭).
 - **Slash chord / bass** — a chord with a chosen note underneath it: `C/E`, `E♭/F`. The bass is
   stored as **semitones above the root** (`ChordSlot.bass`), not a name — a name goes stale the
   moment the root changes. It may be a chord tone (an inversion) or foreign to the chord (a
@@ -106,6 +118,14 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 - **Spelling engine** (`theory.ts`'s `spell`/`note`) — the one non-trivial piece of pure logic:
   note names are key-correct (letter-first, then accidental), not just pitch-class-correct, so
   F♯ major spells E♯ and Cdim7's 7th spells B𝄫. Self-checked in `theory.test.ts`.
+- **Parent scale** — the scale the Progression tab suggests soloing with. `inferParent` picks it from
+  a fixed list of nine seven-note scales (`PARENT_SCALES`), whose order breaks ties; the other scales
+  in `SCALES` are never suggested ([TICKET-042](wayfinder/tickets/042-more-scales.md)).
+- **Tension label** — in a chord, the interval label of a 9th, 11th or 13th. Letter step 1 reads `9`
+  if the chord has a 3rd or a 7th, step 3 reads `11` if it has a 3rd, and step 5 reads `13` if it has
+  a 7th; accidentals carry over (`♯9`). So `9sus4` shows `9` and `4`, and `6/9` shows `9` and `6`.
+  The rule lives in `chordNotes`, so scales and a bass foreign to the chord keep the plain number;
+  roles and colours still follow the letter step ([TICKET-037](wayfinder/tickets/037-more-chords.md)).
 - **Favorite** — a full, self-contained view snapshot (tuning embedded, not referenced) saved
   to `localStorage`. Progression favorites omit `window`/`labelMode`/`display`, since the
   progression tab doesn't use them.

@@ -11,7 +11,7 @@
   import TuningPicker from './TuningPicker.svelte';
   import { audioStatus, playNote, playProgression, stopSequence, strum } from './audio.svelte';
   import { fileSlug } from './export';
-  import { ROOTS, autoLabel, fretMidi, type Tuning } from './theory';
+  import { CHORD_GROUPS, ROOTS, autoLabel, fretMidi, type Tuning } from './theory';
   import {
     describeContent,
     favoriteName,
@@ -53,7 +53,7 @@
     type Tonality,
   } from './progression';
   import { commitBpm, planLap } from './transport';
-  import { board, chordTypes, inSelection, type NeckSelection } from './view';
+  import { board, inSelection, type NeckSelection } from './view';
 
   let {
     content = $bindable(),
@@ -331,7 +331,11 @@
               <option value={-1}>♭</option><option value={0}>♮</option><option value={1}>♯</option>
             </select>
             <select value={ch.quality} onchange={(e) => edit(i, { quality: e.currentTarget.value as Chord['quality'] })} aria-label="Quality">
-              {#each chordTypes as q}<option value={q}>{q}</option>{/each}
+              {#each CHORD_GROUPS as { label, types }}
+                <optgroup {label}>
+                  {#each types as q}<option value={q}>{q}</option>{/each}
+                </optgroup>
+              {/each}
             </select>
             <select
               value={ch.of?.degree ?? 0}
