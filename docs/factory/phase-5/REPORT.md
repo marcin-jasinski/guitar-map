@@ -1,7 +1,7 @@
 # Factory run report — Phase 5, Identify and practise
 
 - **Run:** phase-5 · started 2026-12-28T19:48:46+01:00 · report written 2026-12-28T23:38:33+01:00 (before the final integration gate and merge)
-- **Outcome:** all 8 tickets done, none parked; the integration gate and the merge into `develop` are pending (the last full gate, after the H1 fix, was green with 890 unit and 65 browser tests); nothing is pushed
+- **Outcome:** integration gate green (check ok, 890 unit, 65 browser tests); all 8 tickets done, none parked; merged into local `develop`, not pushed
 - **Branch:** `factory/phase-5` · base 9e05034 · last code commit c710d10
 
 There is a new Identify tab, which names the chord of the frets you set, and a new Practice tab with three
