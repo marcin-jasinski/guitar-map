@@ -1,0 +1,66 @@
+---
+id: TICKET-040
+title: Left-handed fretboard
+label: wayfinder:task
+status: open
+assignee: null
+blocked_by: []
+map: null
+---
+
+A switch that mirrors the neck: nut on the right, frets running left. String order top to bottom
+does not change.
+
+## What to build
+
+- A "Left-handed neck" checkbox under the Tuning section, on every tab with a sidebar.
+- It is a preference of the player, not of a view. Store it as `settings?: { lefty?: boolean }` in
+  `Store`. Do not put it in favorites, the session snapshot or share links.
+- `Fretboard.svelte` gets a `lefty` prop. Mirror by changing the geometry: one function maps a fret
+  to its x, and `cellAt()` uses its inverse. **Do not** use a CSS or SVG `scaleX(-1)`; it would
+  mirror the text.
+- Check everything positioned by x: board, nut, frets, inlays, open-string names (now right of the
+  nut), fret numbers, window band, barre, badges, muted `×`, ghosts, guide-tone lines, marquee.
+- When the neck overflows (narrow screens), scroll it to the nut on first render and when the
+  setting changes, so a left-handed player does not start at fret 24.
+- In position mode ← → and ◄ ► follow the screen: → moves the window right, toward the nut. For
+  lists (voicings, octave roots) → stays "next". `aria-label`s say "lower frets" / "higher frets"
+  in position mode.
+- Text readouts such as `x-3-2-0-1-0` stay low string to high.
+
+## Acceptance criteria
+
+- [ ] With `lefty` off the rendered fretboard markup is the same as before
+- [ ] Render tests with `lefty`: fret 0 has the largest x, fret 24 the smallest, and no
+      `scale(-1` appears
+- [ ] The fret-to-x mapping and its inverse round-trip for all 25 frets in both orientations
+
+## Manual checks (real browser)
+
+- [ ] Clicking a note plays it, clicking a fret centres it, and dragging selects the area under the
+      pointer, in both orientations
+- [ ] The setting survives a refresh and loading a favorite does not change it
+
+## Working rules (unattended run)
+
+- The decisions above are settled by the project owner: treat them as already answered, do not
+  reopen them. A local choice the ticket leaves open: take the smallest option and note it. A
+  load-bearing one: use the factory's decision protocol, not a guess.
+- Stay inside this ticket's scope. No new runtime dependency, no backend, UI copy in English.
+- Old data must keep loading: `Store.version` stays `1`, new stored fields are optional.
+- Change an existing test only where this ticket deliberately changes the behaviour it pins, and
+  name each one in the notes; an unexplained test change counts as weakening.
+- Put logic in pure functions with Vitest tests beside the module (`src/lib/*.test.ts`);
+  components are tested through `svelte/server` `render`. The test environment is Node, without a
+  DOM, and the repo has no browser test tool: do not add one here.
+- "Manual checks", where present, are for a human. Implement the behaviour, but do not tick them and
+  do not fail or park the work because they have no automated test.
+
+## Done when
+
+- [ ] Every acceptance criterion above is met and proven by a test or a command
+- [ ] `npm test`, `npm run check` and `npm run build` all pass
+- [ ] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
+      type or domain term changed
+- [ ] The last change that completes this brief appends `## Resolution` here (what changed,
+      decisions taken, manual checks still open) and sets `status: closed`

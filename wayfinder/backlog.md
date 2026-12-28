@@ -11,13 +11,7 @@ query. The brief's constraints moved there in full; nothing lives here any more.
 
 ## B2 — Download the current neck diagram
 
-The fretboard is already SVG ([`src/lib/Fretboard.svelte`](../src/lib/Fretboard.svelte)), so
-serialise the live `<svg>` element and hand it over as a download — PNG via a canvas draw,
-or the SVG itself, whichever ends up shorter. No new dependency.
-
-- Filename should describe the view, and `favoriteName()` in
-  [`src/lib/store.svelte.ts`](../src/lib/store.svelte.ts) already builds exactly that string.
-- Inline any CSS the SVG relies on — a serialised SVG carries no stylesheet with it.
+**Promoted to [TICKET-035](tickets/035-export-diagram.md)**, which holds the full brief.
 
 ## B4 — Slash chords on the progression tab
 
