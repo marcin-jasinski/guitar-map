@@ -29,6 +29,7 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 |---|---|
 | `src/lib/theory.ts` | Scales, chords, the key-correct spelling engine, tunings, pitch → MIDI → Hz |
 | `src/lib/progression.ts` | Chord-progression model: key + Roman-numeral chords, presets |
+| `src/lib/transport.ts` | When every beat and strum of one progression lap falls |
 | `src/lib/view.ts` | Content selection → what the fretboard draws and what audio plays |
 | `src/lib/store.svelte.ts` | Favorites, custom tunings and the last active view in `localStorage`; validates untrusted views |
 | `src/lib/share.ts` | A view as a URL hash and back, for share links |

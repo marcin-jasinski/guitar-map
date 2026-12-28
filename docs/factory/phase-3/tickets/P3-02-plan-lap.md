@@ -1,7 +1,7 @@
 ---
 id: P3-02
 title: Plan one lap of a progression with the pure planLap
-status: ready
+status: done
 plan_tasks: [3.1]
 decisions: []
 spec: []
@@ -59,16 +59,16 @@ Implementation notes:
 - Compute each time from its beat number (`n * 60 / bpm`), not by adding up, so rounding does not grow.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-033): at 100 BPM a 4-beat chord lasts 2.4 s: the second chord is strummed at 2.4 s, and two chords make a lap of 4.8 s.
-- [ ] AC2 (TICKET-033): an 8-beat chord in 4/4 is strummed twice, on its beats 1 and 5; a 6-beat chord likewise; a chord shorter than a bar once.
-- [ ] AC3 (TICKET-033): with 3 beats per bar the accents fall on beats 1, 4 and 7, also when a chord starts inside a bar.
-- [ ] AC4 (TICKET-033): a count-in adds exactly one bar before the first chord, with no `chord` index, an accent on its first beat only, and every
+- [x] AC1 (TICKET-033): at 100 BPM a 4-beat chord lasts 2.4 s: the second chord is strummed at 2.4 s, and two chords make a lap of 4.8 s.
+- [x] AC2 (TICKET-033): an 8-beat chord in 4/4 is strummed twice, on its beats 1 and 5; a 6-beat chord likewise; a chord shorter than a bar once.
+- [x] AC3 (TICKET-033): with 3 beats per bar the accents fall on beats 1, 4 and 7, also when a chord starts inside a bar.
+- [x] AC4 (TICKET-033): a count-in adds exactly one bar before the first chord, with no `chord` index, an accent on its first beat only, and every
       later event moved by one bar.
-- [ ] AC5 (TICKET-033): a strum rings until the next strum or the end of its chord, and never over 4 s (40 BPM, 4 beats: 4 s, not 6 s).
-- [ ] AC6: a chord without `beats` lasts 4 beats in 3/4 as well; accents do not restart at a chord; no chords give an empty lap of length 0.
-- [ ] AC7: `CONTEXT.md` and the module table in `README.md` have a row for `src/lib/transport.ts`, and the `CONTEXT.md` glossary defines
+- [x] AC5 (TICKET-033): a strum rings until the next strum or the end of its chord, and never over 4 s (40 BPM, 4 beats: 4 s, not 6 s).
+- [x] AC6: a chord without `beats` lasts 4 beats in 3/4 as well; accents do not restart at a chord; no chords give an empty lap of length 0.
+- [x] AC7: `CONTEXT.md` and the module table in `README.md` have a row for `src/lib/transport.ts`, and the `CONTEXT.md` glossary defines
       **Lap** (one pass through the progression) and **Count-in**. Task 3.1 is ticked in `docs/plan.md`.
-- [ ] AC8 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC8 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - Vitest, `src/lib/transport.test.ts` (new): AC1–AC6. Compare times with `toBeCloseTo`.
@@ -84,3 +84,13 @@ Implementation notes:
 - In `docs/plan.md`: the phase heading and the "Done when" boxes; the factory's closing step owns those.
 
 ## Notes
+- Decided: the strum length field is named `ring`, as the ticket suggests, and is present exactly when `chord` is, because a beat without a strum has nothing to ring.
+- AC → test (round 1, tester; tests are in `src/lib/transport.test.ts`):
+  - AC1: "at 100 BPM a 4-beat chord lasts 2.4 s"
+  - AC2: "a chord is strummed again every bar length while it lasts", "strums count from the start of their chord, not of the bar"
+  - AC3: "accents fall on beat 1 of each bar, counted from the start of the lap"
+  - AC4: "a count-in adds one bar before the first chord" (tightened to `toEqual`)
+  - AC5: "a strum rings until the next strum or the end of its chord, at most 4 s", "only a beat with a strum has a chord and a ring" (added)
+  - AC6: "a chord without beats lasts 4 beats in every meter", "no chords give an empty lap, even with a count-in"
+  - AC7: diff of `CONTEXT.md`, `README.md`, `docs/plan.md` read; all present
+  - AC8: gate passed (check, 363 unit tests, 36 e2e)

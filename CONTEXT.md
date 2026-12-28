@@ -34,6 +34,7 @@ shape is derived at runtime from an interval formula and a tuning definition.
 |---|---|
 | `src/lib/theory.ts` | Pure music theory: scales, chords, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
+| `src/lib/transport.ts` | The timing of one lap of a progression: `planLap` gives every beat, accent and strum, how long each strum rings, and the lap duration. Pure; no sound. |
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
 | `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot` and `parseTuning`, which validate an untrusted view snapshot or tuning. |
 | `src/lib/share.ts` | A view as a link: `encodeView` turns a `Snapshot` into a URL hash, `decodeView` reads one back through `parseSnapshot`, and `takeLink` reads the address bar's hash and removes it. |
@@ -83,6 +84,12 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   or key (`pinFits`) is ignored and named below the neck, but never deleted, so undoing the change
   revives it. `Voicing.pinned` says whether the pin was used
   ([TICKET-032 §5](wayfinder/tickets/032-bug-fixes.md)).
+- **Lap** — one pass through the progression, from its first chord to the end of its last, plus the
+  count-in if it has one. Bars, and so the click's accents, are counted from the start of the lap and
+  start again with each lap, even after a short last bar; strums are counted from the start of their
+  chord ([TICKET-033](wayfinder/tickets/033-tempo-metronome.md)).
+- **Count-in** — one bar of beats before the first chord, with no strum. `planLap` numbers its beats
+  0 and below, so beat 1 is always the first chord's.
 - **Chord-slot root** — may be any name the spelling engine produces (`SPELLED_ROOTS`, e.g. `C♭`
   or `E𝄫`), since a chord sent from a progression keeps its spelling; the menus offer only `ROOTS`.
 - **Slash chord / bass** — a chord with a chosen note underneath it: `C/E`, `E♭/F`. The bass is
