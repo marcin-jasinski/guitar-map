@@ -1,9 +1,9 @@
 # User Guide
 
 Guitar Map shows scale, chord, arpeggio and progression shapes on a fretboard, or a shape you
-set yourself, in whatever tuning you play. Nothing is pre-drawn — everything is computed live, so any tuning works.
+set yourself, in whatever tuning you play, and quizzes you on the notes of the neck. Nothing is pre-drawn — everything is computed live, so any tuning works.
 
-## The five tabs
+## The six tabs
 
 - **Scale** — pick a root and a scale. The scales are listed under four headings: Major modes, Minor
   (natural, harmonic, melodic), Pentatonic and blues (minor and major of each), and Dominant and
@@ -57,9 +57,18 @@ set yourself, in whatever tuning you play. Nothing is pre-drawn — everything i
   frets are still there when you come back. "Add at least three different notes" means there is too little to
   name: the same note in another octave does not count. If no name fits, the notes are listed with "No common
   chord name fits", and they all have one neutral color.
+- **Practice** — **Name the note**: the neck shows one dot marked `?`, and you pick its note from the 12
+  buttons below. Only your first answer counts. After a right one the next question comes by itself; after
+  a wrong one the neck shows the right note until you press **Next**. The score shows right answers out of
+  all, and the streak counts right answers in a row. **Fret range** sets where the questions come from
+  (frets 0–4, 0–12 or 0–24; 0–12 to begin with), and **Natural notes only** leaves out sharps and flats.
+  Changing either one starts the score over; changing the tuning only brings a new question. Clicking the
+  dot plays nothing, since the sound would give the answer away. Settings and score are not saved: they
+  start over when you leave the tab. There are no favorites or links here.
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
-brings back the view you were on, tuning included; the other tabs start fresh.
+brings back the view you were on, tuning included; the other tabs start fresh. Practice leaves the
+other tabs as they were, and refreshing on it brings back the last view you had on another tab.
 A chord or scale opened from another tab starts at its first shape or root.
 
 ## How much of the neck to show ("Show")
@@ -79,6 +88,7 @@ A chord or scale opened from another tab starts at its first shape or root.
 You can also **drag a rectangle directly on the fretboard** to select a custom region — this is
 a session-only way of looking, not saved with favorites. The Identify tab has none of these
 controls: it always shows the whole neck with the frets you set, and dragging does nothing there.
+The same goes for the Practice tab, with its question.
 
 ## Saving the neck as an image
 
@@ -87,12 +97,14 @@ size, and PNG opens everywhere. The image always holds the whole neck, even the 
 view, with the notes you see now: a dragged region, a voicing or the progression's layers stay as
 they are. Its colours follow your light or dark theme. A title above the neck names what is shown and
 the tuning; on the Progression tab it also names the current chord, and on the
-Identify tab the best chord name comes before the frets. A very long title is cut to fit.
+Identify tab the best chord name comes before the frets. On the Practice tab it names the quiz, never
+the answer. A very long title is cut to fit.
 
 **Print**, beside them, opens the browser's print dialog for a landscape page, always in light colours.
 The page holds only the heading, the whole neck with the notes you see now, and the legend; the
-Identify tab adds its best chord name. The Progression tab has no legend: its page has the same title as the image, and under the neck the notes
-to swap and any warnings.
+Identify tab adds its best chord name. The Practice and Progression tabs have no legend. The
+page of the Progression tab has the same title as the image, and under the neck the notes to swap and
+any warnings.
 
 ## Labels
 
@@ -150,7 +162,7 @@ a newer version or is over 5 MB is refused, and nothing changes.
 
 ## Playback
 
-Click any note to hear it, except on the Identify tab. Chords strum low-to-high; scales and arpeggios play their notes in
+Click any note to hear it, except on the Identify and Practice tabs. Chords strum low-to-high; scales and arpeggios play their notes in
 sequence. Playback follows what's actually drawn — step to a different voicing or octave and the
 sound moves with it.
 
@@ -198,6 +210,8 @@ does switching tabs or loading a favorite. Notes and chords you click yourself r
 ## Keyboard
 
 - **← / →** — nudge the current position/voicing/octave-root, same as the on-screen arrows.
-  (Ignored on the Identify tab, and while a text input, select, or textarea has focus.)
+  (Ignored on the Identify and Practice tabs, and while a text input, select, or textarea has focus.)
 - **Tab**, then **Enter** or **Space** — play the note you are on, or on the Identify tab mute its
-  string, which moves you to that string's menu.
+  string, which moves you to that string's menu. On the Practice tab it does nothing.
+- **Enter** — on the Practice tab, pick the answer you are on, and after a wrong answer go to the next
+  question.

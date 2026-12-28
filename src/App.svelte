@@ -2,6 +2,7 @@
   import ChordNames from './lib/ChordNames.svelte';
   import Favorites from './lib/Favorites.svelte';
   import Fretboard from './lib/Fretboard.svelte';
+  import Practice from './lib/Practice.svelte';
   import Progression from './lib/Progression.svelte';
   import ScalesThatFit from './lib/ScalesThatFit.svelte';
   import TuningPicker from './lib/TuningPicker.svelte';
@@ -56,8 +57,10 @@
     type NeckSelection,
   } from './lib/view';
 
-  type Tab = Content['kind'];
-  const DEFAULT_CONTENT: Record<Exclude<Tab, 'identify'>, Content> = {
+  type Kind = Content['kind'];
+  /** Practice shows no `Content`: the last content tab's view stays in `content` meanwhile (TICKET-039). */
+  type Tab = Kind | 'practice';
+  const DEFAULT_CONTENT: Record<Exclude<Kind, 'identify'>, Content> = {
     scale: { kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: null },
     chord: { kind: 'chord', slots: [{ root: 'C', type: 'major' }] },
     arpeggio: { kind: 'arpeggio', root: 'C', chord: 'maj7' },
@@ -74,7 +77,7 @@
       step: 0,
     },
   };
-  const TABS: Tab[] = ['scale', 'chord', 'arpeggio', 'progression', 'identify'];
+  const TABS: Tab[] = ['scale', 'chord', 'arpeggio', 'progression', 'identify', 'practice'];
 
   // Read before any state, so the first render is already the linked or restored view. A link
   // wins over the session (TICKET-034), and is out of the address bar before analytics starts.
@@ -84,8 +87,9 @@
   let tuning = $state<Tuning>(initial?.tuning ?? structuredClone(PRESET_TUNINGS[0]));
   let tab = $state<Tab>(initial?.content.kind ?? 'scale');
   let content = $state<Content>(initial?.content ?? structuredClone(DEFAULT_CONTENT.scale));
-  // Inactive tabs park their content here; the active tab's lives in `content`.
-  const stash = $state<Partial<Record<Tab, Content>>>({});
+  // Inactive tabs park their content here; the active tab's lives in `content`. Parked by
+  // `content.kind`, never by `tab`: the two differ on Practice.
+  const stash = $state<Partial<Record<Kind, Content>>>({});
   let win = $state(initial?.window ?? { startFret: 5, width: 5 });
   let labelMode = $state<LabelMode>(initial?.labelMode ?? 'names');
   // Default to the position: the whole neck at once is the reference view, not
@@ -180,7 +184,7 @@
    *  failing both, the window itself. */
   function nudge(d: number) {
     // Nothing here to step through, and the window belongs to the other tabs.
-    if (content.kind === 'identify') return;
+    if (tab === 'practice' || content.kind === 'identify') return;
     if (oneChord || display.mode === 'octaves') {
       display.anchor = Math.max(0, Math.min(steps - 1, step + d));
     } else {
@@ -207,7 +211,7 @@
   /** Changing what is shown invalidates which shape or root you were on. */
   const resetStep = () => (display.anchor = 0);
 
-  const defaultContent = (t: Tab): Content =>
+  const defaultContent = (t: Kind): Content =>
     t === 'identify'
       ? { kind: 'identify', frets: defaultFrets(tuning.strings.length) }
       : structuredClone(DEFAULT_CONTENT[t]);
@@ -229,9 +233,11 @@
   function switchTab(next: Tab) {
     if (next === tab) return;
     stopSequence();
-    stash[tab] = content;
-    content = stash[next] ?? defaultContent(next);
     tab = next;
+    // To Practice, or back from it to the view that stayed active.
+    if (next === 'practice' || next === content.kind) return;
+    stash[content.kind] = content;
+    content = stash[next] ?? defaultContent(next);
   }
 
   /** A bridge (TICKET-027): set a target tab's content, then switch to it. Because
@@ -241,7 +247,7 @@
   function openContent(c: Content) {
     stopSequence();
     resetStep();
-    stash[tab] = content;
+    stash[content.kind] = content;
     tab = c.kind;
     content = c;
   }
@@ -335,7 +341,7 @@
     const c = structuredClone($state.snapshot(view.content)) as Content;
     // A view loads into the tab that owns its kind, so it lands somewhere the
     // player can see rather than writing into a hidden tab (spec §7).
-    stash[tab] = content;
+    stash[content.kind] = content;
     tab = c.kind;
     content = c;
     // window and labelMode are optional now — progression and Identify favorites omit them (§7).
@@ -421,7 +427,9 @@
 {/snippet}
 
 <main>
-  {#if content.kind === 'progression'}
+  {#if tab === 'practice'}
+    <Practice bind:tuning={() => tuning, setTuning} />
+  {:else if content.kind === 'progression'}
     <Progression bind:this={progressionTab} bind:content bind:tuning={() => tuning, setTuning} {snapshot} onLoad={loadView} onBridge={openContent} />
   {:else if content.kind === 'identify'}
   <aside>

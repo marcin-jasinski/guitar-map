@@ -1,7 +1,7 @@
 ---
 id: P5-06
 title: Add the Practice tab with "Name the note"
-status: ready
+status: done
 plan_tasks: [5.4]
 decisions: []
 spec: []
@@ -65,17 +65,17 @@ Brief: `wayfinder/tickets/039-practice-mode.md`.
 - Clear the 700 ms timer on a quiz, setting or tuning change and on leaving the tab.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-039): Practice shows one `?` dot in range, 12 note buttons, the fret range (0–12 at first), the natural-notes switch, the score, the streak and the tuning picker. It shows no Favorites and no "Copy link".
-- [ ] AC2 (TICKET-039): the unanswered markup does not contain the note name in the dot or its label, and the label says the string and the fret. The exported title does not hold the answer. Pressing the dot plays nothing.
-- [ ] AC3 (TICKET-039): a wrong answer is announced through `role="status"` with the right note, shows it on the neck and offers Next. A right one is announced and moves on by itself after 700 ms, without Next.
-- [ ] AC4 (TICKET-039): the first answer decides the score; further presses do not change it.
-- [ ] AC5 (TICKET-039): a changed setting starts a new question and resets score and streak; a changed tuning starts a new question and keeps them, also when it has fewer strings.
-- [ ] AC6 (TICKET-039, in the browser): the quiz can be played from the keyboard alone. Enter on an answer button does not also trigger Next, and Enter then moves on.
-- [ ] AC7 (TICKET-039, in the browser): switching to Practice and back leaves the content of the other tabs untouched, also when another tab is opened first and after `←` and `→` on Practice.
-- [ ] AC8 (Q07): a refresh on Practice brings back the last content view, and the session never holds Practice. A share link opened on Practice shows its view in its own tab.
-- [ ] AC9: leaving the tab clears the timer: no question is made and no error is thrown afterwards.
-- [ ] AC10: `docs/USER_GUIDE.md` (now six tabs; what a refresh brings back; the keys), `README.md` and `CONTEXT.md` (Practice is a tab but not a `Content` kind; stash by kind; `Practice.svelte`) match.
-- [ ] AC11: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-039): Practice shows one `?` dot in range, 12 note buttons, the fret range (0–12 at first), the natural-notes switch, the score, the streak and the tuning picker. It shows no Favorites and no "Copy link".
+- [x] AC2 (TICKET-039): the unanswered markup does not contain the note name in the dot or its label, and the label says the string and the fret. The exported title does not hold the answer. Pressing the dot plays nothing.
+- [x] AC3 (TICKET-039): a wrong answer is announced through `role="status"` with the right note, shows it on the neck and offers Next. A right one is announced and moves on by itself after 700 ms, without Next.
+- [x] AC4 (TICKET-039): the first answer decides the score; further presses do not change it.
+- [x] AC5 (TICKET-039): a changed setting starts a new question and resets score and streak; a changed tuning starts a new question and keeps them, also when it has fewer strings.
+- [x] AC6 (TICKET-039, in the browser): the quiz can be played from the keyboard alone. Enter on an answer button does not also trigger Next, and Enter then moves on.
+- [x] AC7 (TICKET-039, in the browser): switching to Practice and back leaves the content of the other tabs untouched, also when another tab is opened first and after `←` and `→` on Practice.
+- [x] AC8 (Q07): a refresh on Practice brings back the last content view, and the session never holds Practice. A share link opened on Practice shows its view in its own tab.
+- [x] AC9: leaving the tab clears the timer: no question is made and no error is thrown afterwards.
+- [x] AC10: `docs/USER_GUIDE.md` (now six tabs; what a refresh brings back; the keys), `README.md` and `CONTEXT.md` (Practice is a tab but not a `Content` kind; stash by kind; `Practice.svelte`) match.
+- [x] AC11: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1, AC2: server render, `src/lib/Practice.test.ts` (new), with a seeded `rng`. Take the dot's group out of the markup and check it, since the neck also prints the names of the open strings. Check the title in the component's own code or as a pure function.
@@ -97,3 +97,20 @@ Brief: `wayfinder/tickets/039-practice-mode.md`.
 
 ## Notes
 Known and accepted: in a question about an open string, the neck shows the string's name at its left end, as it always does.
+Decided: the question and the result share one `role="status"` line, because the next question must be announced too when it comes by itself.
+Decided: Enter is Next also when the focus is on no control (page body or the dot), because the brief names Enter as the key for Next.
+Decided: a held Enter (key repeat) does nothing on the answer buttons and Next, because the focus moves between them.
+Decided: an answered dot shows only the sharp name (`C♯`), because `C♯/D♭` is wider than a dot; its label and the status line give both.
+Decided: pressing the range already chosen does nothing, because the setting did not change.
+
+Test mapping (tester, round 1). U = `src/lib/Practice.test.ts`; B1, B2 = first and second test of `e2e/practice.spec.ts`.
+- AC1: U "Practice shows one question, 12 answers, ..."; dot in range: U "the unanswered dot ..." (all 78 cells).
+- AC2: U "the unanswered dot ..." (dot, label, status); B1 (exported title, pressing the dot plays nothing).
+- AC3: B1 (status, right note on the neck, Next; right moves on without Next); B2 (not before 700 ms, then once; added by tester).
+- AC4: B1 (second press after a wrong answer); B2 (second press after a right one; added); `src/lib/quiz.test.ts`.
+- AC5: B1 (range and naturals reset; a tuning with fewer strings keeps the score); B2 (a setting change clears the pending timer; added).
+- AC6: B1 (keyboard, held Enter, Enter as Next).
+- AC7: B2 (arrows, another tab first).
+- AC8: B2 (session, refresh, share link).
+- AC9: B2 (leaving while a right answer waits).
+- AC10: diff read. AC11: gate PASS (887 unit, 62 e2e); `practice.spec.ts` 20/20 with `--repeat-each=10`.

@@ -90,3 +90,4 @@ Brief: `wayfinder/tickets/039-practice-mode.md`.
 
 ## Notes
 Risk named in D04: an ignored click may look like a broken app. If that shows on screen, note it here; do not add the hint.
+- From P5-06 (note by the orchestrator): the question and the result share one `role="status"` line on the Practice tab, so a rule here that keeps the question visible needs the question shown elsewhere too.

@@ -12,8 +12,8 @@ living summary; the spec is the archive.
 ## What it is
 
 A client-side tool that computes scale, chord, and arpeggio shapes on a guitar (or bass) neck
-in any tuning, plus a tab for chord progressions and an Identify tab, where the player sets the
-frets and gets the chord's name. Nothing is per-tuning authored: every shape the app offers is derived at runtime from an
+in any tuning, plus a tab for chord progressions, an Identify tab, where the player sets the
+frets and gets the chord's name, and a Practice tab with a quiz on the notes of the neck. Nothing is per-tuning authored: every shape the app offers is derived at runtime from an
 interval formula and a tuning definition.
 
 ## Tech stack
@@ -47,6 +47,7 @@ interval formula and a tuning definition.
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls (the Identify tab's too), the tempo and loop of scale and arpeggio playback, wires `view.ts` output into `Fretboard.svelte`. |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG, PNG and Print buttons. With the optional `onPickCell`, a click on the neck only reports its string and fret, and dragging is off. Each component's own `@media print` rules hide what does not go on paper; `app.css` sets the page and its light colours. |
 | `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs), with the tempo, beats-per-bar and chord-length controls and the Loop, Click, Count-in and Chords switches. |
+| `src/lib/Practice.svelte` | The Practice tab: the question on the neck, the answer buttons, the settings, the score, and the timer and focus between questions. The rules are in `quiz.ts`. Its state lasts only while the tab is open, and it offers no favorites or links. |
 | `src/lib/ScalesThatFit.svelte` | The "Scales that fit" list of the Chord tab (one chord) and the Arpeggio tab: what `scalesFor` in `theory.ts` returns, the first 5 until "Show all". An entry opens its scale on the Scale tab, on the chord's root taken through `menuRoot`. |
 | `src/lib/ChordNames.svelte` | The chord matches of the Identify tab, under the neck: the best one large, the others as "also", each opening in the Chord tab; or what is missing for a name. On paper only the best name stays. |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and the custom tuning builder. |
@@ -59,7 +60,7 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 ## Domain glossary
 
 - **`Content`** — what's selected to view: a tagged union over `scale` / `chord` (1–3 slots,
-  ≥2 = overlay) / `arpeggio` / `progression` / `identify`. Each tab keeps its own `Content` in a stash, so
+  ≥2 = overlay) / `arpeggio` / `progression` / `identify`. Each of these tabs keeps its own `Content` in a stash, so
   switching tabs doesn't lose your place (bridges between tabs set a target tab's content and
   switch to it, e.g. sending a progression chord to the Chord tab). A scale degree's chord can replace
   the Chord tab's content or join its stashed slots, up to 3; with nothing stashed it comes alone,
@@ -71,6 +72,11 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   string from the lowest, `null` for a muted one. Their number always equals the tuning's string
   count: `App.svelte`'s `setTuning` resets them to `defaultFrets` when the count changes, and
   `parseSnapshot` refuses a view where they differ ([TICKET-036](wayfinder/tickets/036-chord-identifier.md)).
+- **Practice** — a tab, but not a `Content` kind. While it is open, the view of the last content tab stays
+  the active `content`, which is what the session holds, so `tab` and `content.kind` differ. That is why
+  `App.svelte` stashes by `content.kind`, never by `tab`. The tuning is shared: changing it on Practice makes
+  a new question in the same update and keeps the score, while changing a setting resets the score
+  ([TICKET-039](wayfinder/tickets/039-practice-mode.md)).
 - **`Display`** — how much of the neck to show: `position` (a 4–6 fret window), `octaves`
   (1–3 octaves up from a chosen root anchor), or `whole` (every occurrence, all 24 frets).
 - **`Board`** — the computed `{ cells, barre, omits, ghosts }` for the current `Content` +
