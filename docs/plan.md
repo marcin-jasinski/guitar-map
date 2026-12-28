@@ -80,7 +80,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [ ] By ear, looping has no gap and the click sits with the chords (manual)
 - [x] With chords off and click on it works as a plain metronome
 
-## [ ] Phase 4 — More chords and scales
+## [x] Phase 4 — More chords and scales
 **Kind:** feature
 **Depends on:** Phase 1
 **Goal:** 33 chord types with musically valid shapes, six more scales, and links between chords and scales in both directions.
@@ -102,9 +102,9 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] 4.7 List the scales that fit a chord — TICKET-038
 
 ### Done when
-- [ ] All acceptance criteria of TICKET-037, TICKET-042, TICKET-038 are met, and each brief is closed with a Resolution
-- [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] "Add to overlay" keeps the chords already in the Chord tab
+- [x] All acceptance criteria of TICKET-037, TICKET-042, TICKET-038 are met, and each brief is closed with a Resolution
+- [x] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
+- [x] "Add to overlay" keeps the chords already in the Chord tab
 
 ## [ ] Phase 5 — Identify and practise
 **Kind:** feature

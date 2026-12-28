@@ -6,7 +6,7 @@ all-fourths, DADGAD and any custom tuning work from the same engine — no per-t
 authoring.
 
 Four tabs — **Scale**, **Chord**, **Arpeggio**, **Progression** — share one fretboard: pick a
-root/key, see the shape drawn (with diatonic-triad and multi-chord-overlay highlighting), hear
+root/key, see the shape drawn (with diatonic triad or seventh and multi-chord-overlay highlighting), hear
 it played back through a sampled guitar tone, and save the whole view as a favorite. See
 [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) for how to use it, and [`CONTEXT.md`](CONTEXT.md)
 for the tech stack, module map, and domain glossary.
