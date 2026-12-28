@@ -26,3 +26,5 @@
 2026-12-28T16:14:15+01:00 P3-04 test@sonnet r1 PASS (364 unit, 41 e2e, x10 stable); test-guard run
 2026-12-28T16:15:26+01:00 P3-04 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
 2026-12-28T16:15:27+01:00 P3-04 gate PASS, committing
+2026-12-28T16:15:27+01:00 P3-04 committed 1fabc9d
+2026-12-28T16:15:27+01:00 - halted: usage limit reached; next step P3-05 implement (not started, clean tree)

@@ -2,11 +2,11 @@
   "run_id": "phase-3",
   "unit": "Phase 3",
   "mode": "unit",
-  "status": "running",
+  "status": "halted",
   "stage": "build",
   "current": {
-    "ticket": "P3-04",
-    "step": "commit",
+    "ticket": "P3-05",
+    "step": "implement",
     "round": 0
   },
   "base_commit": "fb4312b70180f609621ea1e4bad06105a62a9628",
@@ -22,7 +22,7 @@
   "max_stalled_continuations": 5,
   "max_agent_calls": 300,
   "started": "2026-12-28T15:38:23+01:00",
-  "halt_reason": null,
+  "halt_reason": "usage limit reached; P3-01..P3-04 done, next: P3-05 (not started)",
   "project": {
     "until": null,
     "max_units": 5,
