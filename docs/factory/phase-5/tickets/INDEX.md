@@ -10,5 +10,5 @@ In execution order, one after another. Briefs: `wayfinder/tickets/036-chord-iden
 | [P5-04](P5-04-chord-names.md) | Name the chord on the Identify tab, and close TICKET-036 | P5-01, P5-02, P5-03 | M | done |
 | [P5-05](P5-05-quiz-logic.md) | Generate and score quiz questions in a pure quiz.ts | — | M | done |
 | [P5-06](P5-06-practice-name-the-note.md) | Add the Practice tab with "Name the note" | P5-03, P5-05 | L | done |
-| [P5-07](P5-07-find-the-interval.md) | Add the "Find the interval" quiz | P5-05, P5-06 | M | ready |
+| [P5-07](P5-07-find-the-interval.md) | Add the "Find the interval" quiz | P5-05, P5-06 | M | done |
 | [P5-08](P5-08-hear-the-interval.md) | Add the "Hear the interval" quiz, and close TICKET-039 | P5-05, P5-06, P5-07 | M | ready |

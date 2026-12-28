@@ -1,7 +1,7 @@
 ---
 id: P5-07
 title: Add the "Find the interval" quiz
-status: ready
+status: done
 plan_tasks: [5.4]
 decisions: [D03, D04]
 spec: []
@@ -62,15 +62,15 @@ Brief: `wayfinder/tickets/039-practice-mode.md`.
 - The root dot shows its note name and the role `root`. Pressing dots makes no sound.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-039): a picker offers "Name the note" and "Find the interval". Changing the quiz starts a new question, resets score and streak, and clears a pending timer.
-- [ ] AC2 (TICKET-039): the quiz shows one root and "Find the …"; a click on any correct cell in range, in any octave, counts as right and moves on after 700 ms.
-- [ ] AC3 (TICKET-039): a wrong answer shows the correct cells on the neck and offers Next. Further clicks and "Check" change nothing.
-- [ ] AC4 (D03): picking the shown root by click, by Enter on its dot or by "Check" gives the message and leaves score, streak and question unchanged. An answer after it counts.
-- [ ] AC5 (D04): the neck marks the range. A click beyond it changes neither score nor status and shows no Next; an answer in range then counts.
-- [ ] AC6 (TICKET-039, in the browser): the quiz can be completed from the keyboard with the selects, "Check" and Enter for Next. The selects offer only strings of the tuning and frets in range.
-- [ ] AC7: the unanswered neck draws the root only, so the answer is not in the markup.
-- [ ] AC8: `docs/USER_GUIDE.md` describes the quiz with the two lines from D03 and D04. `CONTEXT.md` matches.
-- [ ] AC9: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-039): a picker offers "Name the note" and "Find the interval". Changing the quiz starts a new question, resets score and streak, and clears a pending timer.
+- [x] AC2 (TICKET-039): the quiz shows one root and "Find the …"; a click on any correct cell in range, in any octave, counts as right and moves on after 700 ms.
+- [x] AC3 (TICKET-039): a wrong answer shows the correct cells on the neck and offers Next. Further clicks and "Check" change nothing.
+- [x] AC4 (D03): picking the shown root by click, by Enter on its dot or by "Check" gives the message and leaves score, streak and question unchanged. An answer after it counts.
+- [x] AC5 (D04): the neck marks the range. A click beyond it changes neither score nor status and shows no Next; an answer in range then counts.
+- [x] AC6 (TICKET-039, in the browser): the quiz can be completed from the keyboard with the selects, "Check" and Enter for Next. The selects offer only strings of the tuning and frets in range.
+- [x] AC7: the unanswered neck draws the root only, so the answer is not in the markup.
+- [x] AC8: `docs/USER_GUIDE.md` describes the quiz with the two lines from D03 and D04. `CONTEXT.md` matches.
+- [x] AC9: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC5 (band), AC6 (options), AC7: server render, `src/lib/Practice.test.ts`; let a prop or a small child component choose the quiz, if that keeps the test simple.
@@ -91,3 +91,21 @@ Brief: `wayfinder/tickets/039-practice-mode.md`.
 ## Notes
 Risk named in D04: an ignored click may look like a broken app. If that shows on screen, note it here; do not add the hint.
 - From P5-06 (note by the orchestrator): the question and the result share one `role="status"` line on the Practice tab, so a rule here that keeps the question visible needs the question shown elsewhere too.
+Decided: the root message ends with the question ("That is the root. Pick another cell. Find the ♭3."), because that keeps the question visible in the one status line.
+Decided: the question also tells the root's note, string and fret, because a player who cannot see the neck needs them for the selects.
+Decided: an answer dot shows the interval and its label adds the note, because `D♯` on a dot would misspell the ♭3 of C; for `8` all dots are roots, because dots are drawn by pitch class.
+Decided: `Practice` takes an optional `quiz` prop, the quiz to open with, because the server-render tests need it.
+Seen on screen (D04): the band and the bold fret numbers show the range, the band faintly; a click beyond it gives no response at all, as decided.
+AC to test mapping (tester, round 1; browser test = e2e/practice.spec.ts "Find the interval" is played...):
+- AC1: browser test (quiz change with a right answer pending: score 0, no old timer).
+- AC2: browser test (right cells, 699/1 ms; ADDED: a cell at fret 12, the last of the range); quiz.test.ts "any octave of the target".
+- AC3: browser test (dots equal right cells plus root; click, root, Check change nothing).
+- AC4: browser test (Check, click, Enter; ADDED: Space); quiz.test.ts "the shown root".
+- AC5: browser test (frets 13, 14; ADDED: band 0-4 and fret 5 ignored); src/lib/Practice.test.ts "marks the range".
+- AC6: browser test (selects, Check, Enter for Next, options after range and tuning change); src/lib/Practice.test.ts options.
+- AC7: src/lib/Practice.test.ts "draws the root alone".
+- AC8: diff of docs/USER_GUIDE.md and CONTEXT.md read; both D03 and D04 lines present.
+- AC9: gate passes (889 unit, 63 browser); the changed browser test passed 10 of 10.
+
+### Deferred findings
+- correctness/C1 minor 0.6 src/lib/Practice.svelte:171: In "Find the interval" a click on a fret number under the neck, which is on no string, is scored as an answer on the lowest string.

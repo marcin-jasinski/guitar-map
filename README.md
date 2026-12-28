@@ -7,7 +7,7 @@ authoring.
 
 Six tabs — **Scale**, **Chord**, **Arpeggio**, **Progression**, **Identify**, **Practice** — share one fretboard:
 pick a root/key, or on Identify set the frets yourself and get the chord's name, see the shape drawn (with diatonic triad or seventh and multi-chord-overlay highlighting), hear
-it played back through a sampled guitar tone, and save the whole view as a favorite. Practice asks you to name notes on the neck. See
+it played back through a sampled guitar tone, and save the whole view as a favorite. Practice asks you to name notes and find intervals on the neck. See
 [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) for how to use it, and [`CONTEXT.md`](CONTEXT.md)
 for the tech stack, module map, and domain glossary.
 

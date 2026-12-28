@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import { render } from 'svelte/server';
 import Practice from './Practice.svelte';
-import { NOTE_LABELS } from './quiz';
+import { INTERVAL_LABELS, NOTE_LABELS } from './quiz';
 import { PRESET_TUNINGS } from './theory';
 
-const markup = (rng: () => number) =>
-  render(Practice, { props: { tuning: PRESET_TUNINGS[0], rng } }).body.replace(/<!--.*?-->/g, '');
+const markup = (rng: () => number, quiz: 'name' | 'find' = 'name') =>
+  render(Practice, { props: { tuning: PRESET_TUNINGS[0], quiz, rng } }).body.replace(/<!--.*?-->/g, '');
 /** Each dot whole: its label and its text. The neck itself also prints the open strings' names. */
 const dotsOf = (html: string) => html.match(/<g[^>]*class="dot.*?<\/g>/gs) ?? [];
 
@@ -39,4 +39,40 @@ test('the unanswered dot tells its string and fret, never its note (TICKET-039)'
     expect([...dot.matchAll(/<text[^>]*>(.*?)<\/text>/gs)].map((m) => m[1])).toEqual(['?']);
     expect(html.match(/role="status"[^>]*>(.*?)</)![1]).toBe(`Which note is ${place}?`);
   }
+});
+
+test('"Find the interval" marks the range, offers its strings and frets, and has no natural-notes switch (TICKET-039)', () => {
+  const html = markup(() => 0, 'find');
+  const band = html.match(/<rect[^>]*stroke="var\(--accent\)"[^>]*>/g) ?? [];
+  const lit = [...html.matchAll(/<text[^>]*class="fretnum[^"]*\bon\b[^"]*"[^>]*>(\d+)</g)].map((m) => m[1]);
+  const answers = html.match(/aria-label="Your answer".*?<\/div>/s)![0];
+  const options = [...answers.matchAll(/<select.*?<\/select>/gs)].map(([select]) =>
+    [...select.matchAll(/<option[^>]*>(\d+)</g)].map((m) => m[1]),
+  );
+  const frets = Array.from({ length: 13 }, (_, f) => String(f));
+
+  expect(band).toHaveLength(1);
+  // 13 frets, 46 units each.
+  expect(band[0]).toContain('width="598"');
+  expect(lit).toEqual(frets);
+  expect(options).toEqual([['1', '2', '3', '4', '5', '6'], frets]);
+  expect(html).not.toContain('Natural notes only');
+  expect(markup(() => 0)).not.toMatch(/<rect[^>]*stroke="var\(--accent\)"/);
+});
+
+test('the unanswered neck of "Find the interval" draws the root alone (TICKET-039)', () => {
+  const asked = new Set<string>();
+  for (let i = 0; i < 12; i++) {
+    // The root is string 5 fret 0; the second draw picks the interval.
+    const draws = [13.5 / 78, (i + 0.5) / 12];
+    const html = markup(() => draws.shift()!, 'find');
+    const dots: string[] = dotsOf(html);
+
+    expect(dots).toHaveLength(1);
+    expect(dots[0]).toContain('aria-label="A, root, open string 5"');
+    expect([...dots[0].matchAll(/<text[^>]*>(.*?)<\/text>/gs)].map((m) => m[1])).toEqual(['A']);
+    const question = html.match(/role="status"[^>]*>(.*?)</)![1].match(/^Find the (\S+)\. The root is A, open string 5\.$/)!;
+    asked.add(question[1]);
+  }
+  expect([...asked]).toEqual(INTERVAL_LABELS);
 });

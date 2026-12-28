@@ -1,7 +1,7 @@
 # User Guide
 
 Guitar Map shows scale, chord, arpeggio and progression shapes on a fretboard, or a shape you
-set yourself, in whatever tuning you play, and quizzes you on the notes of the neck. Nothing is pre-drawn — everything is computed live, so any tuning works.
+set yourself, in whatever tuning you play, and quizzes you on the notes and intervals of the neck. Nothing is pre-drawn — everything is computed live, so any tuning works.
 
 ## The six tabs
 
@@ -57,13 +57,18 @@ set yourself, in whatever tuning you play, and quizzes you on the notes of the n
   frets are still there when you come back. "Add at least three different notes" means there is too little to
   name: the same note in another octave does not count. If no name fits, the notes are listed with "No common
   chord name fits", and they all have one neutral color.
-- **Practice** — **Name the note**: the neck shows one dot marked `?`, and you pick its note from the 12
+- **Practice** — two quizzes; pick one under **Quiz**. **Name the note**: the neck shows one dot marked `?`, and you pick its note from the 12
   buttons below. Only your first answer counts. After a right one the next question comes by itself; after
   a wrong one the neck shows the right note until you press **Next**. The score shows right answers out of
   all, and the streak counts right answers in a row. **Fret range** sets where the questions come from
   (frets 0–4, 0–12 or 0–24; 0–12 to begin with), and **Natural notes only** leaves out sharps and flats.
-  Changing either one starts the score over; changing the tuning only brings a new question. Clicking the
-  dot plays nothing, since the sound would give the answer away. Settings and score are not saved: they
+  Changing the quiz or either setting starts the score over; changing the tuning only brings a new question.
+  Clicking a dot plays nothing, since the sound could give the answer away.
+  **Find the interval**: the neck shows a root, and you find, say, its ♭3. Click it on the neck, or choose its
+  string (1 is the highest) and fret below and press **Check**. Any octave is right; after a wrong answer the
+  neck shows every right place in the range. The shown root does not count as an answer: for an 8, pick another
+  place with its note. The highlighted frets are the range, and clicks beyond them do nothing. This quiz has no
+  **Natural notes only**. Settings and score are not saved: they
   start over when you leave the tab. There are no favorites or links here.
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
@@ -212,6 +217,6 @@ does switching tabs or loading a favorite. Notes and chords you click yourself r
 - **← / →** — nudge the current position/voicing/octave-root, same as the on-screen arrows.
   (Ignored on the Identify and Practice tabs, and while a text input, select, or textarea has focus.)
 - **Tab**, then **Enter** or **Space** — play the note you are on, or on the Identify tab mute its
-  string, which moves you to that string's menu. On the Practice tab it does nothing.
+  string, which moves you to that string's menu. On the Practice tab it plays nothing.
 - **Enter** — on the Practice tab, pick the answer you are on, and after a wrong answer go to the next
   question.

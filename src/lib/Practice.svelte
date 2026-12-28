@@ -7,56 +7,98 @@
   import Fretboard from './Fretboard.svelte';
   import TuningPicker from './TuningPicker.svelte';
   import { fileSlug } from './export';
-  import { FRET_RANGES, NOTE_LABELS, answerRound, newRound, nextRound, type Question, type Round, type Setup } from './quiz';
+  import {
+    FRET_RANGES, INTERVAL_LABELS, NOTE_LABELS, answerCells, answerRound, newRound, nextRound,
+    type Answer, type Cell, type Question, type Round, type Setup,
+  } from './quiz';
   import { autoLabel, fretMidi, type Tuning } from './theory';
   import { cellKey, type Dot } from './view';
 
-  let { tuning = $bindable(), rng = Math.random }: {
+  let { tuning = $bindable(), quiz = 'name', rng = Math.random }: {
     tuning: Tuning;
+    /** The quiz to open with. */
+    quiz?: keyof typeof QUIZZES;
     /** Injected, so that a test can fix the questions. */
     rng?: () => number;
   } = $props();
 
-  const TITLE = 'Name the note';
+  const QUIZZES = { name: 'Name the note', find: 'Find the interval' };
   /** How long a right answer stays before the next question comes by itself. */
   const RIGHT_MS = 700;
 
-  let round = $state.raw(untrack(() => newRound({ quiz: 'name', tuning, lastFret: 12, naturalsOnly: false }, rng)));
+  let round = $state.raw(untrack(() => newRound({ quiz, tuning, lastFret: 12, naturalsOnly: false }, rng)));
   let timer: ReturnType<typeof setTimeout> | undefined;
   onDestroy(() => clearTimeout(timer));
 
   // The tuning the question was made for, so that the two always fit together.
   let asked = $derived(round.setup.tuning);
-  let cell = $derived((round.question as Extract<Question, { quiz: 'name' }>).cell);
-  let pc = $derived(fretMidi(asked, cell.string, cell.fret) % 12);
-  let place = $derived.by(() => {
+  // Only the quizzes on offer above are ever asked.
+  let question = $derived(round.question as Exclude<Question, { quiz: 'hear' }>);
+
+  const pcOf = (cell: Cell) => fretMidi(asked, cell.string, cell.fret) % 12;
+  function placeOf(cell: Cell) {
     const number = asked.strings.length - cell.string;
     return cell.fret === 0 ? `open string ${number}` : `string ${number} fret ${cell.fret}`;
+  }
+  const drawn = (name: string, label: string, role: string, color: string): Dot => ({
+    name, label, role, colors: [color], faded: false, badge: '',
   });
-  // Until the answer, nothing on the neck may tell the note.
-  let dot = $derived<Dot>({
-    ...(round.result
-      ? // The full name, such as `C♯/D♭`, is wider than a dot.
-        { name: NOTE_LABELS[pc], label: NOTE_LABELS[pc].split('/')[0], role: 'answer', colors: ['var(--c-triad)'] }
-      : { name: '?', label: '?', role: 'note to name', colors: ['var(--c-ext)'] }),
-    faded: false,
-    badge: '',
-  });
-  let message = $derived(
-    round.result === 'right' ? `Right: ${place} is ${NOTE_LABELS[pc]}.`
-    : round.result === 'wrong' ? `Wrong: ${place} is ${NOTE_LABELS[pc]}.`
-    : `Which note is ${place}?`,
-  );
-  let title = $derived(`${TITLE} — ${asked.name || autoLabel(asked)}`);
+  /** The full name, such as `C♯/D♭`, is wider than a dot. */
+  const short = (pc: number) => NOTE_LABELS[pc].split('/')[0];
 
+  /** What the neck and the status line show. Until the answer, neither may tell it. */
+  let shown = $derived.by((): { dots: Map<number, Dot>; cells: Cell[]; message: string } => {
+    const { result } = round;
+    const verdict = result === 'right' ? 'Right' : 'Wrong';
+    if (question.quiz === 'name') {
+      const { cell } = question;
+      const [pc, place] = [pcOf(cell), placeOf(cell)];
+      return {
+        dots: new Map([[
+          pc,
+          result ? drawn(NOTE_LABELS[pc], short(pc), 'answer', 'var(--c-triad)') : drawn('?', '?', 'note to name', 'var(--c-ext)'),
+        ]]),
+        cells: [cell],
+        message: result ? `${verdict}: ${place} is ${NOTE_LABELS[pc]}.` : `Which note is ${place}?`,
+      };
+    }
+    const { root, semitones } = question;
+    const interval = INTERVAL_LABELS[semitones - 1];
+    const rootPc = pcOf(root);
+    const targetPc = (rootPc + semitones) % 12;
+    const dots = new Map<number, Dot>();
+    if (result) dots.set(targetPc, drawn(NOTE_LABELS[targetPc], interval, interval, 'var(--c-triad)'));
+    // Second, because an 8 has the root's own note, and the root stays a root.
+    dots.set(rootPc, drawn(NOTE_LABELS[rootPc], short(rootPc), 'root', 'var(--c-root)'));
+    return {
+      dots,
+      cells: result ? [root, ...answerCells(asked, root, semitones, round.setup.lastFret)] : [root],
+      message:
+        result ? `${verdict}: the ${interval} of ${NOTE_LABELS[rootPc]} is ${NOTE_LABELS[targetPc]}.`
+        : rootPicked ? `That is the root. Pick another cell. Find the ${interval}.`
+        : `Find the ${interval}. The root is ${NOTE_LABELS[rootPc]}, ${placeOf(root)}.`,
+    };
+  });
+  let title = $derived(`${QUIZZES[question.quiz]} — ${asked.name || autoLabel(asked)}`);
+
+  /** The shown root was picked, which is no answer (TICKET-039, decision D03 of phase 5). */
+  let rootPicked = $state(false);
+  /** The selects of "Find the interval". Strings by number, 1 being the highest. */
+  let stringNumber = $state(1);
+  let fret = $state(0);
+  let stringSelect = $state<HTMLSelectElement>();
   let nextButton = $state<HTMLButtonElement>();
-  /** The button of the last answer that counted: where the focus goes back to after Next. */
-  let answered: HTMLButtonElement | undefined;
+  /** Where the focus goes after Next: the button of the last answer that counted, or the string select. */
+  let answered: HTMLElement | undefined;
 
   /** Every new question comes through here, so none is ever cut short by the timer of an old one. */
   function ask(next: Round) {
     clearTimeout(timer);
     round = next;
+    rootPicked = false;
+    // The selects keep their cell, unless the range or the tuning no longer has it.
+    stringNumber = Math.min(stringNumber, next.setup.tuning.strings.length);
+    fret = Math.min(fret, next.setup.lastFret);
   }
 
   /** A changed setting starts over. */
@@ -68,16 +110,26 @@
     ask(nextRound(round, rng, next));
   }
 
-  async function answer(note: number, button: HTMLButtonElement) {
+  async function answer(given: Answer, focusAfter?: HTMLElement) {
     if (round.result) return;
-    answered = button;
-    round = answerRound(round, note);
+    const judged = answerRound(round, given);
+    if (!judged.result) {
+      rootPicked = true;
+      return;
+    }
+    answered = focusAfter;
+    round = judged;
     if (round.result === 'right') {
       timer = setTimeout(() => ask(nextRound(round, rng)), RIGHT_MS);
     } else {
       await tick();
       nextButton?.focus({ preventScroll: true });
     }
+  }
+
+  /** On the neck or by "Check". The neck goes on beyond the range, where a click is no answer (decision D04 of phase 5). */
+  function pickCell(string: number, fret: number) {
+    if (question.quiz === 'find' && fret <= round.setup.lastFret) answer({ string, fret }, stringSelect);
   }
 
   function next() {
@@ -103,6 +155,16 @@
 <svelte:window {onkeydown} />
 
 <aside>
+  <h3>Quiz</h3>
+  <div class="seg" role="group" aria-label="Quiz">
+    {#each Object.entries(QUIZZES) as [id, name]}
+      <button
+        aria-pressed={round.setup.quiz === id}
+        onclick={() => round.setup.quiz !== id && change({ quiz: id as keyof typeof QUIZZES })}>{name}</button
+      >
+    {/each}
+  </div>
+
   <h3>Fret range</h3>
   <div class="seg" role="group" aria-label="Fret range">
     {#each FRET_RANGES as last}
@@ -112,49 +174,69 @@
       >
     {/each}
   </div>
-  <label class="check">
-    <input
-      type="checkbox"
-      checked={round.setup.naturalsOnly}
-      onchange={(e) => change({ naturalsOnly: e.currentTarget.checked })}
-    />
-    Natural notes only
-  </label>
+  {#if question.quiz === 'name'}
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={round.setup.naturalsOnly}
+        onchange={(e) => change({ naturalsOnly: e.currentTarget.checked })}
+      />
+      Natural notes only
+    </label>
+  {/if}
 
   <TuningPicker bind:tuning={() => tuning, setTuning} />
 </aside>
 
 <section>
-  <h2>{TITLE}</h2>
-  <!-- The dot is silent: its sound would give the answer away. -->
+  <h2>{QUIZZES[question.quiz]}</h2>
+  <!-- The dots are silent: their sound would give the answer away. -->
   <Fretboard
     tuning={asked}
-    dots={new Map([[pc, dot]])}
-    cells={new Set([cellKey(cell.string, cell.fret)])}
+    dots={shown.dots}
+    cells={new Set(shown.cells.map((c) => cellKey(c.string, c.fret)))}
     ghosts={new Map()}
     barre={null}
-    showWindow={false}
+    showWindow={question.quiz === 'find'}
     win={{ startFret: 0, width: round.setup.lastFret + 1 }}
     exportTitle={title}
     exportName={fileSlug(title)}
     onCenter={() => {}}
     onPlayNote={() => {}}
     onPickRoot={() => {}}
-    onPickCell={() => {}}
+    onPickCell={pickCell}
   />
   <div class="quiz">
     <div class="line">
-      <p role="status">{message}</p>
+      <p role="status">{shown.message}</p>
       {#if round.result === 'wrong'}
         <button bind:this={nextButton} onkeydown={ignoreHeld} onclick={next}>Next</button>
       {/if}
     </div>
     <!-- Never disabled: a disabled button loses the focus. -->
-    <div class="notes" role="group" aria-label="Your answer">
-      {#each NOTE_LABELS as label, note}
-        <button onkeydown={ignoreHeld} onclick={(e) => answer(note, e.currentTarget)}>{label}</button>
-      {/each}
-    </div>
+    {#if question.quiz === 'name'}
+      <div class="notes" role="group" aria-label="Your answer">
+        {#each NOTE_LABELS as label, note}
+          <button onkeydown={ignoreHeld} onclick={(e) => answer(note, e.currentTarget)}>{label}</button>
+        {/each}
+      </div>
+    {:else}
+      <div class="cell" role="group" aria-label="Your answer">
+        <label>
+          String
+          <select bind:this={stringSelect} bind:value={stringNumber}>
+            {#each asked.strings as _, i}<option value={i + 1}>{i + 1}</option>{/each}
+          </select>
+        </label>
+        <label>
+          Fret
+          <select bind:value={fret}>
+            {#each { length: round.setup.lastFret + 1 } as _, f}<option value={f}>{f}</option>{/each}
+          </select>
+        </label>
+        <button onkeydown={ignoreHeld} onclick={() => pickCell(asked.strings.length - stringNumber, fret)}>Check</button>
+      </div>
+    {/if}
     <p class="score">Score: {round.score.correct} / {round.score.total} · Streak: {round.score.streak}</p>
   </div>
 </section>
@@ -173,6 +255,9 @@
   .line p { margin: 0; }
   .notes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; max-width: 560px; margin-top: 8px; }
   .notes button { padding: 9px 2px; }
+  .cell { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 0.82rem; }
+  .cell label { display: flex; align-items: center; gap: 6px; }
+  .cell select { width: auto; margin-top: 0; }
   .score { font-family: var(--font-mono); font-size: 0.82rem; margin: 12px 0 0; }
 
   /* Paper keeps the heading and the neck (TICKET-035). */

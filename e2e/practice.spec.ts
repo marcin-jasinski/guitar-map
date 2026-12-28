@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { STANDARD, dot, expect, hashOf, loadAudio, neck, openInTab, played, tab, test } from './fixtures';
-import type { Page } from '@playwright/test';
+import { STANDARD, clickCell, dot, expect, hashOf, loadAudio, neck, openInTab, played, tab, test } from './fixtures';
+import type { Locator, Page } from '@playwright/test';
 
 const status = (page: Page) => page.getByRole('status');
 const note = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -175,4 +175,142 @@ test('Practice leaves the other tabs, the session and links alone, and stops whe
   await expect(shape).toHaveText('A');
   await tab(app, 'scale').click();
   await scaleKept();
+});
+
+type Place = { string: number; fret: number };
+const INTERVALS = ['♭2', '2', '♭3', '3', '4', '♭5', '5', '♭6', '6', '♭7', '7', '8'];
+/** Open strings in standard tuning, string 1 first. */
+const OPEN = [64, 59, 55, 50, 45, 40];
+
+/** Reads the open question of "Find the interval" off the page, and works out its cells, string 6 fret 12 first. */
+async function findQuestion(page: Page) {
+  const root = neck(page).getByRole('button');
+  await expect(root).toHaveCount(1);
+  const [, open, string, fret] = (await root.getAttribute('aria-label'))!.match(/, root, (open )?string (\d)(?: fret (\d+))?$/)!;
+  const at: Place = { string: +string, fret: open ? 0 : +fret };
+  const interval = (await status(page).textContent())!.match(/^Find the ([♭\d]+)\./)![1];
+  const target = OPEN[at.string - 1] + at.fret + INTERVALS.indexOf(interval) + 1;
+  const cells = OPEN.flatMap((_, i) => Array.from({ length: 13 }, (_, f) => ({ string: i + 1, fret: f })))
+    .reverse()
+    .filter((c) => c.string !== at.string || c.fret !== at.fret);
+  const isRight = (c: Place) => (OPEN[c.string - 1] + c.fret - target) % 12 === 0;
+  return { root, at, interval, right: cells.filter(isRight), wrong: cells.filter((c) => !isRight(c)) };
+}
+
+/** Sets a select with the keyboard alone. */
+async function choose(select: Locator, index: number) {
+  await select.press('Home');
+  for (let i = 0; i < index; i++) await select.press('ArrowDown');
+}
+
+test('"Find the interval" is played with the selects and on the neck, and the root and far frets are no answers', async ({ app }) => {
+  const stringSelect = app.getByRole('combobox', { name: 'String', exact: true });
+  const fretSelect = app.getByRole('combobox', { name: 'Fret', exact: true });
+  const check = app.getByRole('button', { name: 'Check', exact: true });
+  const quiz = (name: string) => app.getByRole('group', { name: 'Quiz' }).getByRole('button', { name });
+  const rootMessage = (interval: string) => `That is the root. Pick another cell. Find the ${interval}.`;
+
+  await loadAudio(app);
+  await app.clock.install();
+  await app.clock.pauseAt(Date.now() + 60_000);
+  await practise(app);
+
+  // The quiz is changed while a right answer waits: the score starts over and the old timer asks nothing.
+  await note(app, 'E').click();
+  await score(app, 'Score: 1 / 1 · Streak: 1');
+  await quiz('Find the interval').click();
+  await expect(app.getByRole('heading', { name: 'Find the interval' })).toBeVisible();
+  await score(app, 'Score: 0 / 0 · Streak: 0');
+  const first = await findQuestion(app);
+  const asked = await drawn(app);
+  await app.clock.runFor(2000);
+  expect(await drawn(app)).toBe(asked);
+
+  // By keyboard: "Check" on the root is no answer, and the wrong cell after it counts.
+  await stringSelect.focus();
+  await choose(stringSelect, first.at.string - 1);
+  await app.keyboard.press('Tab');
+  await choose(fretSelect, first.at.fret);
+  await app.keyboard.press('Tab');
+  await expect(check).toBeFocused();
+  await app.keyboard.press('Enter');
+  await expect(status(app)).toHaveText(rootMessage(first.interval));
+  await score(app, 'Score: 0 / 0 · Streak: 0');
+  await expect(next(app)).toBeHidden();
+
+  const [wrong] = first.wrong;
+  await choose(stringSelect, wrong.string - 1);
+  await choose(fretSelect, wrong.fret);
+  await check.press('Enter');
+  await expect(status(app)).toHaveText(/^Wrong: /);
+  await expect(next(app)).toBeFocused();
+  await score(app, 'Score: 0 / 1 · Streak: 0');
+  const labels = await neck(app).getByRole('button').evaluateAll((dots) => dots.map((d) => d.getAttribute('aria-label')!));
+  const places = labels.map((l) => l.replace(/^.*, (?=open string|string)/, '')).sort();
+  expect(places).toEqual(
+    [...first.right, first.at].map((c) => (c.fret ? `string ${c.string} fret ${c.fret}` : `open string ${c.string}`)).sort(),
+  );
+
+  // Only the first answer counts, and the root has nothing more to say.
+  await clickCell(app, first.right[0].string, first.right[0].fret);
+  await clickCell(app, first.at.string, first.at.fret);
+  await check.click();
+  await expect(status(app)).toHaveText(/^Wrong: /);
+  await score(app, 'Score: 0 / 1 · Streak: 0');
+  await next(app).press('Enter');
+  await expect(stringSelect).toBeFocused();
+  await expect(stringSelect).toHaveValue(String(wrong.string));
+  await expect(fretSelect).toHaveValue(String(wrong.fret));
+
+  // With the mouse: neither the root nor a fret beyond the range is an answer, and a right cell is.
+  const second = await findQuestion(app);
+  await clickCell(app, 1, 14);
+  await expect(status(app)).toHaveText(/^Find the /);
+  await second.root.click();
+  await expect(status(app)).toHaveText(rootMessage(second.interval));
+  await clickCell(app, 1, 13);
+  await expect(status(app)).toHaveText(rootMessage(second.interval));
+  await score(app, 'Score: 0 / 1 · Streak: 0');
+  await expect(next(app)).toBeHidden();
+  await clickCell(app, second.right[0].string, second.right[0].fret);
+  await expect(status(app)).toHaveText(/^Right: /);
+  await expect(next(app)).toBeHidden();
+  await score(app, 'Score: 1 / 2 · Streak: 1');
+  await app.clock.runFor(699);
+  await expect(status(app)).toHaveText(/^Right: /);
+  await app.clock.runFor(1);
+  await expect(status(app)).toHaveText(/^Find the /);
+
+  // Enter or Space on the root's dot, then another octave at the range's last fret.
+  const third = await findQuestion(app);
+  await third.root.press('Enter');
+  await expect(status(app)).toHaveText(rootMessage(third.interval));
+  await third.root.press('Space');
+  await expect(status(app)).toHaveText(rootMessage(third.interval));
+  await score(app, 'Score: 1 / 2 · Streak: 1');
+  const far = third.right[0];
+  expect(far.fret).toBe(12);
+  await clickCell(app, far.string, far.fret);
+  await expect(status(app)).toHaveText(/^Right: /);
+  await score(app, 'Score: 2 / 3 · Streak: 2');
+
+  // The selects follow the range and the tuning.
+  await app.getByRole('button', { name: '0–4', exact: true }).click();
+  await score(app, 'Score: 0 / 0 · Streak: 0');
+  await expect(fretSelect.getByRole('option')).toHaveText(['0', '1', '2', '3', '4']);
+  await expect(fretSelect).toHaveValue('4');
+  await expect(neck(app).locator('text.fretnum.on')).toHaveText(['0', '1', '2', '3', '4']);
+  await clickCell(app, 1, 5);
+  await expect(status(app)).toHaveText(/^Find the /);
+  await score(app, 'Score: 0 / 0 · Streak: 0');
+  await expect(next(app)).toBeHidden();
+  await app.getByText('Customise strings (6)').click();
+  await app.getByRole('button', { name: 'Remove string 1', exact: true }).click();
+  await expect(stringSelect.getByRole('option')).toHaveText(['1', '2', '3', '4', '5']);
+  await expect(stringSelect).toHaveValue('5');
+  await expect(status(app)).toHaveText(/^Find the /);
+
+  await quiz('Name the note').click();
+  await expect(status(app)).toHaveText(/^Which note is /);
+  expect(await played(app)).toHaveLength(0);
 });
