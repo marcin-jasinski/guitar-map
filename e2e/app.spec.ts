@@ -296,6 +296,20 @@ test('a refresh brings back a scale with its triad and the whole neck', async ({
   await expect(whole).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('an edit made while a fast progression loops is saved before Stop', async ({ app }) => {
+  await loadAudio(app);
+  // At 240 BPM one-beat chords move the step every 250 ms, sooner than the session is saved.
+  await openProgression(app, [1, 4, 5, 1].map((degree) => ({ degree, quality: 'major', beats: 1 })));
+  await app.getByRole('button', { name: 'Loop' }).click();
+  await app.getByRole('button', { name: '▶ Play progression' }).click();
+  await expect.poll(async () => (await strums(app)).length).toBeGreaterThan(2);
+  await app.getByLabel('Key root').selectOption('D');
+  await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'progression', key: { root: 'D' } } });
+  await expect(app.getByRole('button', { name: '■ Stop' })).toBeVisible();
+  await app.reload();
+  await expect(app.getByLabel('Key root')).toHaveValue('D');
+});
+
 test('a corrupt session falls back to the default view', async ({ app }) => {
   await app.getByLabel('Root note').selectOption('E');
   await app.keyboard.press('ArrowRight');

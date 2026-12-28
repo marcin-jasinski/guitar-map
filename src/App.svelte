@@ -235,12 +235,18 @@
       : { ...base, window: { ...win }, labelMode, display: { ...display } };
   };
 
-  // Debounced. The snapshot is taken here, not in the timer, because an effect only
-  // tracks what it reads synchronously (TICKET-032 §3).
+  let unsaved: ReturnType<typeof snapshot>;
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // Saved at most every 300 ms. The snapshot is taken here, not in the timer, because an
+  // effect only tracks what it reads synchronously (TICKET-032 §3). A change never restarts
+  // the timer: a fast progression moves the step every 250 ms, and nothing would be saved.
   $effect(() => {
-    const view = snapshot();
-    const timer = setTimeout(() => saveSession(view), 300);
-    return () => clearTimeout(timer);
+    unsaved = snapshot();
+    saveTimer ??= setTimeout(() => {
+      saveTimer = undefined;
+      saveSession(unsaved);
+    }, 300);
   });
 
   /** Replaces the active view with a favorite's or a link's. */

@@ -43,3 +43,6 @@
 2026-12-28T18:02:44+01:00 P3-07 test@sonnet r1 PASS (369 unit, 49 e2e, x8 stable); test-guard run
 2026-12-28T18:03:33+01:00 P3-07 review r1 correctness@opus spec-security@opus standards@sonnet: 0 accepted, 1 minor deferred
 2026-12-28T18:03:33+01:00 P3-07 gate PASS, committing
+2026-12-28T18:03:34+01:00 P3-07 committed 06fdb4e
+2026-12-28T18:05:41+01:00 - review/holistic@opus: 1 accepted (H1 major), 1 nit deferred
+2026-12-28T18:09:01+01:00 - fix/holistic@inherit r1: H1 FIXED, regression test added, gate PASS (369 unit, 50 e2e)
