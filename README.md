@@ -30,7 +30,7 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 | `src/lib/theory.ts` | Scales, chords, the key-correct spelling engine, tunings, pitch → MIDI → Hz |
 | `src/lib/progression.ts` | Chord-progression model: key + Roman-numeral chords, presets |
 | `src/lib/view.ts` | Content selection → what the fretboard draws and what audio plays |
-| `src/lib/store.svelte.ts` | Favorites and custom tunings in `localStorage` |
+| `src/lib/store.svelte.ts` | Favorites, custom tunings and the last active view in `localStorage`; validates untrusted views |
 | `src/lib/audio.ts` | Tone.js sampler playback: single note, strum, sequence |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render with the position window in place |
 | `src/lib/Progression.svelte` | Progression tab UI |

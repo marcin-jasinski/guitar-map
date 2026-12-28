@@ -26,3 +26,4 @@
 2026-12-28T14:28:12+01:00 P1-05 committed ee184bc
 2026-12-28T13:34:37.411Z - review/holistic@opus: 1 major accepted (H1), 2 minor deferred
 2026-12-28T13:36:10.332Z - holistic fix@inherit H1 FIXED, gate green (236 unit, 17 e2e); acceptance skipped (disabled), quality checks none
+2026-12-28T13:37:22.814Z - docs@sonnet done: plan, README, REPORT.md; integration gate and local merge into develop follow
