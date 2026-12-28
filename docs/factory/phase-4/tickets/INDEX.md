@@ -5,7 +5,7 @@ In execution order, one after another. Briefs: `wayfinder/tickets/037-more-chord
 
 | Id | Title | Depends on | Size | Status |
 |---|---|---|---|---|
-| [P4-01](P4-01-required-tones.md) | Offer only voicings that sound every required chord tone | — | M | ready |
+| [P4-01](P4-01-required-tones.md) | Offer only voicings that sound every required chord tone | — | M | done |
 | [P4-02](P4-02-prune-and-memoise.md) | Prune and memoise the voicing search | P4-01 | S | ready |
 | [P4-03](P4-03-seventeen-chord-types.md) | Add the 17 extended and altered chord types with tension labels | P4-01, P4-02 | M | ready |
 | [P4-04](P4-04-grouped-chord-pickers.md) | Group the chord types in all three pickers | P4-03 | S | ready |

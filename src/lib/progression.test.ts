@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
-import { CHORDS, PRESET_TUNINGS, ROOTS, SPELLED_ROOTS, fretMidi, notePc, type Tuning } from './theory';
+import { CHORDS, PRESET_TUNINGS, ROOTS, SPELLED_ROOTS, fretMidi, notePc, pitchFromMidi, requiredTones, type Tuning } from './theory';
 import {
   PRESET_PROGRESSIONS,
+  chordCandidates,
   chordNotesOf,
   chordRoot,
   chordSymbolOf,
@@ -229,6 +230,20 @@ test('a pin is a fixed column — the chain honours it and echoes pinned', () =>
 });
 
 // Pins that stop fitting (TICKET-032 §5).
+test('every candidate voicing sounds all required tones (TICKET-037)', () => {
+  // On a bass the guide voices alone would let through a Cm7♭5 without its ♭5.
+  const bass: Tuning = { strings: [28, 33, 38, 43].map(pitchFromMidi) };
+  const cases: [Tuning, Chord['quality']][] = [[STD, 'maj7 shell'], [STD, 'dom7'], [bass, 'm7♭5']];
+  for (const [tuning, quality] of cases) {
+    const candidates = chordCandidates(tuning, C_MAJ, { degree: 1, quality });
+    expect(candidates.length, quality).toBeGreaterThan(0);
+    for (const frets of candidates) {
+      const pcs = frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f) % 12]));
+      expect(pcs, `${quality} ${frets.join('-')}`).toEqual(expect.arrayContaining(requiredTones('C', quality)));
+    }
+  }
+});
+
 const DADGAD = PRESET_TUNINGS.find((t) => t.name === 'DADGAD')!;
 const SEVEN = PRESET_TUNINGS.find((t) => t.name === '7-string standard')!;
 const C_MIN: Key = { root: 'C', tonality: 'minor' };

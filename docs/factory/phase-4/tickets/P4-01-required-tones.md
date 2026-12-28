@@ -1,7 +1,7 @@
 ---
 id: P4-01
 title: Offer only voicings that sound every required chord tone
-status: ready
+status: done
 plan_tasks: [4.1]
 decisions: []
 spec: []
@@ -53,16 +53,16 @@ Suggested shape, cheap to change:
 - "Nothing" is judged over the whole neck and both kinds of shape together, not per window.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-037): `maj7`, `min7` and `dom7` have `optional: [7]`; no other existing entry has `optional`.
-- [ ] AC2 (TICKET-037): for every existing chord type on all 17 `ROOTS` in standard tuning, there is at least one shape and none omits a non-optional tone.
-- [ ] AC3 (TICKET-037): when no shape on the whole neck sounds all required tones, the search returns what the unfiltered search finds, and each shape's `omits` names what is missing.
-- [ ] AC4 (TICKET-037): every slash voicing still has its bass as the lowest note.
-- [ ] AC5: `board()`, the stepper in `App.svelte` and `chordCandidates()` pass the same required tones for the same chord.
-- [ ] AC6 (Q03): C/B♭ offers only shapes that sound G; C7/B♭ may leave G out, and has more shapes.
-- [ ] AC7: the hint reads `This shape omits …` and no longer claims that nothing complete fits.
-- [ ] AC8: `docs/USER_GUIDE.md` ("Voicings") says that a shape may leave out a less important tone, such as the 5th of a 7th chord, and that the text below the neck names it. `CONTEXT.md`
+- [x] AC1 (TICKET-037): `maj7`, `min7` and `dom7` have `optional: [7]`; no other existing entry has `optional`.
+- [x] AC2 (TICKET-037): for every existing chord type on all 17 `ROOTS` in standard tuning, there is at least one shape and none omits a non-optional tone.
+- [x] AC3 (TICKET-037): when no shape on the whole neck sounds all required tones, the search returns what the unfiltered search finds, and each shape's `omits` names what is missing.
+- [x] AC4 (TICKET-037): every slash voicing still has its bass as the lowest note.
+- [x] AC5: `board()`, the stepper in `App.svelte` and `chordCandidates()` pass the same required tones for the same chord.
+- [x] AC6 (Q03): C/B♭ offers only shapes that sound G; C7/B♭ may leave G out, and has more shapes.
+- [x] AC7: the hint reads `This shape omits …` and no longer claims that nothing complete fits.
+- [x] AC8: `docs/USER_GUIDE.md` ("Voicings") says that a shape may leave out a less important tone, such as the 5th of a 7th chord, and that the text below the neck names it. `CONTEXT.md`
       (Voicing, `Board`) describes the required-tone filter, its fallback and `omits`.
-- [ ] AC9: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC9: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1: `src/lib/theory.test.ts`. AC2, AC4, AC6: `src/lib/view.test.ts`.
@@ -90,3 +90,23 @@ Suggested shape, cheap to change:
 ## Notes
 For the Resolution of TICKET-037 (written in P4-05): an old chord favorite may open on another shape of the same chord. In standard tuning plain triads, sixths and sevenths keep their count;
 `maj7 shell` and slash chords over a foreign bass lose incomplete shapes.
+
+Existing tests changed, all in `src/lib/view.test.ts`:
+- "a foreign bass counts as a pitch class, a chord tone in the bass does not": last assertion and its comment replaced by those of AC6, because the 5th is now required in C/B♭ and optional in C7/B♭.
+- The `boards` helper, "every slash voicing really has the bass on the bottom (TICKET-029)", "a single chord ignores the window and follows its shape index instead",
+  "the same chord sounds where it is drawn, not where the window used to be" and "a slash chord sounds its bass, chord tone or not (TICKET-029)": only the new mandatory argument
+  of `chordVoicings()` was added (the last three also call it directly); no assertion changed.
+
+Decided: `required` stands before the optional `bassPc`, because a mandatory parameter cannot follow an optional one.
+Decided: the AC5 test of `chordCandidates()` also covers Cm7♭5 on a 4-string bass, because a `maj7 shell` passes through the guide-voice filter alone.
+
+AC -> test (tester, round 1):
+- AC1: `theory.test.ts` "of the first 16 types, only maj7, min7 and dom7 may drop a tone: the 5th" (plus "required tones are the pitch classes of the others").
+- AC2: `view.test.ts` "every type on every root has a shape, and none omits a required tone".
+- AC3: `view.test.ts` "where no shape sounds every required tone, the search drops the filter and omits says so".
+- AC4: `view.test.ts` "every slash voicing really has the bass on the bottom (TICKET-029)"; "the fallback search still puts a slash bass underneath" (added).
+- AC5: `view.test.ts` "the board steps through the same shapes as the stepper"; `progression.test.ts` "every candidate voicing sounds all required tones"; `e2e/app.spec.ts` "the stepper offers the shapes the neck draws, and a shape names what it omits" (added).
+- AC6: `view.test.ts` "a foreign bass counts as a pitch class, a chord tone in the bass does not".
+- AC7: the same e2e test (added).
+- AC8: read in the diff (`docs/USER_GUIDE.md`, `CONTEXT.md`).
+- AC9: gate, 376 unit and 51 browser tests passed, check clean.

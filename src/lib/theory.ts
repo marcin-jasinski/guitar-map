@@ -86,14 +86,15 @@ export const SCALES: Record<string, Formula> = {
   'Minor blues': { intervals: [0, 3, 5, 6, 7, 10], letterSteps: [0, 2, 3, 4, 4, 6] },
 };
 
-export const CHORDS: Record<string, Formula & { suffix: string }> = {
+/** `optional`: the intervals a voicing may leave out, never the root (TICKET-037). */
+export const CHORDS: Record<string, Formula & { suffix: string; optional?: number[] }> = {
   'major': { intervals: [0, 4, 7], letterSteps: [0, 2, 4], suffix: '' },
   'minor': { intervals: [0, 3, 7], letterSteps: [0, 2, 4], suffix: 'm' },
   'dim': { intervals: [0, 3, 6], letterSteps: [0, 2, 4], suffix: '°' },
   'aug': { intervals: [0, 4, 8], letterSteps: [0, 2, 4], suffix: '+' },
-  'maj7': { intervals: [0, 4, 7, 11], letterSteps: [0, 2, 4, 6], suffix: 'maj7' },
-  'min7': { intervals: [0, 3, 7, 10], letterSteps: [0, 2, 4, 6], suffix: 'm7' },
-  'dom7': { intervals: [0, 4, 7, 10], letterSteps: [0, 2, 4, 6], suffix: '7' },
+  'maj7': { intervals: [0, 4, 7, 11], letterSteps: [0, 2, 4, 6], suffix: 'maj7', optional: [7] },
+  'min7': { intervals: [0, 3, 7, 10], letterSteps: [0, 2, 4, 6], suffix: 'm7', optional: [7] },
+  'dom7': { intervals: [0, 4, 7, 10], letterSteps: [0, 2, 4, 6], suffix: '7', optional: [7] },
   'm7♭5': { intervals: [0, 3, 6, 10], letterSteps: [0, 2, 4, 6], suffix: 'm7♭5' },
   'dim7': { intervals: [0, 3, 6, 9], letterSteps: [0, 2, 4, 6], suffix: '°7' },
   'sus2': { intervals: [0, 2, 7], letterSteps: [0, 1, 4], suffix: 'sus2' },
@@ -125,6 +126,12 @@ const notesOf = (root: string, f: Formula) =>
 
 export const scaleNotes = (root: string, scale: string) => notesOf(root, SCALES[scale]);
 export const chordNotes = (root: string, chord: string) => notesOf(root, CHORDS[chord]);
+
+/** The pitch classes a voicing of the chord has to sound: all but the optional ones (TICKET-037). */
+export function requiredTones(root: string, chord: string): number[] {
+  const { intervals, optional = [] } = CHORDS[chord];
+  return intervals.filter((iv) => !optional.includes(iv)).map((iv) => mod(notePc(root) + iv, 12));
+}
 
 /**
  * Semitone → letter step for a slash chord's bass, read chromatically: two

@@ -64,7 +64,8 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   (1–3 octaves up from a chosen root anchor), or `whole` (every occurrence, all 24 frets).
 - **`Board`** — the computed `{ cells, barre, omits, ghosts }` for the current `Content` +
   `Display`: which `(string, fret)` cells get a dot, whether they're barred, which chord tones
-  don't fit in the window (`omits`), and faint alternate-root markers in octave mode (`ghosts`).
+  the voicing leaves out (`omits`: optional ones, or any after the search's fallback), and faint
+  alternate-root markers in octave mode (`ghosts`).
 - **`Dot`** — what a pitch class *looks like*: label, color(s), faded/outline state. `view.ts`
   separates "what a pitch class looks like" (`Dot`, from `noteMap`) from "where it appears"
   (`Board`, from `board`) — the same map of dots gets projected onto different fret ranges.
@@ -72,7 +73,11 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   5-fret window and scored by completeness, root-in-bass, and hand span/finger count. A single
   chord (not overlay, not scale/arpeggio) steps through its voicings rather than sliding a
   window. Hard requirements — the root sounds, the one-mute rule holds, one hand reaches it
-  — are filters, not score; a **bass** adds one more. Root-in-bass is a *score*; bass-in-bass is
+  — are filters, not score; a **bass** adds one more. So do the chord's *required tones*
+  (`requiredTones`): all but the `optional` intervals of its `CHORDS` entry, such as the 5th of
+  `dom7`. Only if no shape on the whole neck sounds them all does the search repeat without that
+  filter; `omits` names what a shape leaves out in both cases
+  ([TICKET-037](wayfinder/tickets/037-more-chords.md)). Root-in-bass is a *score*; bass-in-bass is
   a *filter*, and the two never both apply. *One-mute rule:* played strings are adjacent, except
   that a chord with 4+ pitch classes (a foreign bass counts as one) or with no 5th also gets shapes
   with exactly one muted string between played ones, at most 4 played strings and none open.

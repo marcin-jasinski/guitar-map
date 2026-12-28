@@ -16,6 +16,7 @@
     defaultBass,
     diatonicTriads,
     notePc,
+    requiredTones,
     type Tuning,
   } from './lib/theory';
   import { fileSlug } from './lib/export';
@@ -108,7 +109,9 @@
       : undefined,
   );
   let voicings = $derived(
-    oneChord ? chordVoicings(tuning, dots, notePc(contentRoot(content)), bassPc) : [],
+    oneChord && slot1
+      ? chordVoicings(tuning, dots, notePc(slot1.root), requiredTones(slot1.root, slot1.type), bassPc)
+      : [],
   );
   // A bass the neck cannot put underneath the chord: there is nothing to step
   // through, so the stepper goes away and the hint says why (TICKET-029).
@@ -549,7 +552,7 @@
         Notes in the position. Click a fret to move it; ← → nudge it. Click any note to hear it.
       {/if}
       {#if neck.omits.length}
-        <span class="omit">Nothing complete fits here — omits {neck.omits.join(', ')}.</span>
+        <span class="omit">This shape omits {neck.omits.join(', ')}.</span>
       {/if}
     </p>
     <ul class="legend">

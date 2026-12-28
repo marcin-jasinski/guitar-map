@@ -14,7 +14,7 @@ import {
   playedPitches,
   type Board,
 } from './view';
-import { CHORDS, PRESET_TUNINGS, ROOTS, bassOptions, chordSymbol, fretMidi, notePc } from './theory';
+import { CHORDS, PRESET_TUNINGS, ROOTS, bassOptions, chordNotes, chordSymbol, fretMidi, notePc, requiredTones, type Tuning } from './theory';
 import type { Content, Display } from './store.svelte';
 
 const standard = PRESET_TUNINGS[0];
@@ -136,7 +136,7 @@ describe('which positions get drawn', () => {
 
   test('a single chord ignores the window and follows its shape index instead', () => {
     const dots = noteMap(chord, 'names');
-    const shapes = chordVoicings(standard, dots, notePc('C'));
+    const shapes = chordVoicings(standard, dots, notePc('C'), requiredTones('C', 'major'));
     const first = board(standard, { startFret: 5, width: 5 }, chord, dots, POS);
     const same = board(standard, { startFret: 17, width: 4 }, chord, dots, POS);
     expect([...same.cells]).toEqual([...first.cells]);
@@ -384,7 +384,7 @@ describe('chord voicings are playable', () => {
       const c: Content = { kind: 'chord', slots: [{ root, type, bass }] };
       const dots = noteMap(c, 'names');
       const bassPc = bassOptions(root, type)[bass].pc;
-      const shapes = chordVoicings(standard, dots, notePc(root), bassPc);
+      const shapes = chordVoicings(standard, dots, notePc(root), requiredTones(root, type), bassPc);
       const label = chordSymbol(root, type, bass);
 
       expect(shapes.length, label).toBeGreaterThan(0);
@@ -421,7 +421,7 @@ describe('partial barres and one interior mute (TICKET-032 §4)', () => {
   const boards = (root: string, type: string, bass?: number): Board[] => {
     const c: Content = { kind: 'chord', slots: [{ root, type, bass }] };
     const bassPc = bass === undefined ? undefined : bassOptions(root, type)[bass].pc;
-    return chordVoicings(standard, noteMap(c, 'names'), notePc(root), bassPc);
+    return chordVoicings(standard, noteMap(c, 'names'), notePc(root), requiredTones(root, type), bassPc);
   };
   /** Low string first, null for a string that is not played. */
   const fretsOf = (b: Board): Frets => {
@@ -496,8 +496,13 @@ describe('partial barres and one interior mute (TICKET-032 §4)', () => {
       expect(cellMidis(standard, b.cells)[0] % 12, fretsOf(b).join('-')).toBe(notePc('D'));
     }
     expect(shapes('C', 'major', 4).filter((s) => interiorMutes(s) > 0)).toEqual([]);
-    // C/B♭ and C7/B♭ are the same four notes, so they are the same shapes.
-    expect(shapes('C', 'major', 10)).toEqual(shapes('C', 'dom7', 10));
+    // C/B♭ and C7/B♭ are the same four notes, but only C7 may drop its 5th (TICKET-037).
+    const slash = boards('C', 'major', 10);
+    const seventh = boards('C', 'dom7', 10);
+    expect(slash.length).toBeGreaterThan(0);
+    expect(slash.filter((b) => b.omits.includes('G'))).toEqual([]);
+    expect(seventh.some((b) => b.omits.includes('G'))).toBe(true);
+    expect(seventh.length).toBeGreaterThan(slash.length);
   });
 
   test('no shape of any triad with a 5th has an interior mute, on any root', () => {
@@ -542,6 +547,69 @@ describe('partial barres and one interior mute (TICKET-032 §4)', () => {
   });
 });
 
+describe('required chord tones (TICKET-037)', () => {
+  test('every type on every root has a shape, and none omits a required tone', () => {
+    for (const type of Object.keys(CHORDS)) {
+      for (const root of ROOTS) {
+        const required = requiredTones(root, type);
+        const dots = noteMap({ kind: 'chord', slots: [{ root, type }] }, 'names');
+        const shapes = chordVoicings(standard, dots, notePc(root), required);
+        expect(shapes.length, root + type).toBeGreaterThan(0);
+        for (const s of shapes) {
+          const pcs = cellMidis(standard, s.cells).map((m) => m % 12);
+          expect(pcs, `${root}${type} ${[...s.cells]}`).toEqual(expect.arrayContaining(required));
+        }
+      }
+    }
+  });
+
+  test('where no shape sounds every required tone, the search drops the filter and omits says so', () => {
+    // Four strings in unison: a 5-fret window reaches at most two tones of C°7.
+    const unison: Tuning = { strings: Array.from({ length: 4 }, () => ({ note: 'C', octave: 3 })) };
+    const dots = noteMap({ kind: 'chord', slots: [{ root: 'C', type: 'dim7' }] }, 'names');
+    const shapes = chordVoicings(unison, dots, notePc('C'), requiredTones('C', 'dim7'));
+    expect(shapes.length).toBeGreaterThan(0);
+    expect(shapes).toEqual(chordVoicings(unison, dots, notePc('C'), []));
+    for (const s of shapes) {
+      const pcs = cellMidis(unison, s.cells).map((m) => m % 12);
+      const silent = chordNotes('C', 'dim7').filter((n) => !pcs.includes(n.pc));
+      expect(silent.length).toBeGreaterThan(0);
+      expect([...s.omits].sort()).toEqual(silent.map((n) => n.name).sort());
+    }
+  });
+
+  test('the fallback search still puts a slash bass underneath', () => {
+    const unison: Tuning = { strings: Array.from({ length: 4 }, () => ({ note: 'C', octave: 3 })) };
+    const dots = noteMap({ kind: 'chord', slots: [{ root: 'C', type: 'dim7', bass: 9 }] }, 'names');
+    const bassPc = bassOptions('C', 'dim7')[9].pc;
+    const shapes = chordVoicings(unison, dots, notePc('C'), requiredTones('C', 'dim7'), bassPc);
+    expect(shapes.length).toBeGreaterThan(0);
+    for (const s of shapes) {
+      expect(s.omits.length, `${[...s.cells]}`).toBeGreaterThan(0);
+      expect(cellMidis(unison, s.cells)[0] % 12, `${[...s.cells]}`).toBe(bassPc);
+    }
+  });
+
+  test('the board steps through the same shapes as the stepper', () => {
+    const slots = [
+      { root: 'C', type: 'dom7' },
+      { root: 'C', type: 'major', bass: 10 },
+      { root: 'E♭', type: 'maj7 shell' },
+    ];
+    for (const slot of slots) {
+      const c: Content = { kind: 'chord', slots: [slot] };
+      const dots = noteMap(c, 'names');
+      const { root, type, bass } = slot;
+      const bassPc = bass === undefined ? undefined : bassOptions(root, type)[bass].pc;
+      const shapes = chordVoicings(standard, dots, notePc(root), requiredTones(root, type), bassPc);
+      shapes.forEach((shape, anchor) => {
+        const drawn = board(standard, win, c, dots, { mode: 'position', octaves: 1, anchor });
+        expect(drawn, `${chordSymbol(root, type, bass)} ${anchor}`).toEqual(shape);
+      });
+    }
+  });
+});
+
 describe('playback note selection (§6)', () => {
   /** The cells a position window draws for a chord, which is what playback reads. */
   const windowCells = (root: string, type: string, startFret: number, t = standard) => {
@@ -568,7 +636,7 @@ describe('playback note selection (§6)', () => {
     // And the same for a stepped voicing, where no window moves at all — the bug
     // that pinned playback to frets 5–9 however far up the neck the shape went.
     const dots = noteMap({ kind: 'chord', slots: [{ root: 'C', type: 'major' }] }, 'names');
-    const shapes = chordVoicings(standard, dots, notePc('C'));
+    const shapes = chordVoicings(standard, dots, notePc('C'), requiredTones('C', 'major'));
     const lows = shapes.map((s) => chordVoicing(standard, s.cells, 'C', 'major')[0]);
     expect(new Set(lows).size).toBeGreaterThan(1);
     expect(lows.at(-1)!).toBeGreaterThan(lows[0]);
@@ -578,7 +646,7 @@ describe('playback note selection (§6)', () => {
     // E♭/F: F is no tone of E♭ major, so filtering cells by chord tones alone
     // drops it — you would see the slash and hear a plain E♭.
     const c: Content = { kind: 'chord', slots: [{ root: 'E♭', type: 'major', bass: 2 }] };
-    const shape = chordVoicings(standard, noteMap(c, 'names'), notePc('E♭'), notePc('F'))[0];
+    const shape = chordVoicings(standard, noteMap(c, 'names'), notePc('E♭'), requiredTones('E♭', 'major'), notePc('F'))[0];
     const v = chordVoicing(standard, shape.cells, 'E♭', 'major', 2);
     expect(v.map((m) => m % 12)).toContain(notePc('F'));
   });

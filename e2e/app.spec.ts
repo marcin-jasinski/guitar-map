@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { dot, drag, expect, gaps, loadAudio, neck, openProgression, played, strums, tab, test } from './fixtures';
+import { dot, drag, expect, gaps, hashOf, loadAudio, neck, openInTab, openProgression, played, STANDARD, strums, tab, test } from './fixtures';
 
 const stored = (page: Page, key: string) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
@@ -414,4 +414,40 @@ test('stepping a progression follows the chords, and opens one in the Chord tab'
   await expect(app.getByRole('button', { name: 'Play D7' })).toBeVisible();
   await app.getByRole('button', { name: 'Open D7 in the Chord tab' }).click();
   await expect(app.getByRole('heading', { level: 2 })).toHaveText('D7');
+});
+
+test('the stepper offers the shapes the neck draws, and a shape names what it omits', async ({ app }) => {
+  const open = (type: string) =>
+    openInTab(app, hashOf({
+      tuning: STANDARD,
+      content: { kind: 'chord', slots: [{ root: 'C', type, bass: 10 }] },
+      display: { mode: 'position', octaves: 1, anchor: 0 },
+    }));
+  /** Steps through every shape, giving the dots and the hint of each. */
+  const walk = async () => {
+    const count = Number((await app.getByText(/^Shape 1 of/).innerText()).match(/of (\d+)/)![1]);
+    const seen: { dots: string; hint: string }[] = [];
+    for (let i = 1; i <= count; i++) {
+      if (i > 1) await app.getByRole('button', { name: 'Next', exact: true }).click();
+      await expect(app.getByText(`Shape ${i} of ${count},`)).toBeVisible();
+      const labels = await neck(app).getByRole('button').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+      seen.push({ dots: labels.join('|'), hint: await app.locator('p.hint').innerText() });
+    }
+    return seen;
+  };
+
+  // C/B♭ needs its 5th. A stepper with more shapes than the neck would draw its last one twice.
+  await open('major');
+  await expect(app.getByRole('heading', { level: 2 })).toContainText('C/B♭');
+  const slash = await walk();
+  expect(new Set(slash.map((s) => s.dots)).size).toBe(slash.length);
+  expect(slash.filter((s) => s.hint.includes('omits'))).toEqual([]);
+
+  // C7/B♭ may leave it out.
+  await open('dom7');
+  await expect(app.getByRole('heading', { level: 2 })).toContainText('C7/B♭');
+  const seventh = await walk();
+  expect(new Set(seventh.map((s) => s.dots)).size).toBe(seventh.length);
+  expect(seventh.some((s) => s.hint.includes('This shape omits G.'))).toBe(true);
+  expect(seventh.filter((s) => s.hint.includes('Nothing complete'))).toEqual([]);
 });

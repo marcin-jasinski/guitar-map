@@ -10,6 +10,7 @@ import {
   midiOf,
   notePc,
   pitchFromMidi,
+  requiredTones,
   scaleNotes,
   spell,
 } from './theory';
@@ -92,6 +93,24 @@ describe('interval + degree labels', () => {
   test('roles drive colour: root / 3rd / 5th / 7th', () => {
     expect(chordNotes('C', 'maj7').map((n) => n.role)).toEqual(['root', '3rd', '5th', '7th']);
     expect(chordNotes('C', 'sus4').map((n) => n.role)).toEqual(['root', 'other', '5th']);
+  });
+});
+
+describe('optional chord tones (TICKET-037)', () => {
+  test('of the first 16 types, only maj7, min7 and dom7 may drop a tone: the 5th', () => {
+    const first16 = [
+      'major', 'minor', 'dim', 'aug', 'maj7', 'min7', 'dom7', 'm7♭5', 'dim7',
+      'sus2', 'sus4', '6', 'add9', 'maj7 shell', 'dom7 shell', 'min7 shell',
+    ];
+    for (const type of first16) {
+      const expected = ['maj7', 'min7', 'dom7'].includes(type) ? [7] : undefined;
+      expect(CHORDS[type].optional, type).toEqual(expected);
+    }
+  });
+
+  test('required tones are the pitch classes of the others', () => {
+    expect(requiredTones('B♭', 'dom7')).toEqual([notePc('B♭'), notePc('D'), notePc('A♭')]);
+    expect(requiredTones('B♭', 'major')).toEqual([notePc('B♭'), notePc('D'), notePc('F')]);
   });
 });
 

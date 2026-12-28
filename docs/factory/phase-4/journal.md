@@ -6,3 +6,7 @@
 2026-12-28T18:22:17+01:00 Q02 decided judge votes=B:1 changes=0 -> Add to overlay with nothing parked opens the Chord tab with the new chord alone (local)
 2026-12-28T18:24:05+01:00 Q01 decided unanimous votes=C:3 changes=0 -> octave path: strict rule first, uncapped stretched walk only when no root completes; figures recomputed by the judge (local)
 2026-12-28T18:29:56+01:00 - ticket-writer@opus: 11 tickets P4-01..P4-11, no coverage gaps
+2026-12-28T18:32:44+01:00 P4-01 implement@inherit DONE (375 unit, 50 e2e)
+2026-12-28T18:34:57+01:00 P4-01 test@sonnet r1 PASS (376 unit, 51 e2e); test-guard clean
+2026-12-28T18:35:52+01:00 P4-01 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
+2026-12-28T18:35:52+01:00 P4-01 gate PASS, committing

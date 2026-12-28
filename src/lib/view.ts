@@ -12,6 +12,7 @@ import {
   diatonicTriads,
   fretMidi,
   notePc,
+  requiredTones,
   scaleNotes,
   type FretWindow,
   type Note,
@@ -164,8 +165,9 @@ export type Barre = { fret: number; from: number; to: number };
 export type Board = {
   cells: Set<string>;
   barre: Barre | null;
-  /** Chord tones the chosen voicing leaves out — sometimes nothing complete is
-   *  reachable in the window, and saying so beats quietly showing a lie. */
+  /** Chord tones the chosen voicing leaves out: optional ones, or any where the
+   *  neck has no shape with every required tone (TICKET-037). Saying so beats
+   *  quietly showing a lie. */
   omits: string[];
   /** Other roots the octave view could start from, as cell → anchor index.
    *  Drawn faintly: they say "the shape also lives here" without competing
@@ -309,7 +311,7 @@ export function board(
   if (content.kind === 'chord' && content.slots.length === 1) {
     const { root, type, bass } = content.slots[0];
     const bassPc = bass === undefined ? undefined : bassOptions(root, type)[bass].pc;
-    const shapes = chordVoicings(tuning, dots, notePc(root), bassPc);
+    const shapes = chordVoicings(tuning, dots, notePc(root), requiredTones(root, type), bassPc);
     // A bass can be unreachable — the empty board is the honest answer, and the
     // caller says so rather than drawing a shape that isn't the chord.
     return (
@@ -403,7 +405,8 @@ const MAX_PLAYED_WITH_MUTE = 4;
  * and keep the most playable one. Brute force is fine here: a chord offers at
  * most a couple of frets per string, so this is a few thousand cheap checks.
  *
- * Hard requirements — the root must sound, the played strings must be adjacent
+ * Hard requirements — the root and every `required` pitch class must sound
+ * (TICKET-037), the played strings must be adjacent
  * (no muted string in the middle), and the shape must fit one hand. `oneMute`
  * searches the other kind of shape instead: exactly one muted string between
  * played ones, few strings and none of them open (TICKET-032 §4). A slash
@@ -417,6 +420,7 @@ function voicing(
   win: FretWindow,
   dots: Map<number, Dot>,
   rootPc: number,
+  required: number[],
   bassPc: number | undefined,
   oneMute: boolean,
 ): Board | null {
@@ -444,7 +448,7 @@ function voicing(
 
     const midis = played.map((s) => fretMidi(tuning, s, shape[s]!));
     const pcs = midis.map((m) => m % 12);
-    if (!pcs.includes(rootPc)) return;
+    if (!pcs.includes(rootPc) || !required.every((pc) => pcs.includes(pc))) return;
 
     // Lowest by pitch, not by string index: a custom tuning may run out of
     // ascending order (tuningWarnings only warns), and then the two disagree.
@@ -501,11 +505,16 @@ const VOICING_WINDOW = 5;
  * more pitch classes, or with no 5th, also gets the best one with a single muted
  * string inside, such as the G7 shell `3-x-3-4-x-x`; plain triads would only fill
  * up with near-duplicates (TICKET-032 §4).
+ *
+ * Only shapes that sound every pitch class in `required` are offered. Where the
+ * whole neck has none, the search repeats without that filter, and each shape's
+ * `omits` names what is missing (TICKET-037).
  */
 export function chordVoicings(
   tuning: Tuning,
   dots: Map<number, Dot>,
   rootPc: number,
+  required: number[],
   bassPc?: number,
 ): Board[] {
   // A foreign bass counts as a pitch class on purpose (CONTEXT.md, Slash chord). It
@@ -516,7 +525,7 @@ export function chordVoicings(
   const out: Board[] = [];
   for (let startFret = 0; startFret + VOICING_WINDOW - 1 <= LAST_FRET; startFret++) {
     for (const mute of oneMute ? [false, true] : [false]) {
-      const found = voicing(tuning, { startFret, width: VOICING_WINDOW }, dots, rootPc, bassPc, mute);
+      const found = voicing(tuning, { startFret, width: VOICING_WINDOW }, dots, rootPc, required, bassPc, mute);
       if (!found) continue;
       const key = [...found.cells].sort().join('|');
       if (seen.has(key)) continue;
@@ -524,7 +533,7 @@ export function chordVoicings(
       out.push(found);
     }
   }
-  return out;
+  return out.length || !required.length ? out : chordVoicings(tuning, dots, rootPc, [], bassPc);
 }
 
 // ---- playback note selection (§6) ---------------------------------------------

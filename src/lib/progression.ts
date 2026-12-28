@@ -13,6 +13,7 @@ import {
   fretMidi,
   note,
   notePc,
+  requiredTones,
   scaleNotes,
   spell,
   type Note,
@@ -376,7 +377,7 @@ export const guideCells = (tuning: Tuning, frets: (number | null)[], guides: num
 export function chordCandidates(tuning: Tuning, key: Key, chord: Chord): (number | null)[][] {
   const root = chordRoot(key, chord);
   const dots = noteMap({ kind: 'chord', slots: [{ root, type: chord.quality }] }, 'names');
-  const all = chordVoicings(tuning, dots, notePc(root)).map((b) => {
+  const all = chordVoicings(tuning, dots, notePc(root), requiredTones(root, chord.quality)).map((b) => {
     const frets: (number | null)[] = new Array(tuning.strings.length).fill(null);
     for (const cell of b.cells) {
       const [s, f] = cell.split(':').map(Number);
