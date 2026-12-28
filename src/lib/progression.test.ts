@@ -199,6 +199,72 @@ test('an unsupported suffix parses to null (the caller warns, stores nothing)', 
   expect(parseChord(C_MAJ, 'Fm6/9')).toBeNull();
 });
 
+test('every chord type round-trips on a flat root too (TICKET-037)', () => {
+  for (const quality of Object.keys(CHORDS) as Chord['quality'][]) {
+    const ch: Chord = { degree: 7, quality, alter: -1 };
+    expect(parseChord(C_MAJ, chordSymbolOf(C_MAJ, ch)), quality).toEqual(ch);
+  }
+});
+
+test.each<[string, Chord['quality']]>([
+  ['CM7', 'maj7'],
+  ['CMaj7', 'maj7'],
+  ['CΔ', 'maj7'],
+  ['CΔ7', 'maj7'],
+  ['Cmin', 'minor'],
+  ['C-', 'minor'],
+  ['Cmin7', 'min7'],
+  ['C-7', 'min7'],
+  ['Cø', 'm7♭5'],
+  ['Cø7', 'm7♭5'],
+  ['C69', '6/9'],
+  ['C7alt', '7♯9'],
+  ['C7(b9)', '7♭9'],
+  ['C7(♭9)', '7♭9'],
+  ['C7(#9)', '7♯9'],
+  ['Cm(maj7)', 'mMaj7'],
+  // The prefixes combine with the other suffixes.
+  ['C-9', 'm9'],
+  ['Cmin9', 'm9'],
+  ['CM9', 'maj9'],
+  ['Cm7(b5)', 'm7♭5'],
+  ['C-(maj7)', 'mMaj7'],
+])('the common spelling %s is read as %s (TICKET-037)', (symbol, quality) => {
+  expect(parseChord(C_MAJ, symbol)).toEqual({ degree: 1, quality });
+});
+
+// The spellings of the ticket's goal, where the root is not C.
+test.each<[string, Chord]>([
+  ['A-7', { degree: 6, quality: 'min7' }],
+  ['Bø', { degree: 7, quality: 'm7♭5' }],
+  ['G7(b9)', { degree: 5, quality: '7♭9' }],
+  ['Bbm7(b5)', { degree: 7, quality: 'm7♭5', alter: -1 }],
+  [' f#-(maj7) ', { degree: 4, quality: 'mMaj7', alter: 1 }],
+])('%s is read with its own root (TICKET-037)', (symbol, chord) => {
+  expect(parseChord(C_MAJ, symbol)).toEqual(chord);
+});
+
+test.each<[string, Chord['quality']]>([
+  ['Cdim7', 'dim7'],
+  ['Cdim', 'dim'],
+  ['Caug', 'aug'],
+  ['Cm7b5', 'm7♭5'],
+  ['C7#9', '7♯9'],
+  ['cm7', 'min7'],
+  ['Cmaj7 (shell)', 'maj7 shell'],
+  ['C7 (shell)', 'dom7 shell'],
+  ['Cm7 (shell)', 'min7 shell'],
+])('%s is still read as %s', (symbol, quality) => {
+  expect(parseChord(C_MAJ, symbol)).toEqual({ degree: 1, quality });
+});
+
+test.each(['Fm6/9', 'Cmaj13', 'G7♭9♯5', 'C7(b9', 'C(shell)', 'CM', 'Cmaj'])(
+  '%s stays outside the vocabulary (TICKET-037)',
+  (symbol) => {
+    expect(parseChord(C_MAJ, symbol)).toBeNull();
+  },
+);
+
 // ---- voicing chain (spec §5, TICKET-024) ----------------------------------------
 
 const STD = PRESET_TUNINGS[0];

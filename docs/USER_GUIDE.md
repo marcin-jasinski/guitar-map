@@ -23,6 +23,9 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
   voicing that no longer fits, after a change of tuning, string count or major/minor, is ignored:
   the chord gets an automatic voicing and a note below the neck names it. The pin is kept, so it
   comes back when you undo the change.
+  You can also type a chord symbol, such as `Dm7`. Common spellings work too: `M7`, `Maj7` or `Δ` for
+  `maj7`; `min` or `-` for `m`, as in `C-7`; `dim`, `aug` and `ø`; `69` for `6/9`; `7alt` for `7♯9`;
+  `#` and `b` for `♯` and `♭`; and parentheses, as in `G7(b9)` or `Cm(maj7)`.
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
 brings back the view you were on, tuning included; the other tabs start fresh.

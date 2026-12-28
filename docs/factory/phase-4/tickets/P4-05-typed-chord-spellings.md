@@ -1,7 +1,7 @@
 ---
 id: P4-05
 title: Accept common spellings of typed chord symbols, and close TICKET-037
-status: ready
+status: done
 plan_tasks: [4.3]
 decisions: []
 spec: []
@@ -42,16 +42,16 @@ No protocol decision.
 - `Δ` alone and `Δ7` both mean maj7. A bare `CM` or `Cmaj` is not in the brief and stays unsupported.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-037): each of these parses to the type named: `CM7`, `CMaj7`, `CΔ` → `maj7`; `Cmin`, `C-` → `minor`; `Cmin7`, `C-7` → `min7`; `Cø`, `Cø7` → `m7♭5`; `C69` → `6/9`; `C7alt` → `7♯9`;
+- [x] AC1 (TICKET-037): each of these parses to the type named: `CM7`, `CMaj7`, `CΔ` → `maj7`; `Cmin`, `C-` → `minor`; `Cmin7`, `C-7` → `min7`; `Cø`, `Cø7` → `m7♭5`; `C69` → `6/9`; `C7alt` → `7♯9`;
       `C7(b9)`, `C7(♭9)` → `7♭9`; `C7(#9)` → `7♯9`; `Cm(maj7)` → `mMaj7`.
-- [ ] AC2: the prefixes combine with other suffixes: `C-9` and `Cmin9` → `m9`; `CM9` → `maj9`; `Cm7(b5)` → `m7♭5`; `C-(maj7)` → `mMaj7`.
-- [ ] AC3 (TICKET-037): everything accepted today still works: `Cdim7`, `Cdim`, `Caug`, ASCII accidentals, a lower-case root letter and the three `(shell)` symbols.
-- [ ] AC4: for all 33 types, the type's own symbol parses back to that type, on a natural and on a flat root.
-- [ ] AC5: symbols outside the vocabulary are still `null`: `Fm6/9`, `Cmaj13`, `G7♭9♯5`, `C7(b9`, `C(shell)`.
-- [ ] AC6: `docs/USER_GUIDE.md` lists the accepted spellings, briefly.
-- [ ] AC7 (brief, "Done when"): every criterion of TICKET-037 is met. `wayfinder/tickets/037-more-chords.md` has its proven boxes ticked, ends with `## Resolution` (what changed, decisions taken, the time for G13
+- [x] AC2: the prefixes combine with other suffixes: `C-9` and `Cmin9` → `m9`; `CM9` → `maj9`; `Cm7(b5)` → `m7♭5`; `C-(maj7)` → `mMaj7`.
+- [x] AC3 (TICKET-037): everything accepted today still works: `Cdim7`, `Cdim`, `Caug`, ASCII accidentals, a lower-case root letter and the three `(shell)` symbols.
+- [x] AC4: for all 33 types, the type's own symbol parses back to that type, on a natural and on a flat root.
+- [x] AC5: symbols outside the vocabulary are still `null`: `Fm6/9`, `Cmaj13`, `G7♭9♯5`, `C7(b9`, `C(shell)`.
+- [x] AC6: `docs/USER_GUIDE.md` lists the accepted spellings, briefly.
+- [x] AC7 (brief, "Done when"): every criterion of TICKET-037 is met. `wayfinder/tickets/037-more-chords.md` has its proven boxes ticked, ends with `## Resolution` (what changed, decisions taken, the time for G13
       on an 8-string tuning, manual checks still open: none) and has `status: closed`. Task 4.3 is ticked in `docs/plan.md`.
-- [ ] AC8 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC8 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1–AC5: `src/lib/progression.test.ts`, as tables. The existing back-analysis tests stay unchanged; `Cmaj13` and `G7♭9♯5` may already be there from P4-03.
@@ -74,3 +74,24 @@ For the Resolution, check against the code and the Notes of P4-01 to P4-04, and 
 - Labels: `9sus4` shows `9` because it has a 7th, though no 3rd; the existing `add9` changed from `2` to `9`.
 - `V7♭5/V` is a secondary dominant: a diminished quality now needs the ♭3 as well.
 - Existing tests changed on purpose, each named with its reason: the C/B♭ assertion in `view.test.ts` (P4-01), `C13` and `G7♯9` in `progression.test.ts` (P4-03), and any other the Notes name.
+
+Implementation:
+- Decided: `CmM7`, `CmΔ` and `C-maj7` stay `null`, because the ticket makes `M`/`Δ` prefixes of the suffix and names only `m(maj7)`.
+- Decided: a new test covers the flat root of AC4, because the existing round-trip test already covers a natural one and stays unchanged.
+- Measured, G13 on 8 strings, uncached, two series of 15 runs: medians 85.9 and 78.4 ms pruned, 143.6 and 140.1 ms unpruned (throwaway test, removed).
+- No existing test changed. `CONTEXT.md` unchanged: no term or module changed.
+
+AC → test (tester, round 1):
+- AC1: `progression.test.ts` "the common spelling %s is read as %s"; "%s is read with its own root" (added: the Goal's `A-7`, `Bø`, `G7(b9)`, roots other than C).
+- AC2: same "common spelling" table (`C-9`, `Cmin9`, `CM9`, `Cm7(b5)`, `C-(maj7)`).
+- AC3: `progression.test.ts` "%s is still read as %s"; "back-analysis round-trips through the symbol".
+- AC4: `progression.test.ts` "every chord type round-trips through its symbol" (natural) and "... on a flat root too".
+- AC5: `progression.test.ts` "%s stays outside the vocabulary"; "an unsupported suffix parses to null".
+- AC6: read `docs/USER_GUIDE.md` (Progression bullet).
+- AC7: TICKET-037 boxes checked against `theory.test.ts` (spelling, labels), `view.test.ts` ("required chord tones", "pruning and remembering"), `progression.test.ts` (guide voices for 33); Resolution, `closed` and plan 4.3 read in the diff.
+- AC8: gate run: check ok, 531 unit tests, 52 browser tests.
+
+### Deferred findings
+- spec-security/S1 minor 0.95 wayfinder/tickets/037-more-chords.md:139: The Resolution understates which old chord favorites shift; it names only `maj7 shell` and slash chords over a foreign bass, but ordinary inversions (a chord tone in the bass) of 6, 7th and add9 chords shift too.
+
+- Orchestrator: deferred finding S1 (spec-security) was applied, wording only, in the TICKET-037 Resolution. The answer in Q04 has the same understatement.

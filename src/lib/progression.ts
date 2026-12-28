@@ -246,16 +246,35 @@ export const SUPPORTED_SUFFIXES = Object.values(CHORDS)
   .join(', ');
 
 /**
+ * A typed suffix, accidentals normalised, in the spelling `CHORDS` uses (TICKET-037).
+ * Case matters: `M7` is maj7, `m7` is minor. Parentheses go only around alterations
+ * and `maj7`, so `maj7 (shell)` stays whole. Anything else passes through unchanged.
+ */
+const shippedSuffix = (typed: string) =>
+  typed
+    .replace(/^dim7$/, '°7')
+    .replace(/^dim$/, '°')
+    .replace(/^aug$/, '+')
+    .replace(/^ø7?$/, 'm7♭5')
+    .replace(/^69$/, '6/9')
+    .replace(/^7alt$/, '7♯9')
+    .replace(/^Δ$/, 'maj7')
+    .replace(/^(Maj|M|Δ)/, 'maj')
+    .replace(/^(min|-)/, 'm')
+    .replace(/\(([♭♯]\d+)\)/g, '$1')
+    .replace(/\(maj7\)/, 'Maj7');
+
+/**
  * Back-analyse a typed chord symbol to a numeral (§1): the typed letter picks the
  * degree (so in C major `C♯` is ♯I and `D♭` is ♭II), the accidental sets `alter`,
- * and the suffix must match a shipped `CHORDS` suffix. Returns null for anything
+ * and the suffix, once in its shipped spelling, must match one in `CHORDS`. Returns null for anything
  * outside the vocabulary — the caller warns softly and stores nothing.
  */
 export function parseChord(key: Key, text: string): Chord | null {
   const m = text.trim().match(/^([A-Ga-g])([#♯b♭𝄪𝄫]*)(.*)$/);
   if (!m) return null;
   const rootName = m[1].toUpperCase() + norm(m[2]);
-  const suffix = norm(m[3]).trim().replace(/^dim7$/, '°7').replace(/^dim$/, '°').replace(/^aug$/, '+');
+  const suffix = shippedSuffix(norm(m[3]).trim());
   const entry = Object.entries(CHORDS).find(([, f]) => f.suffix === suffix);
   if (!entry) return null;
 
