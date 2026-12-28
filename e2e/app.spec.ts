@@ -404,6 +404,89 @@ test('the degree chips switch between triads and 7ths, and a refresh keeps the c
   await expect(sizes).toBeHidden();
 });
 
+test('a scale degree opens in the Chord tab or joins its overlay, up to three chords', async ({ app }) => {
+  const open = app.getByRole('button', { name: 'Open in Chord tab' });
+  const add = app.getByRole('button', { name: 'Add to overlay' });
+  const hint = app.getByText('The Chord tab already has three chords');
+  const chip = (name: RegExp) => app.locator('.chips').getByRole('button', { name });
+  const showsSlots = async (slots: [string, string][]) => {
+    await expect(tab(app, 'chord')).toHaveAttribute('aria-selected', 'true');
+    await expect(app.getByLabel(/^Chord \d root$/)).toHaveCount(slots.length);
+    for (const [i, [root, type]] of slots.entries()) {
+      await expect(app.getByLabel(`Chord ${i + 1} root`)).toHaveValue(root);
+      await expect(app.getByLabel(`Chord ${i + 1} type`)).toHaveValue(type);
+    }
+  };
+
+  await expect(chip(/^V\s*G$/)).toBeVisible();
+  await expect(open).toBeHidden();
+  await expect(add).toBeHidden();
+  await chip(/^V\s*G$/).click();
+  await expect(open).toBeVisible();
+  // The Chord tab has not been open yet, so the chord comes alone, without the default C major.
+  await add.click();
+  await showsSlots([['G', 'major']]);
+
+  await app.getByLabel('Chord 1 root').selectOption('E♭');
+  await app.getByLabel('Chord 1 type').selectOption('min7');
+  await app.getByRole('button', { name: '+ Add chord' }).click();
+  await app.getByLabel('Chord 2 root').selectOption('A');
+  await app.getByLabel('Chord 2 type').selectOption('sus4');
+  await tab(app, 'scale').click();
+  await app.getByRole('button', { name: '7ths', exact: true }).click();
+  await expect(hint).toBeHidden();
+  await add.click();
+  await showsSlots([['E♭', 'min7'], ['A', 'sus4'], ['G', 'dom7']]);
+
+  await tab(app, 'scale').click();
+  await expect(add).toBeDisabled();
+  await expect(hint).toBeVisible();
+  await open.click();
+  await showsSlots([['G', 'dom7']]);
+});
+
+test('a degree spelled outside the root menu opens under its enharmonic root, and a loaded overlay counts', async ({ app }) => {
+  const add = app.getByRole('button', { name: 'Add to overlay' });
+  const hint = app.getByText('The Chord tab already has three chords');
+
+  // A C major the player has seen is the tab's content: it is kept, with its bass.
+  const slash = app.getByLabel('Slash chord — bass note');
+  await tab(app, 'chord').click();
+  await slash.check();
+  const bass = await app.getByLabel('Bass note', { exact: true }).inputValue();
+  await tab(app, 'scale').click();
+  await app.getByLabel('Root note').selectOption('F♯');
+  await app.locator('.chips').getByRole('button', { name: /E♯°$/ }).click();
+  await add.click();
+  await expect(app.getByLabel('Chord 1 root')).toHaveValue('C');
+  await expect(app.getByLabel('Chord 2 root')).toHaveValue('F');
+  await expect(app.getByLabel('Chord 2 type')).toHaveValue('dim');
+  await app.getByRole('button', { name: 'Remove chord 2' }).click();
+  await expect(slash).toBeChecked();
+  await expect(app.getByLabel('Bass note', { exact: true })).toHaveValue(bass);
+
+  await tab(app, 'scale').click();
+  await app.getByRole('button', { name: 'Open in Chord tab' }).click();
+  await expect(app.getByLabel(/^Chord \d root$/)).toHaveCount(1);
+  await expect(app.getByLabel('Chord 1 root')).toHaveValue('F');
+  await expect(app.getByLabel('Chord 1 type')).toHaveValue('dim');
+
+  // Save three chords, then go back to one, so that only the favorite can fill the overlay.
+  const addChord = app.getByRole('button', { name: '+ Add chord' });
+  await addChord.click();
+  await addChord.click();
+  await app.getByRole('button', { name: '★ Save this view' }).click();
+  await app.getByRole('button', { name: 'Remove chord 3' }).click();
+  await app.getByRole('button', { name: 'Remove chord 2' }).click();
+  await tab(app, 'scale').click();
+  await expect(add).toBeEnabled();
+  await app.getByTitle('Load this view').click();
+  await expect(app.getByLabel('Chord 3 root')).toBeVisible();
+  await tab(app, 'scale').click();
+  await expect(add).toBeDisabled();
+  await expect(hint).toBeVisible();
+});
+
 test('an edit made while a fast progression loops is saved before Stop', async ({ app }) => {
   await loadAudio(app);
   // At 240 BPM one-beat chords move the step every 250 ms, sooner than the session is saved.

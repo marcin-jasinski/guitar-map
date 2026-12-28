@@ -98,7 +98,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] 4.3 Accept common spellings of typed chord symbols — TICKET-037
 - [x] 4.4 Add six scales without changing parent-scale inference — TICKET-042
 - [x] 4.5 Generalise diatonic triads to sevenths, with the Triads / 7ths switch — TICKET-038
-- [ ] 4.6 Open a scale degree in the Chord tab or add it to the overlay — TICKET-038
+- [x] 4.6 Open a scale degree in the Chord tab or add it to the overlay — TICKET-038
 - [ ] 4.7 List the scales that fit a chord — TICKET-038
 
 ### Done when

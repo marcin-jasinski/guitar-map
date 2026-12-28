@@ -12,6 +12,7 @@ import {
   diatonicTriads,
   freq,
   fretMidi,
+  menuRoot,
   midiOf,
   notePc,
   pitchFromMidi,
@@ -333,6 +334,29 @@ describe('diatonic chords (TICKET-038)', () => {
       if (sevenNote.includes(scale)) continue;
       expect(diatonicChords('C', scale, 3), scale).toEqual([]);
       expect(diatonicChords('C', scale, 4), scale).toEqual([]);
+    }
+  });
+});
+
+describe('menu roots (TICKET-038)', () => {
+  test('a root the menus offer is unchanged', () => {
+    expect(ROOTS.map(menuRoot)).toEqual(ROOTS);
+  });
+
+  test('any other name gives the enharmonic root, on its own side of the accidental', () => {
+    const cases = { 'E♯': 'F', 'B♯': 'C', 'C♭': 'B', 'F♭': 'E', 'F𝄪': 'G', 'B𝄫': 'A', 'C𝄫': 'B♭', 'E𝄪': 'F♯' };
+    for (const [name, root] of Object.entries(cases)) expect(menuRoot(name), name).toBe(root);
+  });
+
+  test('every degree of every 7-note scale on all 17 roots has a menu root of the same pitch', () => {
+    const sevenNote = Object.keys(SCALES).filter((s) => SCALES[s].intervals.length === 7);
+    for (const scale of sevenNote) {
+      for (const root of ROOTS) {
+        for (const { name, pc } of scaleNotes(root, scale)) {
+          expect(ROOTS, `${root} ${scale}: ${name}`).toContain(menuRoot(name));
+          expect(notePc(menuRoot(name)), `${root} ${scale}: ${name}`).toBe(pc);
+        }
+      }
     }
   });
 });

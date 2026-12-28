@@ -15,6 +15,7 @@
     chordSymbol,
     defaultBass,
     diatonicChords,
+    menuRoot,
     notePc,
     requiredTones,
     type Tuning,
@@ -27,6 +28,7 @@
     favoriteName,
     loadSession,
     saveSession,
+    type ChordSlot,
     type Content,
     type Display,
     type LabelMode,
@@ -77,7 +79,7 @@
   let tab = $state<Tab>(initial?.content.kind ?? 'scale');
   let content = $state<Content>(initial?.content ?? structuredClone(DEFAULT_CONTENT.scale));
   // Inactive tabs park their content here; the active tab's lives in `content`.
-  const stash: Partial<Record<Tab, Content>> = {};
+  const stash = $state<Partial<Record<Tab, Content>>>({});
   let win = $state(initial?.window ?? { startFret: 5, width: 5 });
   let labelMode = $state<LabelMode>(initial?.labelMode ?? 'names');
   // Default to the position: the whole neck at once is the reference view, not
@@ -143,6 +145,13 @@
   let degreeChords = $derived(
     content.kind === 'scale' ? diatonicChords(content.root, content.scale, sevenths ? 4 : 3) : [],
   );
+  // The selected degree's chord, under a root the Chord tab's menu offers (TICKET-038).
+  let degreeSlot = $derived.by((): ChordSlot | null => {
+    const picked = content.kind === 'scale' ? degreeChords[(content.degree ?? 0) - 1] : undefined;
+    return picked ? { root: menuRoot(picked.root), type: picked.type } : null;
+  });
+  // Empty until the Chord tab has been open: its default C major was never the player's choice.
+  let parkedSlots = $derived(stash.chord?.kind === 'chord' ? stash.chord.slots : []);
   let root = $derived(contentRoot(content));
   let slots = $derived(content.kind === 'chord' ? content.slots : []);
 
@@ -199,6 +208,11 @@
     stash[tab] = content;
     tab = c.kind;
     content = c;
+  }
+
+  /** Adds a chord to those the Chord tab holds, up to three, and goes there (TICKET-038). */
+  function addToOverlay(slot: ChordSlot) {
+    if (parkedSlots.length < 3) openContent({ kind: 'chord', slots: [...parkedSlots, slot] });
   }
 
   /** Selecting the same degree again clears it, back to the plain scale (§7). */
@@ -389,7 +403,15 @@
             </button>
           {/each}
         </div>
-        {#if content.degree}
+        {#if degreeSlot}
+          {@const slot = degreeSlot}
+          <div class="row">
+            <button class="grow" onclick={() => openContent({ kind: 'chord', slots: [slot] })}>Open in Chord tab</button>
+            <button class="grow" disabled={parkedSlots.length >= 3} onclick={() => addToOverlay(slot)}>Add to overlay</button>
+          </div>
+          {#if parkedSlots.length >= 3}
+            <p class="muted">The Chord tab already has three chords, the most an overlay can hold.</p>
+          {/if}
           <button class="wide" onclick={() => selectDegree(null)}>Clear {sevenths ? '7th' : 'triad'}</button>
         {/if}
       {/if}

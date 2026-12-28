@@ -1,7 +1,7 @@
 ---
 id: P4-10
 title: Open a scale degree in the Chord tab or add it to the overlay
-status: ready
+status: done
 plan_tasks: [4.6]
 decisions: [D02]
 spec: []
@@ -51,16 +51,16 @@ Implementation notes:
 - Do not remap the Progression tab's own link to the Chord tab: its spelling is deliberate.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-038): with a degree selected, the Scale tab shows "Open in Chord tab" and "Add to overlay"; without one, neither. They act on the chord the chips show, triad or 7th.
-- [ ] AC2 (TICKET-038): "Open in Chord tab" replaces the Chord tab's content with that chord alone and switches to it.
-- [ ] AC3 (TICKET-038, in the browser): "Add to overlay" keeps the chords already in the Chord tab, unchanged and in order, appends the new one and switches to it.
-- [ ] AC4 (D02): with nothing parked, "Add to overlay" gives exactly one slot, with the chosen chord.
-- [ ] AC5 (TICKET-038): with three chords parked, "Add to overlay" is disabled and a visible hint says why. "Open in Chord tab" still works. The state is right after a favorite with three chords was loaded and the player went back to the Scale tab.
-- [ ] AC6 (TICKET-038): a chord opened from F♯ major's 7th degree (E♯°) shows a valid root, F, in the Chord tab.
-- [ ] AC7 (Q07): for every degree of every 7-note scale on all 17 roots, `menuRoot` gives a name in `ROOTS` with the same pitch class. C𝄫 gives B♭, and names in `ROOTS` are unchanged.
-- [ ] AC8: `docs/USER_GUIDE.md` (Scale tab) describes both buttons, the limit of three, and in one sentence that the overlay starts with that chord if the Chord tab has not been opened yet. `CONTEXT.md` (Chord-slot root, `Content`) matches.
+- [x] AC1 (TICKET-038): with a degree selected, the Scale tab shows "Open in Chord tab" and "Add to overlay"; without one, neither. They act on the chord the chips show, triad or 7th.
+- [x] AC2 (TICKET-038): "Open in Chord tab" replaces the Chord tab's content with that chord alone and switches to it.
+- [x] AC3 (TICKET-038, in the browser): "Add to overlay" keeps the chords already in the Chord tab, unchanged and in order, appends the new one and switches to it.
+- [x] AC4 (D02): with nothing parked, "Add to overlay" gives exactly one slot, with the chosen chord.
+- [x] AC5 (TICKET-038): with three chords parked, "Add to overlay" is disabled and a visible hint says why. "Open in Chord tab" still works. The state is right after a favorite with three chords was loaded and the player went back to the Scale tab.
+- [x] AC6 (TICKET-038): a chord opened from F♯ major's 7th degree (E♯°) shows a valid root, F, in the Chord tab.
+- [x] AC7 (Q07): for every degree of every 7-note scale on all 17 roots, `menuRoot` gives a name in `ROOTS` with the same pitch class. C𝄫 gives B♭, and names in `ROOTS` are unchanged.
+- [x] AC8: `docs/USER_GUIDE.md` (Scale tab) describes both buttons, the limit of three, and in one sentence that the overlay starts with that chord if the Chord tab has not been opened yet. `CONTEXT.md` (Chord-slot root, `Content`) matches.
       Task 4.6 is ticked in `docs/plan.md`.
-- [ ] AC9: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC9: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC7: `src/lib/theory.test.ts`.
@@ -82,3 +82,17 @@ Implementation notes:
 
 ## Notes
 For the Resolution of TICKET-038 (written in P4-11): D02, and the root mapping with its one ambiguous name.
+Decided: `stash` is now `$state`, because then the overlay count follows every way of leaving the Chord tab, favorites and links included.
+Decided: the hint reads "The Chord tab already has three chords, the most an overlay can hold.", shown under the two buttons, in the style of the other sidebar hints.
+No existing test was changed.
+
+Tests (tester r1):
+- AC1: e2e 'a scale degree opens in the Chord tab or joins its overlay' (hidden without a degree, triad and 7th).
+- AC2: e2e 'a scale degree opens in the Chord tab or joins its overlay' (three slots become one).
+- AC3: e2e 'a scale degree opens in the Chord tab or joins its overlay' (two chords unchanged, third appended); e2e 'a degree spelled outside the root menu ... loaded overlay counts' (bass kept, ADDED).
+- AC4: e2e 'a scale degree opens in the Chord tab or joins its overlay' (fresh load, one slot). D02 seen C major is kept: e2e 'a degree spelled outside the root menu ... loaded overlay counts' (ADDED).
+- AC5: e2e 'a scale degree opens in the Chord tab or joins its overlay' (disabled, hint, Open works); e2e 'a degree spelled outside the root menu ... loaded overlay counts' (favorite).
+- AC6: e2e 'a degree spelled outside the root menu ... loaded overlay counts' (F dim through Open, and through Add, ADDED).
+- AC7: theory.test.ts 'menu roots (TICKET-038)'.
+- AC8: diff of USER_GUIDE.md, CONTEXT.md, plan.md read.
+- AC9: gate r1: check, unit 593, e2e 55 pass; the two degree tests 16/16 with --repeat-each=8.

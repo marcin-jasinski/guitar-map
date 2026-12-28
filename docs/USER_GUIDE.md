@@ -14,6 +14,10 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
   four notes, the 7th in its own color. The switch keeps the selected degree and is saved with the
   view. The switch and the chips only appear for seven-note
   scales (pentatonic, blues, whole-tone and diminished scales don't have one).
+  With a chip selected, **Open in Chord tab** shows that chord alone in the Chord tab, in place of what
+  was there. **Add to overlay** adds it to the chords already in the Chord tab, up to three; with three
+  there, the button is off and a line below it says why. If you have not opened the Chord tab yet, the
+  overlay starts with that chord. A root the menu does not list gets its other name: E♯° opens as F°.
 - **Chord** — pick a root and chord type. The types are listed under six headings: Triads,
   Sevenths, Sixth / sus / add, Extended (`9`, `maj9`, `m9`, `11`, `m11`, `13`), Altered (such as
   `7♯9` or `7♭5`) and Shell (three notes). The Arpeggio and Progression tabs offer the same list.

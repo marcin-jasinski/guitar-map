@@ -157,6 +157,18 @@ export const ROOTS = [
 ];
 
 /**
+ * The root in `ROOTS` that sounds the same as a spelled name, for a chord that goes
+ * to a root menu (TICKET-038): E♯ gives F. Of two that fit, a flat name takes the
+ * flat one, so C𝄫 gives B♭.
+ */
+export function menuRoot(name: string): string {
+  if (ROOTS.includes(name)) return name;
+  const same = ROOTS.filter((r) => notePc(r) === notePc(name));
+  const flat = /[♭𝄫]/u.test(name);
+  return same.find((r) => r.includes('♭') === flat) ?? same[0];
+}
+
+/**
  * Every name `spell()` can produce: 7 letters × the -6..5 range of `wrap()`. A
  * chord slot can hold one the menus never offer, such as `C♭` or `E𝄫`, because
  * "Open in the Chord tab" stores a progression chord's spelled root unchanged
