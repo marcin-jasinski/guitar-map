@@ -64,9 +64,14 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 - **Voicing** — one playable fingering of a single chord, found by brute-force search over a
   5-fret window and scored by completeness, root-in-bass, and hand span/finger count. A single
   chord (not overlay, not scale/arpeggio) steps through its voicings rather than sliding a
-  window. Hard requirements — the root sounds, played strings are adjacent, one hand reaches it
+  window. Hard requirements — the root sounds, the one-mute rule holds, one hand reaches it
   — are filters, not score; a **bass** adds one more. Root-in-bass is a *score*; bass-in-bass is
-  a *filter*, and the two never both apply.
+  a *filter*, and the two never both apply. *One-mute rule:* played strings are adjacent, except
+  that a chord with 4+ pitch classes (a foreign bass counts as one) or with no 5th also gets shapes
+  with exactly one muted string between played ones, at most 4 played strings and none open.
+  A barre at the lowest fret crosses neither an open string nor the mute; failing that, a
+  *partial barre* may stop a run of strings above the lowest fret, ending on the highest string
+  ([TICKET-032 §4](wayfinder/tickets/032-bug-fixes.md)).
 - **Chord-slot root** — may be any name the spelling engine produces (`SPELLED_ROOTS`, e.g. `C♭`
   or `E𝄫`), since a chord sent from a progression keeps its spelling; the menus offer only `ROOTS`.
 - **Slash chord / bass** — a chord with a chosen note underneath it: `C/E`, `E♭/F`. The bass is

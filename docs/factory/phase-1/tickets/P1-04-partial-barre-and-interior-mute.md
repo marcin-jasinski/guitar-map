@@ -1,7 +1,7 @@
 ---
 id: P1-04
 title: Find partial-barre and one-interior-mute voicings
-status: ready
+status: done
 plan_tasks: [1.4]
 decisions: [D02, D03]
 spec: []
@@ -85,19 +85,19 @@ gets it; C, C/E and C/G do not.
 stores a shape index, so an old favorite of a 7th or shell chord may open on another shape of the same chord. That is accepted.
 
 ## Acceptance criteria
-- [ ] AC1 (brief §4): in standard tuning, `dom7 shell` on G includes `3-x-3-4-x-x`, and that shape has `barre === null` (D02).
-- [ ] AC2 (brief §4): a test shows `x-3-2-3-3-3` counts as 3 fingers with a partial barre at fret 3 (string indices 3 to 5).
-- [ ] AC3 (brief §4): F major still offers `1-3-3-2-1-1` and C major `x-3-5-5-5-3` (a new test for the latter), and C major
+- [x] AC1 (brief §4): in standard tuning, `dom7 shell` on G includes `3-x-3-4-x-x`, and that shape has `barre === null` (D02).
+- [x] AC2 (brief §4): a test shows `x-3-2-3-3-3` counts as 3 fingers with a partial barre at fret 3 (string indices 3 to 5).
+- [x] AC3 (brief §4): F major still offers `1-3-3-2-1-1` and C major `x-3-5-5-5-3` (a new test for the latter), and C major
       has no shape with an interior mute.
-- [ ] AC4 (brief §4): the test "played strings are adjacent, with no muted string in the middle" is narrowed to triads, and
+- [x] AC4 (brief §4): the test "played strings are adjacent, with no muted string in the middle" is narrowed to triads, and
       a new one pins the one-mute rule for 7th chords: at most one interior mute, and a shape that has one plays at
       most 4 strings, none of them open.
-- [ ] AC5 (D02): for all `ROOTS` and all chord types in standard tuning, every string in `barre.from..barre.to` of
+- [x] AC5 (D02): for all `ROOTS` and all chord types in standard tuning, every string in `barre.from..barre.to` of
       every shape has a cell.
-- [ ] AC6 (D03): C/D (`bass: 2`) includes `x-5-x-5-5-3`, and D is the lowest note of every shape. C/E (`bass: 4`) has no
+- [x] AC6 (D03): C/D (`bass: 2`) includes `x-5-x-5-5-3`, and D is the lowest note of every shape. C/E (`bass: 4`) has no
       shape with an interior mute. C `major` with `bass: 10` and C `dom7` with `bass: 10` give the same shapes.
-- [ ] AC7: all other existing tests in `view.test.ts` and `progression.test.ts` pass unchanged.
-- [ ] AC8: the doc comments of `fingering()`, `voicing()` and `chordVoicings()` match the new rules. In `CONTEXT.md`, the
+- [x] AC7: all other existing tests in `view.test.ts` and `progression.test.ts` pass unchanged.
+- [x] AC8: the doc comments of `fingering()`, `voicing()` and `chordVoicings()` match the new rules. In `CONTEXT.md`, the
       "Voicing" entry replaces "played strings are adjacent" with the one-mute rule, says a barre does not cross the
       mute, mentions the partial barre, and says a foreign bass counts as a pitch class. `docs/USER_GUIDE.md` says that
       chords with four or more notes, slash chords over a foreign bass included, and shells may show shapes with one muted inner string.
@@ -129,3 +129,17 @@ All in Vitest, `src/lib/view.test.ts`, standard tuning unless stated:
 - For orientation: the planner ran a prototype of these rules outside the repository. The existing `view` and
   `progression` tests passed with it, and solving 32 dom7 chords went from 121 to 172 ms on 6 strings and from 428
   to 704 ms on 8 (one run each, Node). That slowdown is accepted in this phase.
+- Changed existing test (`src/lib/view.test.ts`, AC4): "played strings are adjacent, with no muted string in the
+  middle" is now "played strings of a triad are adjacent, ..." and keeps only the three-tone cases, because
+  chords with 4+ pitch classes may now have one interior mute. No other existing test changed.
+- Decided: the second search is the same `voicing()` with a private `oneMute` flag, because every other limit is shared.
+- Decided: the partial-barre rule is a private helper `partialBarre()`, because two exits of `fingering()` use it.
+- AC -> test (tester, round 1; `src/lib/view.test.ts`, block "partial barres and one interior mute" unless stated):
+  - AC1: "a G7 shell has the shape with one muted string inside, and no barre across it".
+  - AC2: "one finger stops the top strings above the lowest fret"; negatives "a top run at the lowest fret ..." and "a run that stops short of the highest string ...".
+  - AC3: "plain triads keep their barre chords and gain no interior mute".
+  - AC4: "played strings of a triad are adjacent, ..." (block "chord voicings are playable"); "a 7th chord has at most one interior mute, ..."; added "shells, 6 and add9 chords follow the one-mute rule too, ..." and "each window keeps its adjacent-string winner beside the one-mute winner".
+  - AC5: "every string under a barre is played"; added "a muted string blocks the barre at the lowest fret, ...".
+  - AC6: "a foreign bass counts as a pitch class, ..."; added "no shape of any triad with a 5th has an interior mute, on any root".
+  - AC7: `npm test` and the e2e suite; the only changed existing test is the one named above.
+  - AC8: read in review of the diff (comments, `CONTEXT.md`, `docs/USER_GUIDE.md`); no automated test.

@@ -23,7 +23,9 @@ brings back the view you were on, tuning included; the other tabs start fresh.
 ## How much of the neck to show ("Show")
 
 - **Position** (scale/arpeggio) or **Voicings** (a single chord) — a 4–6 fret window you slide
-  along the neck, or a list of playable fingerings for that one chord.
+  along the neck, or a list of playable fingerings for that one chord. Chords with four or more
+  notes (slash chords over a bass from outside the chord included) and shells may show shapes with
+  one muted inner string.
 - **Octaves** — 1–3 octaves up from a root, with faint "ghost" markers showing other places the
   same shape could start; click one to jump there.
 - **Whole neck** — every occurrence of every note, all 24 frets, no window.
