@@ -55,7 +55,10 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 - **`Content`** — what's selected to view: a tagged union over `scale` / `chord` (1–3 slots,
   ≥2 = overlay) / `arpeggio` / `progression`. Each tab keeps its own `Content` in a stash, so
   switching tabs doesn't lose your place (bridges between tabs set a target tab's content and
-  switch to it, e.g. sending a progression chord to the Chord tab).
+  switch to it, e.g. sending a progression chord to the Chord tab). A progression may also hold a
+  tempo `bpm` (40–240, default 100), a meter `beatsPerBar` (2, 3, 4 or 6, default 4) and, on each
+  chord, a length `beats` (1–16, default 4 in every meter). All three are optional; an absent
+  field stays absent when parsed and means its default.
 - **`Display`** — how much of the neck to show: `position` (a 4–6 fret window), `octaves`
   (1–3 octaves up from a chosen root anchor), or `whole` (every occurrence, all 24 frets).
 - **`Board`** — the computed `{ cells, barre, omits, ghosts }` for the current `Content` +

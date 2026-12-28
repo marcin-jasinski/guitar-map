@@ -28,6 +28,7 @@ const FULL_CHORD: Chord = {
   quality: longestQuality,
   of: { degree: 5, alter: -1 },
   pin: [10, 12, 12, 11, 10, 10, 12, 12],
+  beats: 16,
 };
 const longProgression: Snapshot = {
   tuning: {
@@ -39,6 +40,8 @@ const longProgression: Snapshot = {
     key: { root: 'B♭', tonality: 'minor' },
     chords: Array.from({ length: PROG_CAP }, () => FULL_CHORD),
     step: PROG_CAP - 1,
+    bpm: 240,
+    beatsPerBar: 6,
   },
 };
 
@@ -57,7 +60,14 @@ const VIEWS: [string, Snapshot][] = [
     },
   ],
   ['arpeggio', { tuning: STANDARD, content: { kind: 'arpeggio', root: 'F♯', chord: 'm7♭5' }, ...VIEW }],
-  ['32-chord progression with pins', longProgression],
+  ['32-chord progression with pins, tempo, meter and lengths', longProgression],
+  [
+    'progression without tempo, meter or lengths',
+    {
+      tuning: STANDARD,
+      content: { kind: 'progression', key: { root: 'C', tonality: 'major' }, chords: [{ degree: 1, quality: 'major' }], step: 0 },
+    },
+  ],
   ['named custom tuning', scaleView({ name: 'Low B♭ 𝄫 ąę', strings: [{ note: 'B♭', octave: 1 }, ...STANDARD.strings.slice(1)] })],
 ];
 

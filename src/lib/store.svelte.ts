@@ -16,7 +16,19 @@ import {
   type Pitch,
   type Tuning,
 } from './theory';
-import { PROG_CAP, numeralOf, type Chord, type Deg, type Key, type Tonality } from './progression';
+import {
+  BEATS_PER_BAR,
+  MAX_BEATS,
+  MAX_BPM,
+  MIN_BPM,
+  PROG_CAP,
+  numeralOf,
+  type BeatsPerBar,
+  type Chord,
+  type Deg,
+  type Key,
+  type Tonality,
+} from './progression';
 
 /** `bass` is a slash chord's bass, in semitones above the root (TICKET-029).
  *  Absent means no slash. Only honoured for a lone slot — an overlay has no
@@ -28,7 +40,8 @@ export type Content =
   | { kind: 'scale'; root: string; scale: string; degree: number | null }
   | { kind: 'arpeggio'; root: string; chord: string }
   | { kind: 'chord'; slots: ChordSlot[] }
-  | { kind: 'progression'; key: Key; chords: Chord[]; step: number };
+  /** Absent `bpm` and `beatsPerBar` mean the defaults in `progression.ts` (TICKET-033). */
+  | { kind: 'progression'; key: Key; chords: Chord[]; step: number; bpm?: number; beatsPerBar?: BeatsPerBar };
 
 /** The progression variant, for the tab component and persistence (§7). */
 export type ProgressionContent = Extract<Content, { kind: 'progression' }>;
@@ -175,8 +188,8 @@ const TONALITIES: readonly Tonality[] = ['major', 'minor'];
 
 const isInt = (v: unknown, min: number, max: number): v is number =>
   Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
-const isOneOf = <T extends string>(options: readonly T[], v: unknown): v is T =>
-  typeof v === 'string' && options.includes(v as T);
+const isOneOf = <T extends string | number>(options: readonly T[], v: unknown): v is T =>
+  options.includes(v as T);
 /** Own keys only: `in` or an index lookup would accept `constructor`. */
 const isKeyOf = (table: object, v: unknown): v is string =>
   typeof v === 'string' && Object.hasOwn(table, v);
@@ -242,7 +255,14 @@ function parseChordEntry(raw: unknown): Chord | null {
   const of = parseOptional(ch.of, parseDeg);
   const pin = parseOptional(ch.pin, parsePin);
   if (of === null || pin === null) return null;
-  return { ...deg, quality: ch.quality, ...(of && { of }), ...(pin && { pin }) };
+  if (ch.beats !== undefined && !isInt(ch.beats, 1, MAX_BEATS)) return null;
+  return {
+    ...deg,
+    quality: ch.quality,
+    ...(of && { of }),
+    ...(pin && { pin }),
+    ...(ch.beats !== undefined && { beats: ch.beats }),
+  };
 }
 
 function parseContent(raw: unknown): Content | null {
@@ -265,7 +285,16 @@ function parseContent(raw: unknown): Content | null {
       const chords = parseList(c.chords, 0, PROG_CAP, parseChordEntry);
       // Removing the last chord leaves an empty list at step 0, which is valid.
       if (!chords || !isInt(c.step, 0, Math.max(0, chords.length - 1))) return null;
-      return { kind: 'progression', key: { root: k.root, tonality: k.tonality }, chords, step: c.step };
+      if (c.bpm !== undefined && !isInt(c.bpm, MIN_BPM, MAX_BPM)) return null;
+      if (c.beatsPerBar !== undefined && !isOneOf(BEATS_PER_BAR, c.beatsPerBar)) return null;
+      return {
+        kind: 'progression',
+        key: { root: k.root, tonality: k.tonality },
+        chords,
+        step: c.step,
+        ...(c.bpm !== undefined && { bpm: c.bpm }),
+        ...(c.beatsPerBar !== undefined && { beatsPerBar: c.beatsPerBar }),
+      };
     }
     default:
       return null;

@@ -75,6 +75,19 @@ const FULL_STORE = storeOf(
         step: 1,
       },
     },
+    {
+      id: 'timed',
+      name: 'Slow waltz',
+      tuning: STANDARD,
+      content: {
+        kind: 'progression',
+        key: { root: 'C', tonality: 'major' },
+        chords: [{ degree: 1, quality: 'major', beats: 6 }, { degree: 5, quality: 'dom7' }],
+        step: 0,
+        bpm: 72,
+        beatsPerBar: 3,
+      },
+    },
   ],
   [custom('Mine'), custom('Lower', 1)],
 );
@@ -88,7 +101,7 @@ test('export then import into an empty store gives identical favorites and tunin
   expect(merged).toStrictEqual({
     favorites: FULL_STORE.favorites,
     customTunings: FULL_STORE.customTunings,
-    added: { favorites: 5, customTunings: 2 },
+    added: { favorites: 6, customTunings: 2 },
     already: 0,
   });
 });
@@ -185,8 +198,20 @@ test('imported data is plain, with the known fields only', () => {
 
 test('importing the same file twice adds nothing the second time', () => {
   const { first, second } = mergeTwice(storeOf([fav('mine', 'A')]), parseBackup(backupText(FULL_STORE))!);
-  expect(first.added).toEqual({ favorites: 5, customTunings: 2 });
-  expect(second).toStrictEqual({ ...first, added: { favorites: 0, customTunings: 0 }, already: 7 });
+  expect(first.added).toEqual({ favorites: 6, customTunings: 2 });
+  expect(second).toStrictEqual({ ...first, added: { favorites: 0, customTunings: 0 }, already: 8 });
+});
+
+test('favorites that differ only in tempo, meter or a chord length are different views', () => {
+  const timed = (id: string, fields: { bpm?: number; beatsPerBar?: 3; beats?: number } = {}) => {
+    const { beats, ...content } = fields;
+    const chords = [{ degree: 1, quality: 'major' as const, ...(beats && { beats }) }];
+    return fav(id, 'C', {
+      content: { kind: 'progression', key: { root: 'C', tonality: 'major' }, chords, step: 0, ...content },
+    });
+  };
+  const others = [timed('bpm', { bpm: 72 }), timed('meter', { beatsPerBar: 3 }), timed('beats', { beats: 8 })];
+  expect(mergeBackup(storeOf([timed('plain')]), read(others)).added.favorites).toBe(3);
 });
 
 test('merging changes neither the store nor the backup', () => {

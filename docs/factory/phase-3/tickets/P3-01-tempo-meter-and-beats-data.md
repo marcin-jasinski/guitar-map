@@ -1,7 +1,7 @@
 ---
 id: P3-01
 title: Add tempo, meter and chord lengths to the progression data
-status: ready
+status: done
 plan_tasks: [3.1]
 decisions: []
 spec: []
@@ -56,15 +56,15 @@ Implementation notes:
 - `isOneOf` in `store.svelte.ts` takes strings only; `beatsPerBar` is a number.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-033): `parseSnapshot` keeps valid `bpm`, `beatsPerBar` and `beats`, at both ends of each range and for each of the four meters.
-- [ ] AC2 (TICKET-033): `parseSnapshot` returns `null` for `bpm` 39, 241, 99.5, `'100'` and `null`; `beatsPerBar` 0, 1, 5, 7, `'4'` and `null`;
+- [x] AC1 (TICKET-033): `parseSnapshot` keeps valid `bpm`, `beatsPerBar` and `beats`, at both ends of each range and for each of the four meters.
+- [x] AC2 (TICKET-033): `parseSnapshot` returns `null` for `bpm` 39, 241, 99.5, `'100'` and `null`; `beatsPerBar` 0, 1, 5, 7, `'4'` and `null`;
       `beats` 0, 17, 1.5, `'4'` and `null`.
-- [ ] AC3 (TICKET-033): a favorite, link or session without the fields still loads, and the parsed result does not have them.
-- [ ] AC4 (TICKET-033): a view with all three fields survives a link round trip and a backup round trip unchanged, and importing that
+- [x] AC3 (TICKET-033): a favorite, link or session without the fields still loads, and the parsed result does not have them.
+- [x] AC4 (TICKET-033): a view with all three fields survives a link round trip and a backup round trip unchanged, and importing that
       backup twice adds nothing the second time.
-- [ ] AC5: `Store.version` is still `1`.
-- [ ] AC6: the `Content` entry in `CONTEXT.md` names the three optional fields with their defaults.
-- [ ] AC7 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC5: `Store.version` is still `1`.
+- [x] AC6: the `Content` entry in `CONTEXT.md` names the three optional fields with their defaults.
+- [x] AC7 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - Vitest, `src/lib/store.test.ts`: extend the existing `test.each` tables. AC1 in the "value at the limit" and round-trip tables, AC2 in the
@@ -83,3 +83,18 @@ Implementation notes:
 - Ticking task 3.1 in `docs/plan.md`: P3-02 completes it.
 
 ## Notes
+- Decided: `isOneOf` now takes strings or numbers, because `includes` already compares strictly and a second helper would repeat it.
+- Existing tests changed: `backup.test.ts` counts went from 5 to 6 favorites added and from 7 to 8 already here, because `FULL_STORE` gained
+  a view with the three fields (AC4). In `share.test.ts`, `FULL_CHORD` and `longProgression` gained the new fields, because they stand for
+  the longest link the app can make; its 8 000 character limit is unchanged.
+AC -> test mapping (tester, round 1):
+- AC1: `store.test.ts` accept-at-the-limit table (`content.bpm`, `content.beatsPerBar`, `content.chords.0.beats`); round-trip and session tables with `timedView`.
+- AC2: `store.test.ts` "rejects a bad field" table, the three `timedView` rows.
+- AC3: `store.test.ts` "reads an undefined optional field as absent" and untimed round trips; `share.test.ts` "progression without tempo, meter or lengths"; `backup.test.ts` `progression` favorite in `FULL_STORE`.
+- AC4: `share.test.ts` link round-trip of `longProgression`; `backup.test.ts` export/import and import-twice with the `timed` favorite; ADDED "favorites that differ only in tempo, meter or a chord length are different views".
+- AC5: `store.test.ts` `expect(store.version).toBe(1)`.
+- AC6: read in the `CONTEXT.md` diff (`Content` entry names `bpm`, `beatsPerBar`, `beats` with defaults).
+- AC7: gate passed (check, 354 unit tests, 36 browser tests).
+
+### Deferred findings
+- correctness/C1 minor 0.95 src/lib/backup.test.ts:205: The test "favorites that differ only in tempo, meter or a chord length are different views" passes even if the views are identical, so it does not prove what its name says.

@@ -7,3 +7,7 @@
 2026-12-28T15:45:21+01:00 Q03 decided judge votes=A1 (fast path) -> Click and Chords toggles act from the next beat or strum; Count-in is read at Play (solver@sonnet judge@opus)
 2026-12-28T15:45:21+01:00 Q05 decided judge votes=A1 (fast path) -> the turnaround note sounds once where up-down laps meet (solver@sonnet judge@opus)
 2026-12-28T15:49:24+01:00 - ticket-writer@opus done: 7 tickets P3-01..P3-07
+2026-12-28T15:50:51+01:00 P3-01 implement@inherit DONE (353 unit, 36 e2e)
+2026-12-28T15:51:53+01:00 P3-01 test@sonnet r1 PASS (354 unit, 36 e2e); test-guard clean
+2026-12-28T15:52:57+01:00 P3-01 review r1 correctness@opus spec-security@opus standards@sonnet: 0 accepted, 1 minor deferred
+2026-12-28T15:52:57+01:00 P3-01 gate PASS, committing
