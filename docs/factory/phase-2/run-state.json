@@ -6,7 +6,7 @@
   "stage": "close",
   "current": {
     "ticket": null,
-    "step": "docs",
+    "step": "integration gate",
     "round": 0
   },
   "base_commit": "fa31c50963684a75257ea9af89a79929a652de1c",

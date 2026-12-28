@@ -42,3 +42,4 @@
 2026-12-28T15:36:30+01:00 - review/holistic@opus 0 accepted, 1 minor + 1 nit deferred
 2026-12-28T15:36:30+01:00 - acceptance skipped: simulation disabled; quality checks: none configured; release disabled
 2026-12-28T15:37:37+01:00 - docs/scribe@sonnet done
+2026-12-28T15:38:05+01:00 - integration-gate green: check ok, 344 unit, 36 e2e; merging into develop
