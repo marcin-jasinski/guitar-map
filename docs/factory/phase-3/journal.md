@@ -48,3 +48,4 @@
 2026-12-28T18:09:01+01:00 - fix/holistic@inherit r1: H1 FIXED, regression test added, gate PASS (369 unit, 50 e2e)
 2026-12-28T18:09:01+01:00 - acceptance skipped (simulation disabled); quality checks: none configured
 2026-12-28T18:10:11+01:00 - scribe@sonnet DONE (plan.md, REPORT.md)
+2026-12-28T18:10:51+01:00 - integration gate PASS (check 0, 369 unit, 50 e2e)

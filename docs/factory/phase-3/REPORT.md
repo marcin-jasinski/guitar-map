@@ -1,7 +1,7 @@
 # Factory run report — Phase 3, Tempo and metronome
 
 - **Run:** phase-3 · started 2026-12-28T15:38:23+01:00 · report written 2026-12-28 about 18:10+01:00 (before the final integration gate and merge)
-- **Outcome:** ready for the integration gate; the gate is **pending**, and nothing is merged into `develop` yet
+- **Outcome:** integration gate green (check ok, 369 unit, 50 browser tests); merged into local `develop`, not pushed
 - **Branch:** `factory/phase-3` · base fb4312b · last code commit 5b9d0ee
 
 All 7 tickets are done, none parked, and none needed a fix round. The brief TICKET-033 is closed. The
