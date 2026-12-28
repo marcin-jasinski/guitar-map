@@ -8,7 +8,10 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
 - **Scale** — pick a root and a scale. Play it, or pick a diatonic triad chip (`I ii iii IV V
   vi vii°`) to highlight just that triad within the scale; click it again to clear. The triad
   selector only appears for seven-note scales (pentatonics and blues don't have one).
-- **Chord** — pick a root and chord type. **+ Add chord** brings in up to two more chords
+- **Chord** — pick a root and chord type. There are triads, sevenths, sixth, sus and add chords,
+  extended chords (`9`, `maj9`, `m9`, `11`, `m11`, `13`), altered chords such as
+  `7♯9` or `7♭5`, and three-note shells. The Arpeggio and Progression tabs offer the same types.
+  **+ Add chord** brings in up to two more chords
   (three total) as an overlay on the same neck: shared notes render as a split-color fill, so
   you can see which chords share a tone. Each chord slot has its own play button.
 - **Arpeggio** — a chord's notes, played one at a time instead of strummed. Looks identical to
@@ -58,6 +61,11 @@ to swap and any warnings.
 Toggle note **names**, scale **degrees**, or **intervals**. Degrees need a key, so they're only
 offered on the Scale tab. With 2+ chords overlaid, labels lock to names (there's no single root
 to number degrees against).
+
+In a chord, intervals name the added notes the way the chord symbol does: `9`, `11` and `13`, with
+their accidentals (`♭9`, `♯9`), rather than `2`, `4` and `6`. The plain numbers stay where the note is
+not such an extension: `2` in sus2, `4` in the sus4 chords, `6` in the sixth chords. In scales, and for
+a bass note from outside the chord, the numbers are always the plain ones.
 
 ## Tuning
 

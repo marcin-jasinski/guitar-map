@@ -129,6 +129,15 @@ test('I V7/V V7 I → C Ionian, F♯ for F, labelled secondary dominant — Ioni
   expect(a.labels[1]).toBe('secondary dominant of V');
 });
 
+test('only a chord with both ♭3 and ♭5 is a secondary leading-tone chord (TICKET-037)', () => {
+  const label = (degree: number, quality: Chord['quality']) =>
+    inferParent(prog(C_MAJ, [maj(1), { degree, quality, of: { degree: 5 } }, dom7(5), maj(1)]))!.labels[1];
+  expect(label(5, '7♭5')).toBe('secondary dominant of V');
+  for (const quality of ['dim', 'dim7', 'm7♭5']) {
+    expect(label(7, quality), quality).toBe('secondary leading-tone chord of V');
+  }
+});
+
 test('12-bar blues → Mixolydian, not Ionian', () => {
   const blues = [dom7(1), dom7(1), dom7(1), dom7(1), dom7(4), dom7(4), dom7(1), dom7(1), dom7(5), dom7(4), dom7(1), dom7(5)];
   expect(inferParent(prog(C_MAJ, blues))!.name).toBe('C Mixolydian');
@@ -177,9 +186,16 @@ test('back-analysis round-trips through the symbol', () => {
   }
 });
 
+test('every chord type round-trips through its symbol, so it can be typed (TICKET-037)', () => {
+  for (const quality of Object.keys(CHORDS) as Chord['quality'][]) {
+    const ch: Chord = { degree: 5, quality };
+    expect(parseChord(C_MAJ, chordSymbolOf(C_MAJ, ch)), quality).toEqual(ch);
+  }
+});
+
 test('an unsupported suffix parses to null (the caller warns, stores nothing)', () => {
-  expect(parseChord(C_MAJ, 'C13')).toBeNull();
-  expect(parseChord(C_MAJ, 'G7♯9')).toBeNull();
+  expect(parseChord(C_MAJ, 'Cmaj13')).toBeNull();
+  expect(parseChord(C_MAJ, 'G7♭9♯5')).toBeNull();
   expect(parseChord(C_MAJ, 'Fm6/9')).toBeNull();
 });
 
@@ -187,13 +203,14 @@ test('an unsupported suffix parses to null (the caller warns, stores nothing)', 
 
 const STD = PRESET_TUNINGS[0];
 
-test('guide voices resolve for all 16 qualities by the priority rule', () => {
+test('guide voices resolve for all 33 qualities by the priority rule', () => {
   const g = (q: Chord['quality']) => guideVoices(C_MAJ, { degree: 1, quality: q });
   expect(g('major')).toHaveLength(2); // 3rd, then 5th (no 7th)
   expect(g('maj7')).toEqual([notePc('E'), notePc('B')]); // 3rd, 7th
   // sus4 has no 3rd at all → 5th + root, never nothing.
   expect(g('sus4')).toEqual([notePc('G'), notePc('C')]);
   expect(g('sus2')).toEqual([notePc('G'), notePc('C')]);
+  expect(Object.keys(CHORDS)).toHaveLength(33);
   for (const q of Object.keys(CHORDS) as Chord['quality'][]) {
     expect(guideVoices(C_MAJ, { degree: 1, quality: q }).length).toBeGreaterThanOrEqual(2);
   }
@@ -229,7 +246,6 @@ test('a pin is a fixed column — the chain honours it and echoes pinned', () =>
   expect(v.map((x) => x.pinned)).toEqual([false, true, false]);
 });
 
-// Pins that stop fitting (TICKET-032 §5).
 test('every candidate voicing sounds all required tones (TICKET-037)', () => {
   // On a bass the guide voices alone would let through a Cm7♭5 without its ♭5.
   const bass: Tuning = { strings: [28, 33, 38, 43].map(pitchFromMidi) };
@@ -244,6 +260,7 @@ test('every candidate voicing sounds all required tones (TICKET-037)', () => {
   }
 });
 
+// Pins that stop fitting (TICKET-032 §5).
 const DADGAD = PRESET_TUNINGS.find((t) => t.name === 'DADGAD')!;
 const SEVEN = PRESET_TUNINGS.find((t) => t.name === '7-string standard')!;
 const C_MIN: Key = { root: 'C', tonality: 'minor' };

@@ -112,6 +112,11 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 - **Spelling engine** (`theory.ts`'s `spell`/`note`) — the one non-trivial piece of pure logic:
   note names are key-correct (letter-first, then accidental), not just pitch-class-correct, so
   F♯ major spells E♯ and Cdim7's 7th spells B𝄫. Self-checked in `theory.test.ts`.
+- **Tension label** — in a chord, the interval label of a 9th, 11th or 13th. Letter step 1 reads `9`
+  if the chord has a 3rd or a 7th, step 3 reads `11` if it has a 3rd, and step 5 reads `13` if it has
+  a 7th; accidentals carry over (`♯9`). So `9sus4` shows `9` and `4`, and `6/9` shows `9` and `6`.
+  The rule lives in `chordNotes`, so scales and a bass foreign to the chord keep the plain number;
+  roles and colours still follow the letter step ([TICKET-037](wayfinder/tickets/037-more-chords.md)).
 - **Favorite** — a full, self-contained view snapshot (tuning embedded, not referenced) saved
   to `localStorage`. Progression favorites omit `window`/`labelMode`/`display`, since the
   progression tab doesn't use them.

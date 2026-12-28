@@ -23,6 +23,19 @@ const win = { startFret: 5, width: 5 };
 const dot = (c: Content, pc: number, mode: 'names' | 'degrees' | 'intervals' = 'names') =>
   noteMap(c, mode).get(pc)!;
 
+const searched = new Map<string, readonly Board[]>();
+/** The voicings of a chord in a preset tuning, searched once for all tests that go through many chords. */
+function voicingsOf(tuning: Tuning, root: string, type: string): readonly Board[] {
+  const key = [tuning.name, root, type].join('|');
+  let found = searched.get(key);
+  if (!found) {
+    const dots = noteMap({ kind: 'chord', slots: [{ root, type }] }, 'names');
+    found = chordVoicings(tuning, dots, notePc(root), requiredTones(root, type));
+    searched.set(key, found);
+  }
+  return found;
+}
+
 describe('scale view', () => {
   const c: Content = { kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: null };
 
@@ -55,6 +68,15 @@ describe('chord and arpeggio views', () => {
     const chord = noteMap({ kind: 'chord', slots: [{ root: 'C', type: 'maj7' }] }, 'names');
     const arp = noteMap({ kind: 'arpeggio', root: 'C', chord: 'maj7' }, 'names');
     expect(arp).toEqual(chord);
+  });
+
+  test('the dots of a chord and an arpeggio read its tensions as 9 and 13 (TICKET-037)', () => {
+    const chord: Content = { kind: 'chord', slots: [{ root: 'C', type: '13' }] };
+    for (const c of [chord, { kind: 'arpeggio', root: 'C', chord: '13' } as Content]) {
+      for (const [name, label] of [['D', '9'], ['A', '13']]) {
+        expect(dot(c, notePc(name), 'intervals')).toMatchObject({ label, role: label });
+      }
+    }
   });
 
   test('only chord tones appear', () => {
@@ -420,8 +442,9 @@ describe('partial barres and one interior mute (TICKET-032 §4)', () => {
   type Frets = (number | null)[];
 
   const boards = (root: string, type: string, bass?: number): readonly Board[] => {
+    if (bass === undefined) return voicingsOf(standard, root, type);
     const c: Content = { kind: 'chord', slots: [{ root, type, bass }] };
-    const bassPc = bass === undefined ? undefined : bassOptions(root, type)[bass].pc;
+    const bassPc = bassOptions(root, type)[bass].pc;
     return chordVoicings(standard, noteMap(c, 'names'), notePc(root), requiredTones(root, type), bassPc);
   };
   /** Low string first, null for a string that is not played. */
@@ -478,15 +501,13 @@ describe('partial barres and one interior mute (TICKET-032 §4)', () => {
     }
   });
 
-  test('every string under a barre is played', () => {
-    for (const type of Object.keys(CHORDS)) {
-      for (const root of ROOTS) {
-        for (const b of boards(root, type)) {
-          if (!b.barre) continue;
-          const shape = fretsOf(b);
-          const under = shape.slice(b.barre.from, b.barre.to + 1);
-          expect(under, `${root}${type} ${shape.join('-')}`).not.toContain(null);
-        }
+  test.each(Object.keys(CHORDS))('every string under a barre is played: %s', (type) => {
+    for (const root of ROOTS) {
+      for (const b of boards(root, type)) {
+        if (!b.barre) continue;
+        const shape = fretsOf(b);
+        const under = shape.slice(b.barre.from, b.barre.to + 1);
+        expect(under, `${root}${type} ${shape.join('-')}`).not.toContain(null);
       }
     }
   });
@@ -549,20 +570,41 @@ describe('partial barres and one interior mute (TICKET-032 §4)', () => {
 });
 
 describe('required chord tones (TICKET-037)', () => {
-  test('every type on every root has a shape, and none omits a required tone', () => {
-    for (const type of Object.keys(CHORDS)) {
-      for (const root of ROOTS) {
-        const required = requiredTones(root, type);
-        const dots = noteMap({ kind: 'chord', slots: [{ root, type }] }, 'names');
-        const shapes = chordVoicings(standard, dots, notePc(root), required);
-        expect(shapes.length, root + type).toBeGreaterThan(0);
-        for (const s of shapes) {
-          const pcs = cellMidis(standard, s.cells).map((m) => m % 12);
-          expect(pcs, `${root}${type} ${[...s.cells]}`).toEqual(expect.arrayContaining(required));
-        }
-      }
+  function expectRequiredTones(tuning: Tuning, root: string, type: string) {
+    const required = requiredTones(root, type);
+    const shapes = voicingsOf(tuning, root, type);
+    expect(shapes.length, root + type).toBeGreaterThan(0);
+    for (const s of shapes) {
+      const pcs = cellMidis(tuning, s.cells).map((m) => m % 12);
+      expect(pcs, `${root}${type} ${[...s.cells]}`).toEqual(expect.arrayContaining(required));
     }
+  }
+
+  test.each(Object.keys(CHORDS))('%s has a shape on every root, and none omits a required tone', (type) => {
+    for (const root of ROOTS) expectRequiredTones(standard, root, type);
   });
+
+  test.each([
+    ['C', '9', [null, 3, 2, 3, 3, 3]],
+    ['G', '13', [3, null, 3, 4, 5, null]],
+    ['C', '6/9', [null, 3, 2, 2, 3, 3]],
+  ])('%s%s offers the shape guitarists play', (root, type, frets) => {
+    const cells = frets.flatMap((f, s) => (f === null ? [] : [`${s}:${f}`]));
+    expect(voicingsOf(standard, root, type).map((b) => [...b.cells].sort())).toContainEqual(cells);
+  });
+
+  test.each(PRESET_TUNINGS.map((t) => [t.name, t] as const))(
+    'every extended or altered type has a shape in %s, and none omits a required tone',
+    (_, tuning) => {
+      const added = [
+        'm6', '6/9', 'madd9', 'mMaj7', 'maj7♯5', '7♯5', '7♭5', '7sus4', '9sus4',
+        '9', 'maj9', 'm9', '7♭9', '7♯9', '11', 'm11', '13',
+      ];
+      for (const type of added) {
+        for (const root of ['C', 'E♭', 'F♯']) expectRequiredTones(tuning, root, type);
+      }
+    },
+  );
 
   test('where no shape sounds every required tone, the search drops the filter and omits says so', () => {
     // Four strings in unison: a 5-fret window reaches at most two tones of C°7.

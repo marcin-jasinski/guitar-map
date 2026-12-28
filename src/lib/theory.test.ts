@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   CHORDS,
   SCALES,
+  bassOptions,
   chordNotes,
   chordSymbol,
   diatonicTriads,
@@ -111,6 +112,78 @@ describe('optional chord tones (TICKET-037)', () => {
   test('required tones are the pitch classes of the others', () => {
     expect(requiredTones('B♭', 'dom7')).toEqual([notePc('B♭'), notePc('D'), notePc('A♭')]);
     expect(requiredTones('B♭', 'major')).toEqual([notePc('B♭'), notePc('D'), notePc('F')]);
+  });
+});
+
+describe('extended and altered chords (TICKET-037)', () => {
+  test('there are 33 types, the 17 new ones as the brief lists them', () => {
+    const added = {
+      'm6': [[0, 3, 7, 9], [0, 2, 4, 5], undefined],
+      '6/9': [[0, 2, 4, 7, 9], [0, 1, 2, 4, 5], undefined],
+      'madd9': [[0, 2, 3, 7], [0, 1, 2, 4], undefined],
+      'mMaj7': [[0, 3, 7, 11], [0, 2, 4, 6], [7]],
+      'maj7♯5': [[0, 4, 8, 11], [0, 2, 4, 6], undefined],
+      '7♯5': [[0, 4, 8, 10], [0, 2, 4, 6], undefined],
+      '7♭5': [[0, 4, 6, 10], [0, 2, 4, 6], undefined],
+      '7sus4': [[0, 5, 7, 10], [0, 3, 4, 6], [7]],
+      '9sus4': [[0, 2, 5, 7, 10], [0, 1, 3, 4, 6], [7]],
+      '9': [[0, 2, 4, 7, 10], [0, 1, 2, 4, 6], [7]],
+      'maj9': [[0, 2, 4, 7, 11], [0, 1, 2, 4, 6], [7]],
+      'm9': [[0, 2, 3, 7, 10], [0, 1, 2, 4, 6], [7]],
+      '7♭9': [[0, 1, 4, 7, 10], [0, 1, 2, 4, 6], [7]],
+      '7♯9': [[0, 3, 4, 7, 10], [0, 1, 2, 4, 6], [7]],
+      '11': [[0, 2, 4, 5, 7, 10], [0, 1, 2, 3, 4, 6], [2, 4, 7]],
+      'm11': [[0, 2, 3, 5, 7, 10], [0, 1, 2, 3, 4, 6], [2, 7]],
+      '13': [[0, 2, 4, 7, 9, 10], [0, 1, 2, 4, 5, 6], [2, 7]],
+    };
+    expect(Object.keys(CHORDS)).toHaveLength(33);
+    for (const [type, [intervals, letterSteps, optional]] of Object.entries(added)) {
+      expect(CHORDS[type], type).toEqual({ intervals, letterSteps, suffix: type, optional });
+    }
+  });
+
+  test('altered and extended tones are spelled by their letter', () => {
+    expect(names(chordNotes('C', '7♯9'))).toEqual(['C', 'D♯', 'E', 'G', 'B♭']);
+    expect(names(chordNotes('C', '7♭9'))).toEqual(['C', 'D♭', 'E', 'G', 'B♭']);
+    expect(names(chordNotes('E♭', '7♭5'))).toEqual(['E♭', 'G', 'B𝄫', 'D♭']);
+    expect(names(chordNotes('C', '13'))).toEqual(['C', 'D', 'E', 'G', 'A', 'B♭']);
+  });
+
+  test.each([
+    ['add9', 'R 9 3 5'],
+    ['madd9', 'R 9 ♭3 5'],
+    ['9', 'R 9 3 5 ♭7'],
+    ['maj9', 'R 9 3 5 7'],
+    ['m9', 'R 9 ♭3 5 ♭7'],
+    ['13', 'R 9 3 5 13 ♭7'],
+    ['11', 'R 9 3 11 5 ♭7'],
+    ['m11', 'R 9 ♭3 11 5 ♭7'],
+    ['7♯9', 'R ♯9 3 5 ♭7'],
+    ['7♭9', 'R ♭9 3 5 ♭7'],
+    ['9sus4', 'R 9 4 5 ♭7'],
+    ['7sus4', 'R 4 5 ♭7'],
+    ['6/9', 'R 9 3 5 6'],
+    ['6', 'R 3 5 6'],
+    ['m6', 'R ♭3 5 6'],
+    ['sus2', 'R 2 5'],
+    ['sus4', 'R 4 5'],
+  ])('%s reads %s', (type, labels) => {
+    expect(chordNotes('C', type).map((n) => n.interval).join(' ')).toBe(labels);
+  });
+
+  test('scale labels stay within the octave', () => {
+    for (const scale of Object.keys(SCALES)) {
+      for (const n of scaleNotes('C', scale)) expect(n.interval, scale).toMatch(/^(R|[♭♯]?[2-7])$/);
+    }
+    expect(scaleNotes('C', 'Phrygian').map((n) => n.interval)).toEqual(['R', '♭2', '♭3', '4', '5', '♭6', '♭7']);
+    expect(scaleNotes('C', 'Major (Ionian)').map((n) => n.interval)).toEqual(['R', '2', '3', '4', '5', '6', '7']);
+  });
+
+  test("a bass reads as the chord's own tension, or plainly when it is foreign", () => {
+    expect(bassOptions('C', '9')[2]).toMatchObject({ name: 'D', interval: '9' });
+    expect(bassOptions('C', '7♯9')[3]).toMatchObject({ name: 'D♯', interval: '♯9' });
+    expect(bassOptions('C', 'major')[2]).toMatchObject({ name: 'D', interval: '2' });
+    expect(bassOptions('C', '9')[9]).toMatchObject({ name: 'A', interval: '6' });
   });
 });
 

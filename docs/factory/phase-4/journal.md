@@ -15,3 +15,8 @@
 2026-12-28T18:41:39+01:00 P4-02 test@sonnet r1 PASS (388 unit, 51 e2e; 4390 wide cases equal); test-guard run
 2026-12-28T18:42:23+01:00 P4-02 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
 2026-12-28T18:42:23+01:00 P4-02 gate PASS, committing
+2026-12-28T18:42:23+01:00 P4-02 committed d4aaeb7
+2026-12-28T18:45:05+01:00 P4-03 implement@inherit DONE (483 unit, 51 e2e)
+2026-12-28T18:46:47+01:00 P4-03 test@sonnet r1 PASS (487 unit, 51 e2e); test-guard run
+2026-12-28T18:48:08+01:00 P4-03 review r1 correctness@opus spec-security@opus standards@sonnet: 0 accepted, 1 minor and 1 nit deferred
+2026-12-28T18:48:08+01:00 P4-03 gate PASS, committing

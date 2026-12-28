@@ -46,7 +46,7 @@ export type Note = {
   name: string;
   /** Scale-degree number, 1-based off the letter step. */
   degree: string;
-  /** Interval name relative to the root: `R`, `♭3`, `5`, `♭7`… */
+  /** Interval name relative to the root: `R`, `♭3`, `5`, `♭7`…, and `♯9` for a chord's tension. */
   interval: string;
   role: Role;
 };
@@ -104,6 +104,23 @@ export const CHORDS: Record<string, Formula & { suffix: string; optional?: numbe
   'maj7 shell': { intervals: [0, 4, 11], letterSteps: [0, 2, 6], suffix: 'maj7 (shell)' },
   'dom7 shell': { intervals: [0, 4, 10], letterSteps: [0, 2, 6], suffix: '7 (shell)' },
   'min7 shell': { intervals: [0, 3, 10], letterSteps: [0, 2, 6], suffix: 'm7 (shell)' },
+  'm6': { intervals: [0, 3, 7, 9], letterSteps: [0, 2, 4, 5], suffix: 'm6' },
+  '6/9': { intervals: [0, 2, 4, 7, 9], letterSteps: [0, 1, 2, 4, 5], suffix: '6/9' },
+  'madd9': { intervals: [0, 2, 3, 7], letterSteps: [0, 1, 2, 4], suffix: 'madd9' },
+  'mMaj7': { intervals: [0, 3, 7, 11], letterSteps: [0, 2, 4, 6], suffix: 'mMaj7', optional: [7] },
+  'maj7♯5': { intervals: [0, 4, 8, 11], letterSteps: [0, 2, 4, 6], suffix: 'maj7♯5' },
+  '7♯5': { intervals: [0, 4, 8, 10], letterSteps: [0, 2, 4, 6], suffix: '7♯5' },
+  '7♭5': { intervals: [0, 4, 6, 10], letterSteps: [0, 2, 4, 6], suffix: '7♭5' },
+  '7sus4': { intervals: [0, 5, 7, 10], letterSteps: [0, 3, 4, 6], suffix: '7sus4', optional: [7] },
+  '9sus4': { intervals: [0, 2, 5, 7, 10], letterSteps: [0, 1, 3, 4, 6], suffix: '9sus4', optional: [7] },
+  '9': { intervals: [0, 2, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '9', optional: [7] },
+  'maj9': { intervals: [0, 2, 4, 7, 11], letterSteps: [0, 1, 2, 4, 6], suffix: 'maj9', optional: [7] },
+  'm9': { intervals: [0, 2, 3, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: 'm9', optional: [7] },
+  '7♭9': { intervals: [0, 1, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '7♭9', optional: [7] },
+  '7♯9': { intervals: [0, 3, 4, 7, 10], letterSteps: [0, 1, 2, 4, 6], suffix: '7♯9', optional: [7] },
+  '11': { intervals: [0, 2, 4, 5, 7, 10], letterSteps: [0, 1, 2, 3, 4, 6], suffix: '11', optional: [2, 4, 7] },
+  'm11': { intervals: [0, 2, 3, 5, 7, 10], letterSteps: [0, 1, 2, 3, 4, 6], suffix: 'm11', optional: [2, 7] },
+  '13': { intervals: [0, 2, 4, 7, 9, 10], letterSteps: [0, 1, 2, 4, 5, 6], suffix: '13', optional: [2, 7] },
 };
 
 /** The 17 spelled roots — both spellings of each black key, no B♯/E♯/C♭/F♭ (§2). */
@@ -125,7 +142,22 @@ const notesOf = (root: string, f: Formula) =>
   f.intervals.map((iv, i) => note(root, iv, f.letterSteps[i]));
 
 export const scaleNotes = (root: string, scale: string) => notesOf(root, SCALES[scale]);
-export const chordNotes = (root: string, chord: string) => notesOf(root, CHORDS[chord]);
+
+/**
+ * A chord's tones. Its tensions are named an octave up: the 2nd reads `9` beside a
+ * 3rd or a 7th, the 4th `11` beside a 3rd, the 6th `13` beside a 7th, so `sus2`,
+ * `sus4` and `6` keep their plain numbers (TICKET-037).
+ */
+export function chordNotes(root: string, chord: string): Note[] {
+  const { letterSteps } = CHORDS[chord];
+  const third = letterSteps.includes(2);
+  const seventh = letterSteps.includes(6);
+  const tension: Record<number, boolean> = { 1: third || seventh, 3: third, 5: seventh };
+  return notesOf(root, CHORDS[chord]).map((n, i) => {
+    const step = letterSteps[i];
+    return tension[step] ? { ...n, interval: n.interval.replace(/\d$/, String(step + 8)) } : n;
+  });
+}
 
 /** The pitch classes a voicing of the chord has to sound: all but the optional ones (TICKET-037). */
 export function requiredTones(root: string, chord: string): number[] {

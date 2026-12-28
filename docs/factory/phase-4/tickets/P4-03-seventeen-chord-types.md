@@ -1,7 +1,7 @@
 ---
 id: P4-03
 title: Add the 17 extended and altered chord types with tension labels
-status: ready
+status: done
 plan_tasks: [4.2]
 decisions: []
 spec: []
@@ -72,15 +72,15 @@ No protocol decision; these come from the brief and an answered question.
 JavaScript lists integer-like keys first, so `Object.keys(CHORDS)` starts with `6, 9, 11, 13`. Never rename keys to avoid that.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-037): `CHORDS` has 33 entries, the new ones exactly as in the table. C7♯9 = C D♯ E G B♭; C7♭9 = C D♭ E G B♭; E♭7♭5 has B𝄫; C13 has A.
-- [ ] AC2 (TICKET-037): `add9` shows 9, `13` shows 9 and 13, `6` shows 6, `7♯9` shows ♯9. Also `7♭9` shows ♭9, `11` and `m11` show 9 and 11, `9sus4` shows 9 and 4, `6/9` shows 9 and 6, `sus2` shows 2.
-- [ ] AC3 (TICKET-037): scale labels are unchanged. A foreign bass keeps its plain label, and a chord's own tension in the bass reads as on the neck.
-- [ ] AC4 (TICKET-037): in standard tuning C9 offers `x-3-2-3-3-3`, G13 offers `3-x-3-4-5-x`, C6/9 offers `x-3-2-2-3-3` (low string first, `x` = not played).
-- [ ] AC5 (TICKET-037): for every new type, on roots C, E♭ and F♯, in every preset tuning, there is at least one shape and none omits a non-optional tone.
-- [ ] AC6 (TICKET-037): guide voices resolve for all 33 types.
-- [ ] AC7: `V7♭5/V` is labelled "secondary dominant of V"; secondary chords of type `dim`, `dim7` and `m7♭5` keep "secondary leading-tone chord".
-- [ ] AC8: `docs/USER_GUIDE.md` says which kinds of chords there are and how tensions are labelled. `CONTEXT.md` has the tension-label rule. The comments in `progression.ts` that say "16" say 33.
-- [ ] AC9: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-037): `CHORDS` has 33 entries, the new ones exactly as in the table. C7♯9 = C D♯ E G B♭; C7♭9 = C D♭ E G B♭; E♭7♭5 has B𝄫; C13 has A.
+- [x] AC2 (TICKET-037): `add9` shows 9, `13` shows 9 and 13, `6` shows 6, `7♯9` shows ♯9. Also `7♭9` shows ♭9, `11` and `m11` show 9 and 11, `9sus4` shows 9 and 4, `6/9` shows 9 and 6, `sus2` shows 2.
+- [x] AC3 (TICKET-037): scale labels are unchanged. A foreign bass keeps its plain label, and a chord's own tension in the bass reads as on the neck.
+- [x] AC4 (TICKET-037): in standard tuning C9 offers `x-3-2-3-3-3`, G13 offers `3-x-3-4-5-x`, C6/9 offers `x-3-2-2-3-3` (low string first, `x` = not played).
+- [x] AC5 (TICKET-037): for every new type, on roots C, E♭ and F♯, in every preset tuning, there is at least one shape and none omits a non-optional tone.
+- [x] AC6 (TICKET-037): guide voices resolve for all 33 types.
+- [x] AC7: `V7♭5/V` is labelled "secondary dominant of V"; secondary chords of type `dim`, `dim7` and `m7♭5` keep "secondary leading-tone chord".
+- [x] AC8: `docs/USER_GUIDE.md` says which kinds of chords there are and how tensions are labelled. `CONTEXT.md` has the tension-label rule. The comments in `progression.ts` that say "16" say 33.
+- [x] AC9: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1, AC2, AC3: `src/lib/theory.test.ts` (`chordNotes`, `bassOptions`, `scaleNotes`).
@@ -107,4 +107,28 @@ JavaScript lists integer-like keys first, so `Object.keys(CHORDS)` starts with `
 
 ## Notes
 
-- From the P4-01 review: in `src/lib/progression.test.ts` the comment "Pins that stop fitting (TICKET-032 §5)" now sits above the test "every candidate voicing sounds all required tones". Move it back above the code it describes while editing that file.
+- From the P4-01 review: in `src/lib/progression.test.ts` the comment "Pins that stop fitting (TICKET-032 §5)" now sits above the test "every candidate voicing sounds all required tones". Move it back above the code it describes while editing that file. (Done.)
+
+Existing tests changed:
+- `progression.test.ts`, "an unsupported suffix parses to null": `C13` and `G7♯9` are valid now, replaced by `Cmaj13` and `G7♭9♯5`; `Fm6/9` kept.
+- `progression.test.ts`, "guide voices resolve for all 33 qualities by the priority rule": title, plus an assertion that there are 33 types.
+- `view.test.ts`, "every string under a barre is played" (3.0 s) and "every type on every root has a shape, and none omits a required tone" (2.7 s, not named above): split by type with `test.each`, because both came near the 5 s limit. Every type and root is still checked, with the same assertions; the second is now titled "%s has a shape on every root, and none omits a required tone".
+- `view.test.ts`, the `boards` helper: without a bass it uses `voicingsOf`, which runs each search once for all tests.
+
+- Decided: new `CHORDS` entries go after the shells, in the brief's order, because P4-04 sets the picker order by group.
+- Seen, not changed: `defaultBass` takes a chord's second interval, so switching a bass on under `9` starts on the 9th, as it already does for `add9`, although its comment says "first inversion".
+
+AC mapping (tester, round 1):
+- AC1: theory.test.ts "there are 33 types, the 17 new ones as the brief lists them", "altered and extended tones are spelled by their letter".
+- AC2: theory.test.ts "%s reads %s" (maj9, m9 rows added); view.test.ts "the dots of a chord and an arpeggio read its tensions as 9 and 13" (added).
+- AC3: theory.test.ts "scale labels stay within the octave" (extended to every scale), "a bass reads as the chord's own tension, or plainly when it is foreign".
+- AC4: view.test.ts "%s%s offers the shape guitarists play".
+- AC5: view.test.ts "every extended or altered type has a shape in %s, and none omits a required tone".
+- AC6: progression.test.ts "guide voices resolve for all 33 qualities by the priority rule"; "every chord type round-trips through its symbol" (added).
+- AC7: progression.test.ts "only a chord with both ♭3 and ♭5 is a secondary leading-tone chord".
+- AC8: read in the diff (USER_GUIDE.md, CONTEXT.md, progression.ts comments).
+- AC9: gate r1: check ok, 487 unit, 51 e2e. The split view.test.ts tests keep every case and assertion of HEAD.
+
+### Deferred findings
+- correctness/C1 minor 0.5 src/lib/theory.ts:190: defaultBass returns the 9th instead of the 3rd for the new types that have both, contradicting its "First inversion" contract.
+- correctness/C2 nit 0.8 src/lib/theory.ts:180: The bassOptions comment that "the four altered-fifth chords are where the two spellings diverge" is no longer true.

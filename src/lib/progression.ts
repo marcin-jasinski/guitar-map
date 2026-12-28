@@ -2,7 +2,7 @@
  * The chord-progression model (spec §1) and everything computed from it. A
  * progression is a key plus an ordered list of Roman-numeral chords; the numeral
  * is stored, the chord symbol is always derived. No new music data — degrees map
- * to `theory.ts`'s `spell()` and the 16 shipped `CHORDS`.
+ * to `theory.ts`'s `spell()` and the 33 shipped `CHORDS`.
  */
 import {
   CHORDS,
@@ -114,7 +114,7 @@ export const chordNotesOf = (key: Key, ch: Chord): Note[] => chordNotes(chordRoo
 export const chordSymbolOf = (key: Key, ch: Chord): string => chordSymbol(chordRoot(key, ch), ch.quality);
 
 /** Lower-case numeral iff the quality contains a minor 3rd (interval 3 at
- *  letter-step 2) — the same test `diatonicTriads()` uses, over all 16 qualities. */
+ *  letter-step 2) — the same test `diatonicTriads()` uses, over all 33 qualities. */
 const minorish = (q: keyof typeof CHORDS) =>
   CHORDS[q].intervals.some((iv, i) => CHORDS[q].letterSteps[i] === 2 && iv === 3);
 
@@ -170,7 +170,9 @@ export type ParentAdvice = {
   strained: boolean;
 };
 
-const isDiminished = (q: keyof typeof CHORDS) => CHORDS[q].intervals.includes(6);
+/** A ♭5 alone is not enough: `7♭5` has a major 3rd and stays a dominant (TICKET-037). */
+const isDiminished = (q: keyof typeof CHORDS) =>
+  CHORDS[q].intervals.includes(3) && CHORDS[q].intervals.includes(6);
 
 /** Every non-diatonic chord's function, from its numeral (§3). */
 function functionLabel(key: Key, ch: Chord): string {
