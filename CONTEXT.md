@@ -32,7 +32,7 @@ shape is derived at runtime from an interval formula and a tuning definition.
 
 | Module | Owns |
 |---|---|
-| `src/lib/theory.ts` | Pure music theory: scales, chords, the diatonic chords (triads or sevenths) of a 7-note scale, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
+| `src/lib/theory.ts` | Pure music theory: scales, chords, the diatonic chords (triads or sevenths) of a 7-note scale, the scales that fit a chord, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
 | `src/lib/transport.ts` | The timing of one lap of a progression: `planLap` gives every beat, accent and strum, how long each strum rings, and the lap duration; `commitBpm` makes a typed tempo valid. Pure; no sound. |
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
@@ -44,6 +44,7 @@ shape is derived at runtime from an interval formula and a tuning definition.
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, the tempo and loop of scale and arpeggio playback, wires `view.ts` output into `Fretboard.svelte`. |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG, PNG and Print buttons. Each component's own `@media print` rules hide what does not go on paper; `app.css` sets the page and its light colours. |
 | `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs), with the tempo, beats-per-bar and chord-length controls and the Loop, Click, Count-in and Chords switches. |
+| `src/lib/ScalesThatFit.svelte` | The "Scales that fit" list of the Chord tab (one chord) and the Arpeggio tab: what `scalesFor` in `theory.ts` returns, the first 5 until "Show all". An entry opens its scale on the Scale tab, on the chord's root taken through `menuRoot`. |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and the custom tuning builder. |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. Its Export and Import buttons save and merge a backup file. |
 

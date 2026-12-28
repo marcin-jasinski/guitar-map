@@ -24,8 +24,13 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
   **+ Add chord** brings in up to two more chords
   (three total) as an overlay on the same neck: shared notes render as a split-color fill, so
   you can see which chords share a tone. Each chord slot has its own play button.
+  With one chord, **Scales that fit** lists the scales on the chord's root that hold all its notes; a
+  slash bass is not counted. The first five show, and **Show all** lists the rest. Click a scale to open
+  it on the Scale tab; the chord is still there when you come back. A chord root the menu does not list
+  gets its other name: the scales for C♭7 are on B. No scale here fits `maj7♯5`, and the list says so. The 5th
+  counts even where a shape may leave it out, so the altered scale is not listed for `7♯9`.
 - **Arpeggio** — a chord's notes, played one at a time instead of strummed. Looks identical to
-  viewing that chord directly.
+  viewing that chord directly, and has the same **Scales that fit** list.
 - **Progression** — build a chord progression in a key (Roman numerals, with secondary
   dominants like `V7/V`), step through it, and jump a chord over to the Chord tab to see its
   shape on the neck. Each chord gets an automatic voicing, read out below the neck; stepping to

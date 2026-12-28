@@ -2,6 +2,7 @@
   import Favorites from './lib/Favorites.svelte';
   import Fretboard from './lib/Fretboard.svelte';
   import Progression from './lib/Progression.svelte';
+  import ScalesThatFit from './lib/ScalesThatFit.svelte';
   import TuningPicker from './lib/TuningPicker.svelte';
   import { audioStatus, playNote, playSequence, preloadAudio, stopSequence, strum } from './lib/audio.svelte';
   import {
@@ -154,6 +155,10 @@
   let parkedSlots = $derived(stash.chord?.kind === 'chord' ? stash.chord.slots : []);
   let root = $derived(contentRoot(content));
   let slots = $derived(content.kind === 'chord' ? content.slots : []);
+  // The one chord on show, whose scales are listed (TICKET-038).
+  let fitChord = $derived(
+    content.kind === 'arpeggio' ? { root: content.root, type: content.chord } : oneChord ? slot1 : null,
+  );
 
   // The window clamps to the neck; near an edge the clicked fret stays inside it
   // but may not be dead-centre (§4).
@@ -485,6 +490,13 @@
           + Add chord
         </button>
       {/if}
+    {/if}
+
+    {#if fitChord}
+      <!-- Keyed, so another chord closes "Show all" again. -->
+      {#key `${fitChord.root} ${fitChord.type}`}
+        <ScalesThatFit root={fitChord.root} type={fitChord.type} onOpen={openContent} />
+      {/key}
     {/if}
 
     <h3>Show</h3>

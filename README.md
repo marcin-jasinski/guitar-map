@@ -40,6 +40,7 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 | `src/lib/Progression.svelte` | Progression tab UI |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and builder |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, "Copy link" to the current view, and backup export and import |
+| `src/lib/ScalesThatFit.svelte` | The list of scales that fit a chord, on the Chord and Arpeggio tabs |
 | `src/App.svelte` | Tabs, sidebar controls and view state |
 
 The spelling engine is the one piece of non-trivial pure logic, so its tricky cases

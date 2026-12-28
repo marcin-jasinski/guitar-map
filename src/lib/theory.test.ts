@@ -18,6 +18,7 @@ import {
   pitchFromMidi,
   requiredTones,
   scaleNotes,
+  scalesFor,
   spell,
 } from './theory';
 
@@ -357,6 +358,29 @@ describe('menu roots (TICKET-038)', () => {
           expect(notePc(menuRoot(name)), `${root} ${scale}: ${name}`).toBe(pc);
         }
       }
+    }
+  });
+});
+
+describe('scales that fit a chord (TICKET-038)', () => {
+  test('dom7 and maj7', () => {
+    expect(scalesFor('C', 'dom7')).toEqual(['Mixolydian', 'Phrygian dominant', 'Diminished (half–whole)']);
+    expect(scalesFor('C', 'maj7')).toEqual(['Major (Ionian)', 'Lydian']);
+  });
+
+  test('every tone counts, the optional 5th too', () => {
+    const altered = 'Altered (super Locrian)';
+    expect(scalesFor('C', '7♯9')).toEqual(['Diminished (half–whole)']);
+    expect(scalesFor('C', '7♭9')).not.toContain(altered);
+    for (const type of ['7♯5', '7♭5', 'dom7 shell']) expect(scalesFor('C', type), type).toContain(altered);
+    expect(scalesFor('C', 'maj7♯5')).toEqual([]);
+  });
+
+  test('the root changes nothing, and results keep the order of SCALES', () => {
+    for (const type of Object.keys(CHORDS)) {
+      const fits = scalesFor('C', type);
+      expect(fits, type).toEqual(Object.keys(SCALES).filter((s) => fits.includes(s)));
+      for (const root of [...ROOTS, 'C♭', 'E𝄫']) expect(scalesFor(root, type), `${root} ${type}`).toEqual(fits);
     }
   });
 });

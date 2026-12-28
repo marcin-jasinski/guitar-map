@@ -206,6 +206,18 @@ export function requiredTones(root: string, chord: string): number[] {
 }
 
 /**
+ * The scales that, built on the chord's own root, hold all its tones, the optional ones
+ * too, in `SCALES` order (TICKET-038). Compared by pitch class, so spelling plays no part.
+ */
+export function scalesFor(root: string, type: string): string[] {
+  const tones = chordNotes(root, type).map((n) => n.pc);
+  return Object.keys(SCALES).filter((scale) => {
+    const pcs = scaleNotes(root, scale).map((n) => n.pc);
+    return tones.every((pc) => pcs.includes(pc));
+  });
+}
+
+/**
  * Semitone → letter step for a slash chord's bass, read chromatically: two
  * semitones is a 2nd (D♯/E♯), never a diminished 3rd. That keeps every bass to a
  * single accidental — `R ♭2 2 ♭3 3 4 ♯4 5 ♭6 6 ♭7 7` — at the price of the

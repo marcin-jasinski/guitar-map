@@ -487,6 +487,65 @@ test('a degree spelled outside the root menu opens under its enharmonic root, an
   await expect(hint).toBeVisible();
 });
 
+test('the scales that fit a chord are listed, and one opens on the Scale tab', async ({ app }) => {
+  const heading = app.getByRole('heading', { name: 'Scales that fit' });
+  const entries = app.getByRole('list', { name: 'Scales that fit' }).getByRole('button');
+  const showAll = app.getByRole('button', { name: /^Show all/ });
+  const title = app.getByRole('heading', { level: 2 });
+
+  // A degree and 7ths left on the Scale tab must not reach the scale opened from the chord.
+  await app.getByRole('button', { name: '7ths', exact: true }).click();
+  await app.getByRole('button', { name: /^V7\s*G7$/ }).click();
+  await tab(app, 'chord').click();
+  await expect(entries).toHaveCount(5);
+  await showAll.click();
+  await expect(entries).toHaveCount(7);
+  await expect(showAll).toBeHidden();
+  await app.getByLabel('Slash chord — bass note').check();
+  await expect(entries).toHaveCount(7);
+  // B♭ is no tone of C major, so a list that counted the bass would be shorter.
+  await app.getByLabel('Bass note', { exact: true }).selectOption('10');
+  await expect(entries).toHaveCount(7);
+
+  await app.getByLabel('Chord 1 type').selectOption('minor');
+  await expect(entries).toHaveCount(5);
+  await expect(showAll).toBeVisible();
+  // Another root alone is another chord too.
+  await showAll.click();
+  await expect(showAll).toBeHidden();
+  await app.getByLabel('Chord 1 root').selectOption('E♭');
+  await expect(entries).toHaveCount(5);
+  await entries.filter({ hasText: 'Dorian' }).click();
+  await expect(tab(app, 'scale')).toHaveAttribute('aria-selected', 'true');
+  await expect(title).toHaveText('E♭ Dorian');
+  await expect(app.getByLabel('Root note')).toHaveValue('E♭');
+  await expect(app.getByRole('button', { name: 'Triads', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(app.locator('.chips [aria-pressed="true"]')).toHaveCount(0);
+
+  await tab(app, 'chord').click();
+  await expect(app.getByLabel('Chord 1 root')).toHaveValue('E♭');
+  await expect(app.getByLabel('Chord 1 type')).toHaveValue('minor');
+  await expect(app.getByLabel('Slash chord — bass note')).toBeChecked();
+  await app.getByRole('button', { name: '+ Add chord' }).click();
+  await expect(heading).toBeHidden();
+  await app.getByRole('button', { name: '+ Add chord' }).click();
+  await expect(heading).toBeHidden();
+
+  await tab(app, 'arpeggio').click();
+  await expect(entries).toHaveText(['C Major (Ionian)', 'C Lydian']);
+  await entries.last().click();
+  await expect(title).toHaveText('C Lydian');
+  await tab(app, 'arpeggio').click();
+  await expect(title).toHaveText('Cmaj7 arpeggio');
+
+  // A chord from a progression can have a root the menus do not list.
+  await openInTab(app, hashOf({ tuning: STANDARD, content: { kind: 'chord', slots: [{ root: 'C♭', type: 'dom7' }] } }));
+  await expect(title).toHaveText('C♭7');
+  await entries.first().click();
+  await expect(app.getByLabel('Root note')).toHaveValue('B');
+  await expect(title).toHaveText('B Mixolydian');
+});
+
 test('an edit made while a fast progression loops is saved before Stop', async ({ app }) => {
   await loadAudio(app);
   // At 240 BPM one-beat chords move the step every 250 ms, sooner than the session is saved.
