@@ -207,9 +207,11 @@
 
   /** A bridge (TICKET-027): set a target tab's content, then switch to it. Because
    *  content is per-tab, the progression survives the excursion — the tab bar is the
-   *  way back. Playback belongs to the tab it was started on, so it stops (TICKET-033). */
+   *  way back. Playback belongs to the tab it was started on, so it stops (TICKET-033).
+   *  The step belongs to what was shown before, so it starts over. */
   function openContent(c: Content) {
     stopSequence();
+    resetStep();
     stash[tab] = content;
     tab = c.kind;
     content = c;

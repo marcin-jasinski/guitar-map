@@ -44,6 +44,7 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
 brings back the view you were on, tuning included; the other tabs start fresh.
+A chord or scale opened from another tab starts at its first shape or root.
 
 ## How much of the neck to show ("Show")
 

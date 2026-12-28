@@ -5,7 +5,7 @@ In execution order, one after another. Briefs: `wayfinder/tickets/036-chord-iden
 | Id | Title | Depends on | Size | Status |
 |---|---|---|---|---|
 | [P5-01](P5-01-identify-chord.md) | Name a set of notes with a pure identifyChord | — | M | done |
-| [P5-02](P5-02-links-start-at-first-shape.md) | Start at the first shape when a link opens content in another tab | — | S | ready |
+| [P5-02](P5-02-links-start-at-first-shape.md) | Start at the first shape when a link opens content in another tab | — | S | done |
 | [P5-03](P5-03-identify-tab.md) | Add the Identify tab, where frets are set on the neck or by selects | P5-01, P5-02 | L | ready |
 | [P5-04](P5-04-chord-names.md) | Name the chord on the Identify tab, and close TICKET-036 | P5-01, P5-02, P5-03 | M | ready |
 | [P5-05](P5-05-quiz-logic.md) | Generate and score quiz questions in a pure quiz.ts | — | M | ready |

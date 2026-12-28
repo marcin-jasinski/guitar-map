@@ -1,7 +1,7 @@
 ---
 id: P5-02
 title: Start at the first shape when a link opens content in another tab
-status: ready
+status: done
 plan_tasks: [5.2]
 decisions: []
 spec: []
@@ -40,10 +40,10 @@ A deferred finding of the last phase (H2 in `docs/factory/phase-4/reviews/holist
 - The step is shared, so going back to a scale in Octaves then shows its first root, as after any chord change. That is intended.
 
 ## Acceptance criteria
-- [ ] AC1 (Q05): after stepping on, a link that opens content in another tab shows "Shape 1 of N" (or root 1 in Octaves).
-- [ ] AC2 (Q05): a plain tab switch still keeps the step.
-- [ ] AC3: `docs/USER_GUIDE.md` says in one sentence that a chord or scale opened from another tab starts at its first shape or root.
-- [ ] AC4: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (Q05): after stepping on, a link that opens content in another tab shows "Shape 1 of N" (or root 1 in Octaves).
+- [x] AC2 (Q05): a plain tab switch still keeps the step.
+- [x] AC3: `docs/USER_GUIDE.md` says in one sentence that a chord or scale opened from another tab starts at its first shape or root.
+- [x] AC4: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1, AC2: one Playwright test in `e2e/app.spec.ts`: on the Chord tab step to shape 3, switch to Scale and back and still see shape 3; then on Scale select a degree, "Open in Chord tab", and see "Shape 1 of".
@@ -59,3 +59,9 @@ A deferred finding of the last phase (H2 in `docs/factory/phase-4/reviews/holist
 
 ## Notes
 No existing browser test was found that expects the old step after a link.
+Decided: the AC1 test also follows a "Scales that fit" link in Octaves, because AC1 names root 1 as well as shape 1.
+Tester r1, AC to test mapping ("link test" = `e2e/app.spec.ts` "a link to another tab starts at the first shape or root, a plain tab switch keeps the step"):
+- AC1: link test ("Open in Chord tab" shows Shape 1, "Scales that fit" shows Root 1); "Add to overlay" and the two Progression links share `openContent`. Fails with `resetStep()` removed from `openContent`.
+- AC2: link test (Shape 3 and Root 3 survive plain tab switches). Fails with `resetStep()` added to `switchTab`.
+- AC3: diff of `docs/USER_GUIDE.md` (one sentence, no automated test).
+- AC4: gate r1 passed (check, 650 unit, 57 e2e); link test 10/10 with `--repeat-each=10`.

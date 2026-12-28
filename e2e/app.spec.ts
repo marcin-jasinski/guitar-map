@@ -445,6 +445,31 @@ test('a scale degree opens in the Chord tab or joins its overlay, up to three ch
   await showsSlots([['G', 'dom7']]);
 });
 
+test('a link to another tab starts at the first shape or root, a plain tab switch keeps the step', async ({ app }) => {
+  const next = app.getByRole('button', { name: 'Next', exact: true });
+  await app.getByRole('button', { name: 'Octaves', exact: true }).click();
+  await tab(app, 'chord').click();
+  await next.click();
+  await next.click();
+  await expect(app.getByText(/^Shape 3 of/)).toBeVisible();
+  await tab(app, 'scale').click();
+  await expect(app.getByText(/^Root 3 of/)).toBeVisible();
+  await tab(app, 'chord').click();
+  await expect(app.getByText(/^Shape 3 of/)).toBeVisible();
+
+  await tab(app, 'scale').click();
+  await app.locator('.chips').getByRole('button', { name: /^V\s*G$/ }).click();
+  await app.getByRole('button', { name: 'Open in Chord tab' }).click();
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText('G');
+  await expect(app.getByText(/^Shape 1 of/)).toBeVisible();
+
+  await next.click();
+  await expect(app.getByText(/^Shape 2 of/)).toBeVisible();
+  await app.getByRole('button', { name: 'G Mixolydian', exact: true }).click();
+  await expect(tab(app, 'scale')).toHaveAttribute('aria-selected', 'true');
+  await expect(app.getByText(/^Root 1 of/)).toBeVisible();
+});
+
 test('a degree spelled outside the root menu opens under its enharmonic root, and a loaded overlay counts', async ({ app }) => {
   const add = app.getByRole('button', { name: 'Add to overlay' });
   const hint = app.getByText('The Chord tab already has three chords');
