@@ -1,0 +1,11 @@
+{
+  "run_id": "phase-3",
+  "owner_session": "b06c1863-18c9-4f6c-b78c-f40e90a1cf4a",
+  "continuations": 0,
+  "stalled": 0,
+  "agent_calls": 1,
+  "by_agent": {
+    "dark-factory:replanner@opus": 1
+  },
+  "last_mark": null
+}
