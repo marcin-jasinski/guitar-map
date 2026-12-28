@@ -1,2 +1,8 @@
 2026-12-28T18:11:34+01:00 - run started: Phase 4, base 0bfcbf1; baseline gate PASS (369 unit, 50 e2e); check-plan ok, no warnings; project unit 3 of 5
 2026-12-28T18:12:16+01:00 - replan@opus unchanged, no follow-ups
+2026-12-28T18:19:22+01:00 - planner@opus: 7 answered, 2 open (Q01 medium, Q02 low), 0 blockers, 10 work items
+2026-12-28T18:21:09+01:00 Q01 round 1 solvers@sonnet: C/C/C. Note: solvers shared a scratch folder and simulation scripts were overwritten; architect saw another run's numbers (no ballot) and reran privately. Judge told to verify the figures itself
+2026-12-28T18:21:09+01:00 Q02 round 1 solver/pragmatist@sonnet: B (fast path)
+2026-12-28T18:22:17+01:00 Q02 decided judge votes=B:1 changes=0 -> Add to overlay with nothing parked opens the Chord tab with the new chord alone (local)
+2026-12-28T18:24:05+01:00 Q01 decided unanimous votes=C:3 changes=0 -> octave path: strict rule first, uncapped stretched walk only when no root completes; figures recomputed by the judge (local)
+2026-12-28T18:29:56+01:00 - ticket-writer@opus: 11 tickets P4-01..P4-11, no coverage gaps
