@@ -1,0 +1,32 @@
+{
+  "run_id": "phase-5",
+  "unit": "Phase 5",
+  "mode": "unit",
+  "status": "running",
+  "stage": "plan",
+  "current": {
+    "ticket": null,
+    "step": "replan",
+    "round": 1
+  },
+  "base_commit": "9e05034a9378cb6d71c50bb645d4438ff56a2b2c",
+  "phase_branch": "factory/phase-5",
+  "integration_branch": "develop",
+  "protected_branches": [
+    "master",
+    "main"
+  ],
+  "baseline_failures": [],
+  "tracking_issue": null,
+  "max_continuations": 40,
+  "max_stalled_continuations": 5,
+  "max_agent_calls": 300,
+  "started": "2026-12-28T18:48:46.125Z",
+  "halt_reason": null,
+  "project": {
+    "until": null,
+    "max_units": 5,
+    "units_run": 4,
+    "previous_run": "phase-4"
+  }
+}
