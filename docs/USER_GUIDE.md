@@ -1,7 +1,7 @@
 # User Guide
 
 Guitar Map shows scale, chord, arpeggio and progression shapes on a fretboard, or a shape you
-set yourself, in whatever tuning you play, and quizzes you on the notes and intervals of the neck. Nothing is pre-drawn — everything is computed live, so any tuning works.
+set yourself, in whatever tuning you play, and quizzes you on the notes and intervals of the neck, by eye and by ear. Nothing is pre-drawn — everything is computed live, so any tuning works.
 
 ## The six tabs
 
@@ -57,7 +57,7 @@ set yourself, in whatever tuning you play, and quizzes you on the notes and inte
   frets are still there when you come back. "Add at least three different notes" means there is too little to
   name: the same note in another octave does not count. If no name fits, the notes are listed with "No common
   chord name fits", and they all have one neutral color.
-- **Practice** — two quizzes; pick one under **Quiz**. **Name the note**: the neck shows one dot marked `?`, and you pick its note from the 12
+- **Practice** — three quizzes; pick one under **Quiz**. **Name the note**: the neck shows one dot marked `?`, and you pick its note from the 12
   buttons below. Only your first answer counts. After a right one the next question comes by itself; after
   a wrong one the neck shows the right note until you press **Next**. The score shows right answers out of
   all, and the streak counts right answers in a row. **Fret range** sets where the questions come from
@@ -68,7 +68,12 @@ set yourself, in whatever tuning you play, and quizzes you on the notes and inte
   string (1 is the highest) and fret below and press **Check**. Any octave is right; after a wrong answer the
   neck shows every right place in the range. The shown root does not count as an answer: for an 8, pick another
   place with its note. The highlighted frets are the range, and clicks beyond them do nothing. This quiz has no
-  **Natural notes only**. Settings and score are not saved: they
+  **Natural notes only**.
+  **Hear the interval**: a root and then a higher note are played, with nothing on the neck, and you pick the
+  interval from 12 buttons, `♭2` to `8`. **Replay** or the `R` key plays the two notes again, as often as you
+  like, also after your answer; press it too if the first question came while the guitar sounds were still
+  loading. After your answer the neck shows both notes. **Fret range** sets where the notes come from, and
+  there is no **Natural notes only** here either. Changing the quiz or leaving the tab stops the sound. Settings and score are not saved: they
   start over when you leave the tab. There are no favorites or links here.
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
@@ -220,3 +225,5 @@ does switching tabs or loading a favorite. Notes and chords you click yourself r
   string, which moves you to that string's menu. On the Practice tab it plays nothing.
 - **Enter** — on the Practice tab, pick the answer you are on, and after a wrong answer go to the next
   question.
+- **R** — in "Hear the interval" on the Practice tab, play the two notes again. (Ignored while a text input
+  or select has focus.)

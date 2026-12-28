@@ -6,10 +6,11 @@
   import { onDestroy, tick, untrack } from 'svelte';
   import Fretboard from './Fretboard.svelte';
   import TuningPicker from './TuningPicker.svelte';
+  import { playSequence, stopSequence } from './audio.svelte';
   import { fileSlug } from './export';
   import {
     FRET_RANGES, INTERVAL_LABELS, NOTE_LABELS, answerCells, answerRound, newRound, nextRound,
-    type Answer, type Cell, type Question, type Round, type Setup,
+    type Answer, type Cell, type Quiz, type Round, type Setup,
   } from './quiz';
   import { autoLabel, fretMidi, type Tuning } from './theory';
   import { cellKey, type Dot } from './view';
@@ -17,14 +18,16 @@
   let { tuning = $bindable(), quiz = 'name', rng = Math.random }: {
     tuning: Tuning;
     /** The quiz to open with. */
-    quiz?: keyof typeof QUIZZES;
+    quiz?: Quiz;
     /** Injected, so that a test can fix the questions. */
     rng?: () => number;
   } = $props();
 
-  const QUIZZES = { name: 'Name the note', find: 'Find the interval' };
+  const QUIZZES: Record<Quiz, string> = { name: 'Name the note', find: 'Find the interval', hear: 'Hear the interval' };
   /** How long a right answer stays before the next question comes by itself. */
   const RIGHT_MS = 700;
+  /** Seconds from the root to the second note of "Hear the interval". */
+  const HEAR_GAP = 0.6;
 
   let round = $state.raw(untrack(() => newRound({ quiz, tuning, lastFret: 12, naturalsOnly: false }, rng)));
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -32,8 +35,7 @@
 
   // The tuning the question was made for, so that the two always fit together.
   let asked = $derived(round.setup.tuning);
-  // Only the quizzes on offer above are ever asked.
-  let question = $derived(round.question as Exclude<Question, { quiz: 'hear' }>);
+  let question = $derived(round.question);
 
   const pcOf = (cell: Cell) => fretMidi(asked, cell.string, cell.fret) % 12;
   function placeOf(cell: Cell) {
@@ -62,7 +64,10 @@
         message: result ? `${verdict}: ${place} is ${NOTE_LABELS[pc]}.` : `Which note is ${place}?`,
       };
     }
-    const { root, semitones } = question;
+    const hear = question.quiz === 'hear';
+    if (hear && !result) return { dots: new Map(), cells: [], message: 'Which interval do you hear?' };
+    const root = hear ? question.low : question.root;
+    const semitones = hear ? question.midis[1] - question.midis[0] : question.semitones;
     const interval = INTERVAL_LABELS[semitones - 1];
     const rootPc = pcOf(root);
     const targetPc = (rootPc + semitones) % 12;
@@ -70,6 +75,13 @@
     if (result) dots.set(targetPc, drawn(NOTE_LABELS[targetPc], interval, interval, 'var(--c-triad)'));
     // Second, because an 8 has the root's own note, and the root stays a root.
     dots.set(rootPc, drawn(NOTE_LABELS[rootPc], short(rootPc), 'root', 'var(--c-root)'));
+    if (hear) {
+      return {
+        dots,
+        cells: [root, question.high],
+        message: `${verdict}: the interval is ${interval}, from ${NOTE_LABELS[rootPc]} to ${NOTE_LABELS[targetPc]}.`,
+      };
+    }
     return {
       dots,
       cells: result ? [root, ...answerCells(asked, root, semitones, round.setup.lastFret)] : [root],
@@ -91,14 +103,26 @@
   /** Where the focus goes after Next: the button of the last answer that counted, or the string select. */
   let answered: HTMLElement | undefined;
 
-  /** Every new question comes through here, so none is ever cut short by the timer of an old one. */
+  /**
+   * Plays the two notes of "Hear the interval"; the other quizzes are silent. A run, not `playNote`,
+   * because a run can be cut: `App.svelte` does so when the tab is left (TICKET-039).
+   */
+  function replay() {
+    if (question.quiz !== 'hear') return;
+    const { midis } = question;
+    playSequence(() => ({ midis, gap: HEAR_GAP, closes: false }), () => false);
+  }
+
+  /** Every new question comes through here, so the timer and the sound of an old one never reach it. */
   function ask(next: Round) {
     clearTimeout(timer);
+    stopSequence();
     round = next;
     rootPicked = false;
     // The selects keep their cell, unless the range or the tuning no longer has it.
     stringNumber = Math.min(stringNumber, next.setup.tuning.strings.length);
     fret = Math.min(fret, next.setup.lastFret);
+    replay();
   }
 
   /** A changed setting starts over. */
@@ -142,10 +166,16 @@
     if (e.key === 'Enter' && e.repeat) e.preventDefault();
   };
 
-  /** Enter is Next also when the focus has left the button, unless it is on another control. */
+  /** R replays. Enter is Next also when the focus has left the button, unless it is on another control. */
   function onkeydown(e: KeyboardEvent) {
-    if (e.key !== 'Enter' || e.repeat || round.result !== 'wrong') return;
-    if (e.target instanceof Element && e.target.closest('button, select, input, summary, a')) return;
+    if (e.repeat) return;
+    const isOn = (controls: string) => e.target instanceof Element && !!e.target.closest(controls);
+    if (e.key === 'r' || e.key === 'R') {
+      // Ctrl+R and Cmd+R reload the page, and a select or an input takes the letter itself.
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !isOn('select, input')) replay();
+      return;
+    }
+    if (e.key !== 'Enter' || round.result !== 'wrong' || isOn('button, select, input, summary, a')) return;
     // Or the same press would go on to click the answer button that gets the focus.
     e.preventDefault();
     next();
@@ -160,7 +190,7 @@
     {#each Object.entries(QUIZZES) as [id, name]}
       <button
         aria-pressed={round.setup.quiz === id}
-        onclick={() => round.setup.quiz !== id && change({ quiz: id as keyof typeof QUIZZES })}>{name}</button
+        onclick={() => round.setup.quiz !== id && change({ quiz: id as Quiz })}>{name}</button
       >
     {/each}
   </div>
@@ -208,6 +238,9 @@
   />
   <div class="quiz">
     <div class="line">
+      {#if question.quiz === 'hear'}
+        <button title="Play the two notes again (R)" onkeydown={ignoreHeld} onclick={replay}>Replay</button>
+      {/if}
       <p role="status">{shown.message}</p>
       {#if round.result === 'wrong'}
         <button bind:this={nextButton} onkeydown={ignoreHeld} onclick={next}>Next</button>
@@ -218,6 +251,12 @@
       <div class="notes" role="group" aria-label="Your answer">
         {#each NOTE_LABELS as label, note}
           <button onkeydown={ignoreHeld} onclick={(e) => answer(note, e.currentTarget)}>{label}</button>
+        {/each}
+      </div>
+    {:else if question.quiz === 'hear'}
+      <div class="notes" role="group" aria-label="Your answer">
+        {#each INTERVAL_LABELS as label, i}
+          <button onkeydown={ignoreHeld} onclick={(e) => answer(i + 1, e.currentTarget)}>{label}</button>
         {/each}
       </div>
     {:else}

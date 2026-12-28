@@ -1,7 +1,7 @@
 ---
 id: P5-08
 title: Add the "Hear the interval" quiz, and close TICKET-039
-status: ready
+status: done
 plan_tasks: [5.4]
 decisions: []
 spec: []
@@ -51,14 +51,14 @@ Brief: `wayfinder/tickets/039-practice-mode.md`.
 - Changing the quiz stops the sound.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-039): the quiz plays two notes, the second higher, and draws no dot until it is answered. No text, label or title gives the notes away.
-- [ ] AC2 (TICKET-039): a "Replay" button and `R` play the two notes again, any number of times, before and after the answer. `R` is ignored in a select or input and with Ctrl or Cmd.
-- [ ] AC3 (TICKET-039): there are 12 interval buttons, `♭2` to `8`. A wrong answer names the right interval through `role="status"`, shows both notes on the neck and offers Next; a right one moves on after 700 ms.
-- [ ] AC4 (TICKET-039): leaving the tab or changing the quiz stops the sound and the timer.
-- [ ] AC5 (TICKET-039, in the browser): this quiz can be completed from the keyboard, and with P5-06 and P5-07 so can all three.
-- [ ] AC6: `docs/USER_GUIDE.md` describes the quiz and the `R` key, under Practice and under "Keyboard". `CONTEXT.md` and `README.md` match.
-- [ ] AC7 (brief, "Done when"): every criterion of TICKET-039 is met. `wayfinder/tickets/039-practice-mode.md` has its proven boxes ticked, ends with `## Resolution` (what changed, decisions taken, manual checks still open: none) and has `status: closed`. Task 5.4 is ticked in `docs/plan.md`.
-- [ ] AC8 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-039): the quiz plays two notes, the second higher, and draws no dot until it is answered. No text, label or title gives the notes away.
+- [x] AC2 (TICKET-039): a "Replay" button and `R` play the two notes again, any number of times, before and after the answer. `R` is ignored in a select or input and with Ctrl or Cmd.
+- [x] AC3 (TICKET-039): there are 12 interval buttons, `♭2` to `8`. A wrong answer names the right interval through `role="status"`, shows both notes on the neck and offers Next; a right one moves on after 700 ms.
+- [x] AC4 (TICKET-039): leaving the tab or changing the quiz stops the sound and the timer.
+- [x] AC5 (TICKET-039, in the browser): this quiz can be completed from the keyboard, and with P5-06 and P5-07 so can all three.
+- [x] AC6: `docs/USER_GUIDE.md` describes the quiz and the `R` key, under Practice and under "Keyboard". `CONTEXT.md` and `README.md` match.
+- [x] AC7 (brief, "Done when"): every criterion of TICKET-039 is met. `wayfinder/tickets/039-practice-mode.md` has its proven boxes ticked, ends with `## Resolution` (what changed, decisions taken, manual checks still open: none) and has `status: closed`. Task 5.4 is ticked in `docs/plan.md`.
+- [x] AC8 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1 (no dot, no leak), AC3 (buttons): server render, `src/lib/Practice.test.ts`.
@@ -82,3 +82,20 @@ For the Resolution, check against the code and the Notes of P5-05 to P5-07, and 
 - A tuning change keeps the score; settings and score are lost on leaving the tab.
 - The brief has `map: null`, so no map needs a pointer; its front matter is the tracker entry.
 - Manual checks: the brief lists none.
+
+Decided: the two notes start 0.6 s apart, because the ticket names no gap; at that pace they are heard one after the other.
+Decided: the result reads "Wrong: the interval is ♭3, from B to D.", because the player is asked for the interval, not for a note.
+Decided: a right answer shows both notes too, for its 700 ms, because the other quizzes also show theirs.
+Decided: a held `R` replays once, and a held Enter on Replay does nothing more, because each run replaces the last and none would be heard.
+Decided: "Replay" stands before the status line, because there the changing text never moves it.
+Decided: `Practice.svelte` does not stop the sound when it is removed, because every way out of the tab in `App.svelte` already calls `stopSequence`; the browser test covers it.
+The test plan's "`R` in the range select" is done in the tuning preset select and the tuning name input, because the range is a row of buttons since P5-06.
+Existing tests changed: `Practice.test.ts`, the `markup` helper also takes `'hear'`; no assertion changed.
+Tester, round 1, AC to test ("Hear" is the e2e test "Hear the interval" is played from the keyboard, replays with R, and is cut when it is left (e2e/practice.spec.ts)):
+- AC1: `Practice.test.ts` "the unanswered page of Hear the interval is the same whatever the question..."; "Hear" (two samples, second higher, no dots).
+- AC2: "Hear" (Replay, r, Shift+R, after the answer; select, input, Ctrl, Meta, Alt ignored). Tester added: the Replay button after an answer.
+- AC3: the `Practice.test.ts` test of AC1 (12 buttons in order); "Hear" (wrong: status, two dots, Next; right: moves on by itself). The 700 ms is in the shared `answer()`, timed by the clock tests of the other two quizzes.
+- AC4: "Hear" (quiz change and tab change cut the sound); timer: "Find the interval ... no answers" (quiz change) and "Practice leaves the other tabs..." (tab left).
+- AC5: the three e2e tests, one per quiz, of `practice.spec.ts`.
+- AC6, AC7: read in the diff. AC8: full gate passed.
+- Tester also added to "Hear": a changed setting and a changed tuning each play the new question.

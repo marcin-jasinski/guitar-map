@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { STANDARD, clickCell, dot, expect, hashOf, loadAudio, neck, openInTab, played, tab, test } from './fixtures';
+import { STANDARD, clickCell, dot, expect, hashOf, loadAudio, neck, openInTab, played, press, tab, test } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 
 const status = (page: Page) => page.getByRole('status');
@@ -313,4 +313,97 @@ test('"Find the interval" is played with the selects and on the neck, and the ro
   await quiz('Name the note').click();
   await expect(status(app)).toHaveText(/^Which note is /);
   expect(await played(app)).toHaveLength(0);
+});
+
+test('"Hear the interval" is played from the keyboard, replays with R, and is cut when it is left', async ({ app }) => {
+  const quiz = (name: string) => app.getByRole('group', { name: 'Quiz' }).getByRole('button', { name });
+  const replay = app.getByRole('button', { name: 'Replay', exact: true });
+  const dots = neck(app).getByRole('button');
+  const question = 'Which interval do you hear?';
+  let before = 0;
+  /** Waits for the two notes that were just asked for: the second is `semitones` higher, and comes 0.6 s later. */
+  const heard = async (semitones: number) => {
+    const latest = async () => (await played(app)).slice(before);
+    await expect.poll(async () => (await latest()).length).toBe(2);
+    // The pitch shift is applied just after the start. Both notes come from one sample, so the rates compare.
+    await expect
+      .poll(async () => {
+        const [low, high] = await latest();
+        return 12 * Math.log2(high.rate / low.rate);
+      })
+      .toBeCloseTo(semitones, 2);
+    const [low, high] = await latest();
+    expect(high.at - low.at).toBeCloseTo(0.6, 1);
+    before += 2;
+  };
+
+  // With chance fixed near 1 the questions take turns: string 1 fret 11 to 12, then fret 10 to 12.
+  await loadAudio(app);
+  await practise(app);
+  await app.getByText('Customise strings (6)').click();
+  await quiz('Hear the interval').press('Enter');
+  await heard(1);
+  await expect(status(app)).toHaveText(question);
+  await expect(dots).toHaveCount(0);
+
+  await app.keyboard.press('r');
+  await heard(1);
+  await app.keyboard.press('Shift+R');
+  await heard(1);
+
+  // Pressed between the two notes, a replay would start the first one again.
+  await replay.press('Enter');
+  await expect.poll(async () => (await played(app)).length).toBe(before + 1);
+  await app.getByLabel('Tuning preset').press('r');
+  await app.getByLabel('Tuning name').press('r');
+  for (const keys of ['Control+r', 'Meta+r', 'Alt+r']) await note(app, '5').press(keys);
+  await heard(1);
+  await expect(dots).toHaveCount(0);
+
+  await note(app, '5').press('Enter');
+  await expect(status(app)).toHaveText('Wrong: the interval is ♭2, from D♯/E♭ to E.');
+  await expect(next(app)).toBeFocused();
+  await expect(dots).toHaveCount(2);
+  await expect(dot(app, 'D♯/E♭, root, string 1 fret 11')).toBeVisible();
+  await expect(dot(app, 'E, ♭2, string 1 fret 12')).toBeVisible();
+  await score(app, 'Score: 0 / 1 · Streak: 0');
+  await app.keyboard.press('r');
+  await heard(1);
+  await expect(dots).toHaveCount(2);
+  await replay.press('Enter');
+  await heard(1);
+
+  await next(app).press('Enter');
+  await expect(note(app, '5')).toBeFocused();
+  await expect(status(app)).toHaveText(question);
+  await expect(dots).toHaveCount(0);
+  await heard(2);
+
+  // A right answer moves on by itself, and the next question is heard.
+  await note(app, '2').press('Enter');
+  await expect(status(app)).toHaveText('Right: the interval is 2, from D to E.');
+  await expect(next(app)).toBeHidden();
+  await expect(status(app)).toHaveText(question);
+  await expect(dots).toHaveCount(0);
+  await score(app, 'Score: 1 / 2 · Streak: 1');
+  await heard(1);
+
+  // A changed setting or tuning brings a new question, which is heard too.
+  await app.getByRole('button', { name: '0–4', exact: true }).click();
+  await heard(1);
+  await app.getByLabel('Tuning preset').selectOption('DADGAD');
+  await heard(1);
+  await expect(dots).toHaveCount(0);
+
+  // Left between the two notes: the sound is cut (a 40 ms fade) and the second note never comes.
+  // `press` listens for a second, so neither does the question that a right answer would bring.
+  for (const way of [quiz('Name the note'), tab(app, 'scale')]) {
+    await tab(app, 'practice').click();
+    await quiz('Hear the interval').click();
+    await note(app, '♭2').click();
+    await replay.click();
+    const { rang, started } = await press(way);
+    expect(rang).toBeLessThan(0.25);
+    expect(started).toBe(0);
+  }
 });

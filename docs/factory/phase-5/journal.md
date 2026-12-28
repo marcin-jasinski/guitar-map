@@ -45,3 +45,8 @@
 2026-12-28T23:16:31+01:00 P5-07 test r1 @sonnet PASS (889 unit, 63 e2e, changed test x10)
 2026-12-28T23:18:05+01:00 P5-07 review r1 correctness@opus spec-security@opus standards@sonnet: 0 accepted, 1 minor deferred
 2026-12-28T23:18:06+01:00 P5-07 gate PASS, committing
+2026-12-28T23:18:06+01:00 P5-07 committed 4f17fed
+2026-12-28T23:23:29+01:00 P5-08 implement @inherit DONE, gate PASS (890 unit, 64 e2e)
+2026-12-28T23:29:53+01:00 P5-08 test r1 @sonnet PASS (890 unit, 64 e2e, changed test x10)
+2026-12-28T23:32:19+01:00 P5-08 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
+2026-12-28T23:32:19+01:00 P5-08 gate PASS, committing

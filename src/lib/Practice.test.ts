@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 import { render } from 'svelte/server';
 import Practice from './Practice.svelte';
-import { INTERVAL_LABELS, NOTE_LABELS } from './quiz';
+import { INTERVAL_LABELS, NOTE_LABELS, newRound, type Quiz } from './quiz';
 import { PRESET_TUNINGS } from './theory';
 
-const markup = (rng: () => number, quiz: 'name' | 'find' = 'name') =>
+const markup = (rng: () => number, quiz: Quiz = 'name') =>
   render(Practice, { props: { tuning: PRESET_TUNINGS[0], quiz, rng } }).body.replace(/<!--.*?-->/g, '');
 /** Each dot whole: its label and its text. The neck itself also prints the open strings' names. */
 const dotsOf = (html: string) => html.match(/<g[^>]*class="dot.*?<\/g>/gs) ?? [];
@@ -75,4 +75,24 @@ test('the unanswered neck of "Find the interval" draws the root alone (TICKET-03
     asked.add(question[1]);
   }
   expect([...asked]).toEqual(INTERVAL_LABELS);
+});
+
+test('the unanswered page of "Hear the interval" is the same whatever the question, with no dot and no band (TICKET-039)', () => {
+  const setup = { quiz: 'hear' as const, tuning: PRESET_TUNINGS[0], lastFret: 12, naturalsOnly: false };
+  const chances = Array.from({ length: 50 }, (_, i) => () => (i + 0.5) / 50);
+  const questions = new Set(chances.map((rng) => JSON.stringify(newRound(setup, rng).question)));
+  const pages = new Set(chances.map((rng) => markup(rng, 'hear')));
+  expect(questions.size).toBeGreaterThan(30);
+  expect(pages.size).toBe(1);
+
+  const [html] = pages;
+  const answers = html.match(/aria-label="Your answer".*?<\/div>/s)![0];
+  expect(dotsOf(html)).toHaveLength(0);
+  expect(html.match(/role="status"[^>]*>(.*?)</)![1]).toBe('Which interval do you hear?');
+  expect([...answers.matchAll(/<button[^>]*>(.*?)<\/button>/gs)].map((m) => m[1])).toEqual(INTERVAL_LABELS);
+  expect(html).toContain('>Replay</button>');
+  expect(html).not.toContain('>Next<');
+  expect(html).not.toMatch(/<rect[^>]*stroke="var\(--accent\)"/);
+  expect(html).not.toContain('Natural notes only');
+  expect(markup(() => 0)).not.toContain('>Replay<');
 });
