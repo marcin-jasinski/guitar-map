@@ -10,3 +10,7 @@
 2026-12-28T19:56:11+01:00 Q03 decided Q03 decided majority votes=A2/A/A judge@opus -> the shown root is never an answer; picking it is ignored with a status message
 2026-12-28T19:56:11+01:00 Q04 decided Q04 decided judge votes=A judge@opus -> clicks outside the range are ignored; the range is marked with the window band
 2026-12-28T20:02:09+01:00 - ticket-writer@opus: 8 tickets (P5-01..P5-08), no coverage gaps
+2026-12-28T20:04:10+01:00 P5-01 implement @inherit DONE, gate PASS (648 unit, 56 e2e)
+2026-12-28T20:05:51+01:00 P5-01 test r1 @sonnet PASS (650 unit, 56 e2e)
+2026-12-28T20:07:37+01:00 P5-01 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
+2026-12-28T20:07:37+01:00 P5-01 gate PASS, committing

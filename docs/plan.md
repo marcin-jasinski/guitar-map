@@ -118,7 +118,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - `wayfinder/tickets/039-practice-mode.md`
 
 ### Tasks
-- [ ] 5.1 Name a set of notes: `identifyChord`, with tests — TICKET-036
+- [x] 5.1 Name a set of notes: `identifyChord`, with tests — TICKET-036
 - [ ] 5.2 Add the Identify tab, its content kind and `onPickCell` on the fretboard — TICKET-036
 - [ ] 5.3 Add the pure quiz generator and scoring — TICKET-039
 - [ ] 5.4 Add the Practice tab with its three quizzes — TICKET-039

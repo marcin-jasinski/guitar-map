@@ -95,3 +95,4 @@ For the Resolution, check against the code and the Notes of P5-01 to P5-03, and 
 - Odd bass names such as E♭°7/D𝄫 come from the spelling rule of TICKET-030.
 - The brief has `map: null`, so no map needs a pointer; its front matter is the tracker entry.
 - Manual checks: the brief lists none.
+- From P5-01 (note by the orchestrator): a lowest note that sounds again on another string, at any octave or the same pitch, is not tried as a foreign bass (F C E G gives C/F, F F C E G gives nothing). It follows the brief and a test pins it. State it in the TICKET-036 Resolution.

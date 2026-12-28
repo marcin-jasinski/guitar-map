@@ -1,7 +1,7 @@
 ---
 id: P5-01
 title: Name a set of notes with a pure identifyChord
-status: ready
+status: done
 plan_tasks: [5.1]
 decisions: [D01, D02]
 spec: []
@@ -53,17 +53,17 @@ Brief: `wayfinder/tickets/036-chord-identifier.md` ("Matching").
 - The tab and the saved names will both use it, so that they cannot disagree. The rest of D01 is in P5-03 and P5-04.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-036): in standard tuning the best match of `x-3-2-0-1-0` is C, of `0-3-2-0-1-0` C/E, of `x-0-2-0-1-0` Am7, and of `3-x-3-4-x-x` G7 with `omits: ['5']`.
-- [ ] AC2 (TICKET-036): notes C E G A with C lowest give C6 first, and also list Am7/C.
-- [ ] AC3 (TICKET-036): notes F below C E G give a C-over-F match (`root: 'C'`, `type: 'major'`, `bass: 5`).
-- [ ] AC4 (TICKET-036): C E G♯ gives C+, E+ and A♭+, and C°7 gives the diminished sevenths on C, E♭, F♯ and A; neither list holds a duplicate, and the root in the bass comes first.
-- [ ] AC5 (TICKET-036): `x-3-2-0-1-0` in DADGAD is named by its sounding notes, C9, not C.
-- [ ] AC6 (TICKET-036): adding a `CHORDS` entry needs no change in `identify.ts`: no chord type is named there, and for every type outside `Shell` its full set of tones on C, with C lowest, lists that type on C.
-- [ ] AC7 (D02): E G A C with E lowest lists Am7/E before C6/E. No match ever has a shell type.
-- [ ] AC8 (TICKET-036): the ranks follow the brief's order, and no input gives more than 6 matches. Input order and repeated notes do not change the result. An empty list gives `[]`.
-- [ ] AC9 (D01): `identifyFrets` gives `[]` for all muted and for fewer than 3 different notes, and does not throw for 6 frets on a 4-string tuning.
-- [ ] AC10: the module map in `CONTEXT.md` names `identify.ts`, and so does the layout table in `README.md`. Task 5.1 is ticked in `docs/plan.md`.
-- [ ] AC11: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-036): in standard tuning the best match of `x-3-2-0-1-0` is C, of `0-3-2-0-1-0` C/E, of `x-0-2-0-1-0` Am7, and of `3-x-3-4-x-x` G7 with `omits: ['5']`.
+- [x] AC2 (TICKET-036): notes C E G A with C lowest give C6 first, and also list Am7/C.
+- [x] AC3 (TICKET-036): notes F below C E G give a C-over-F match (`root: 'C'`, `type: 'major'`, `bass: 5`).
+- [x] AC4 (TICKET-036): C E G♯ gives C+, E+ and A♭+, and C°7 gives the diminished sevenths on C, E♭, F♯ and A; neither list holds a duplicate, and the root in the bass comes first.
+- [x] AC5 (TICKET-036): `x-3-2-0-1-0` in DADGAD is named by its sounding notes, C9, not C.
+- [x] AC6 (TICKET-036): adding a `CHORDS` entry needs no change in `identify.ts`: no chord type is named there, and for every type outside `Shell` its full set of tones on C, with C lowest, lists that type on C.
+- [x] AC7 (D02): E G A C with E lowest lists Am7/E before C6/E. No match ever has a shell type.
+- [x] AC8 (TICKET-036): the ranks follow the brief's order, and no input gives more than 6 matches. Input order and repeated notes do not change the result. An empty list gives `[]`.
+- [x] AC9 (D01): `identifyFrets` gives `[]` for all muted and for fewer than 3 different notes, and does not throw for 6 frets on a 4-string tuning.
+- [x] AC10: the module map in `CONTEXT.md` names `identify.ts`, and so does the layout table in `README.md`. Task 5.1 is ticked in `docs/plan.md`.
+- [x] AC11: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1–AC9: Vitest, `src/lib/identify.test.ts` (new). Compare through `chordSymbol(m.root, m.type, m.bass)` where that reads better, plus `omits`. AC6 loops over `CHORD_GROUPS`.
@@ -80,3 +80,17 @@ Brief: `wayfinder/tickets/036-chord-identifier.md` ("Matching").
 
 ## Notes
 For the Resolution of TICKET-036 (written in P5-04): the reading of "`CHORDS` order" (D02).
+Decided: doubling a lone lowest note does remove its foreign-bass matches (F F C E G has no C/F), because the brief's "sounds nowhere else" rule is more specific than AC8's "repeated notes do not change the result"; every other repeat changes nothing.
+
+AC → test mapping (tester, round 1; `src/lib/identify.test.ts`, "added" = written by the tester):
+- AC1: "names %s in standard tuning" (4 cases, `omits` included)
+- AC2: "C E G A is C6, and also Am7/C"
+- AC3: "F below C E G is C over F"; "a lowest note that sounds again is not a foreign bass"
+- AC4: "symmetrical chords give each of their names once, root in the bass first"
+- AC5: "names the same shape in DADGAD by its sounding notes"
+- AC6: "finds %s from its full set of tones" (loops `CHORD_GROUPS`); no chord type named in `identify.ts` (read)
+- AC7: "ties go by the declared picker order: Am7/E before C6/E"; "within a rank, goes by the declared picker order of the types, then by root" (added); "never gives more than 6 matches, a duplicate or a shell"
+- AC8: "ranks exact, inversion, no 5th, no-5th inversion, foreign bass"; "never gives more than 6 matches, ..."; "input order and repeated notes do not matter"; "no notes, no names"; "takes the lowest note by pitch, not by string, as the bass" (added). No input gives more than 5 matches with the current `CHORDS`, so the cap of 6 itself is never reached.
+- AC9: "gives nothing for fewer than 3 different notes"; "skips frets the tuning has no string for"
+- AC10: diff read (`CONTEXT.md` module map, `README.md` layout table, task 5.1 ticked in `docs/plan.md`)
+- AC11: gate passed (check, 650 unit, 56 e2e)
