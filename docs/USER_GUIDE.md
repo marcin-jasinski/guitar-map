@@ -41,14 +41,16 @@ to number degrees against).
 ## Tuning
 
 Pick a preset (standard, drop D, DADGAD, open tunings, 7-string, all-fourths, …) or build a
-custom one: per string, choose a note and octave. Any pitch set is accepted — odd tunings get a
+custom one: per string, choose a note and octave. Strings are numbered as on the neck: string 1
+is the highest. Any pitch set is accepted — odd tunings get a
 non-blocking warning, never a block. String count follows the tuning (4–8 strings), so basses
 and 7/8-string guitars work the same way.
 
 ## Favorites
 
 **Save** captures the whole current view — tuning, what's selected, the window/label
-state — so **Load** restores it exactly. Rename or delete from the favorites panel. Custom
+state — so **Load** restores it exactly. Loading also clears a custom region dragged on the neck
+and stops any playback. Rename or delete from the favorites panel. Custom
 tunings you build are also remembered on their own, so they reappear in the tuning picker even
 without saving a favorite.
 

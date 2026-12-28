@@ -6,7 +6,7 @@
   "stage": "build",
   "current": {
     "ticket": "P1-01",
-    "step": "implement",
+    "step": "commit",
     "round": 1
   },
   "base_commit": "10cf342f720eeeb692f57dd96a70f218f015bb8b",

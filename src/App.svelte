@@ -212,6 +212,9 @@
   };
 
   function loadFavorite(f: Favorite) {
+    // Neither a region nor a run from the old view belongs to the loaded one (TICKET-032 §2).
+    stopSequence();
+    selection = null;
     tuning = structuredClone($state.snapshot(f.tuning));
     const c = structuredClone($state.snapshot(f.content)) as Content;
     // A favorite loads into the tab that owns its kind, so it lands somewhere the

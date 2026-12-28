@@ -4,3 +4,6 @@
 2026-12-28T13:59:22+01:00 Q02 decided unanimous votes=B3 changes=0 -> an interior mute blocks the lowest-fret barre like an open string (solvers@sonnet judge@opus)
 2026-12-28T13:01:24.657Z Q03 decided unanimous votes=A3 changes=0 -> a foreign bass counts as a pitch class for the one-mute search (solvers@sonnet judge@opus)
 2026-12-28T13:05:23.456Z - ticket-writer@opus done: 5 tickets P1-01..P1-05
+2026-12-28T13:07:48.323Z P1-01 implement@inherit DONE, gate green (115 unit, 10 e2e)
+2026-12-28T13:09:28.865Z P1-01 test@sonnet r1 PASS
+2026-12-28T13:10:05.763Z P1-01 gate PASS, committing

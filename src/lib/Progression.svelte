@@ -136,6 +136,14 @@
   }
   onDestroy(stopProgression);
 
+  /** A progression loaded over a progression keeps this component mounted, so its
+   *  own region and playback have to be cleared here (TICKET-032 §2). */
+  function loadFavorite(f: Favorite) {
+    stopProgression();
+    selection = null;
+    onLoad(f);
+  }
+
   /** Stepping wraps — the progression is a loop (§4.3). */
   function nudge(d: number) {
     const n = prog.chords.length;
@@ -246,7 +254,7 @@
         if (p) loadPreset(p);
       } else if (v.startsWith('saved:')) {
         const f = savedProgs.find((x) => x.id === v.slice(6));
-        if (f) onLoad(f);
+        if (f) loadFavorite(f);
       }
       e.currentTarget.value = '';
     }}
@@ -345,7 +353,7 @@
 
   <!-- Tuning stays app-global and Favorites is the one save/load list across tabs. -->
   <TuningPicker bind:tuning />
-  <Favorites {snapshot} {onLoad} />
+  <Favorites {snapshot} onLoad={loadFavorite} />
 </aside>
 
 <section>

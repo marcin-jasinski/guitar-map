@@ -1,7 +1,7 @@
 ---
 id: P1-01
 title: Number picker strings from the high string and load favorites without a stale selection
-status: ready
+status: done
 plan_tasks: [1.1, 1.2]
 decisions: []
 spec: []
@@ -58,15 +58,15 @@ Suggested shape: in `loadFavorite`, `stopSequence()` and `selection = null`. In 
 local function that calls `stopProgression()`, sets `selection = null`, then calls `onLoad(f)`, used by both load paths.
 
 ## Acceptance criteria
-- [ ] AC1 (brief §1): in standard tuning the picker labels low E "String 6" and high E "String 1"; the
+- [x] AC1 (brief §1): in standard tuning the picker labels low E "String 6" and high E "String 1"; the
       lowest string of a 7-string is "String 7". The visible number and the note, octave and remove labels
       all agree, and rows are still listed highest string first.
-- [ ] AC2 (brief §2, proven in the browser): loading a favorite with a selection active shows the complete
+- [x] AC2 (brief §2, proven in the browser): loading a favorite with a selection active shows the complete
       saved view, on all four tabs (scale, chord, arpeggio, progression).
-- [ ] AC3 (brief §2): on the Progression tab, AC2 holds both for the Favorites panel and for the Saved
+- [x] AC3 (brief §2): on the Progression tab, AC2 holds both for the Favorites panel and for the Saved
       group of the "Load a progression" select, when a progression is loaded over a progression.
-- [ ] AC4 (brief §2): loading a favorite stops running playback: a scale run, and a playing progression.
-- [ ] AC5: `docs/USER_GUIDE.md` says in "Tuning" that string 1 is the highest string, as on the neck, and
+- [x] AC4 (brief §2): loading a favorite stops running playback: a scale run, and a playing progression.
+- [x] AC5: `docs/USER_GUIDE.md` says in "Tuning" that string 1 is the highest string, as on the neck, and
       in "Favorites" that loading clears a custom region and stops playback.
 
 ## Test plan
@@ -96,3 +96,11 @@ local function that calls `stopProgression()`, sets `selection = null`, then cal
 - Closing TICKET-032 (P1-05 does it).
 
 ## Notes
+- Changed test in `TuningPicker.test.ts`: "numbering still counts up from the lowest string, matching the fretboard" is now "strings are numbered from the highest, matching the fretboard". Brief §1 reverses the numbering it pinned; it also covers the visible number, the octave and remove labels, and "String 6" = E2.
+- Changed test in `TuningPicker.test.ts`: "a seven-string tuning lists all seven" expects 1 to 7 from the top row, for the same reason.
+- Decided: the playback browser test turns on "Up and back down" and "Loop", because a short run could end by itself and hide a missing stop.
+- AC1 -> `src/lib/TuningPicker.test.ts`: "strings are numbered from the highest, matching the fretboard", "a seven-string tuning lists all seven".
+- AC2 -> `e2e/app.spec.ts`: "loading a favorite clears the selection, on every tab"; "a favorite load also clears a region dragged on another tab" (added by tester).
+- AC3 -> `e2e/app.spec.ts`: "loading a favorite clears the selection, on every tab", progression step (Favorites panel and Saved group).
+- AC4 -> `e2e/app.spec.ts`: "loading a favorite stops playback" (tester added the Saved group path).
+- AC5 -> read of the `docs/USER_GUIDE.md` diff ("Tuning", "Favorites").

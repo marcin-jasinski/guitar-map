@@ -64,6 +64,93 @@ test('a favorite survives a refresh and restores its view', async ({ app }) => {
   await expect(app.getByLabel('Tuning preset')).toHaveValue('DADGAD');
 });
 
+test('loading a favorite clears the selection, on every tab', async ({ app }) => {
+  const dots = neck(app).getByRole('button');
+  const saved = app.getByTitle('Load this view');
+  const load = () => saved.last().click(); // the newest favorite is listed last
+  const loadFromSavedGroup = async () => {
+    await app.getByLabel('Load a progression').selectOption({ label: await saved.last().innerText() });
+  };
+  const cases = [
+    { name: 'scale', from: 'string 4 fret 5', to: 'string 2 fret 8', loads: [load] },
+    { name: 'chord', from: 'string 5 fret 3', to: 'string 2 fret 1', loads: [load] },
+    { name: 'arpeggio', from: 'string 4 fret 5', to: 'string 2 fret 8', loads: [load] },
+    { name: 'progression', from: 'string 4 fret 2', to: 'string 2 fret 5', loads: [load, loadFromSavedGroup] },
+  ];
+  for (const { name, from, to, loads } of cases) {
+    await test.step(name, async () => {
+      await tab(app, name).click();
+      const all = await dots.count();
+      await app.getByRole('button', { name: '★ Save this view' }).click();
+      for (const loadFavorite of loads) {
+        await drag(app, from, to);
+        await expect(app.getByText(/^Showing strings/)).toBeVisible();
+        await expect(dots).not.toHaveCount(all);
+        await loadFavorite();
+        await expect(app.getByText(/^Showing strings/)).toBeHidden();
+        await expect(dots).toHaveCount(all);
+      }
+    });
+  }
+});
+
+test('loading a favorite stops playback', async ({ app }) => {
+  await loadAudio(app);
+  const save = app.getByRole('button', { name: '★ Save this view' });
+  const load = app.getByTitle('Load this view').last();
+  const stop = app.getByRole('button', { name: '■ Stop' });
+
+  // Up and back down, and Loop below, keep the run from ending by itself during the check.
+  await app.getByRole('button', { name: 'Up and back down' }).click();
+  await save.click();
+  await app.getByRole('button', { name: '▶ Play scale' }).click();
+  await expect(stop).toBeVisible();
+  await load.click();
+  await expect(app.getByRole('button', { name: '▶ Play scale' })).toBeVisible();
+
+  await tab(app, 'progression').click();
+  await save.click();
+  await app.getByRole('button', { name: 'Loop' }).click();
+  await app.getByRole('button', { name: '▶ Play progression' }).click();
+  await expect(stop).toBeVisible();
+  await load.click();
+  await expect(app.getByRole('button', { name: '▶ Play progression' })).toBeVisible();
+
+  // The Saved group is the other way to load a progression over a playing one.
+  await app.getByRole('button', { name: '▶ Play progression' }).click();
+  await expect(stop).toBeVisible();
+  await app.getByLabel('Load a progression').selectOption({ label: await load.innerText() });
+  await expect(app.getByRole('button', { name: '▶ Play progression' })).toBeVisible();
+});
+
+test('a favorite load also clears a region dragged on another tab', async ({ app }) => {
+  const dots = neck(app).getByRole('button');
+  const save = app.getByRole('button', { name: '★ Save this view' });
+  const load = app.getByTitle('Load this view').last(); // the newest favorite is listed last
+  const region = app.getByText(/^Showing strings/);
+
+  // A progression loaded from the Progression tab, with the region left behind on the Scale tab.
+  const all = await dots.count();
+  await drag(app, 'string 4 fret 5', 'string 2 fret 8');
+  await expect(region).toBeVisible();
+  await tab(app, 'progression').click();
+  await save.click();
+  await load.click();
+  await tab(app, 'scale').click();
+  await expect(region).toBeHidden();
+  await expect(dots).toHaveCount(all);
+
+  // A scale favorite loaded from the Chord tab, with a region dragged there.
+  await save.click();
+  await tab(app, 'chord').click();
+  await drag(app, 'string 5 fret 3', 'string 2 fret 1');
+  await expect(region).toBeVisible();
+  await load.click();
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C Major (Ionian)');
+  await expect(region).toBeHidden();
+  await expect(dots).toHaveCount(all);
+});
+
 test('stepping a progression follows the chords, and opens one in the Chord tab', async ({ app }) => {
   await tab(app, 'progression').click();
   await app.keyboard.press('ArrowDown');
