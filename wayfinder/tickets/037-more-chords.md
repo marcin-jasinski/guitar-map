@@ -119,8 +119,12 @@ Phase 4, tickets P4-01 to P4-05).
 - **Pickers** All three chord-type selects have the six headings, derived from `CHORD_GROUPS`.
 - **Typed symbols** `parseChord()` rewrites common spellings to the shipped suffix, then needs an exact match.
 
-**Time for G13 on 8 strings** (F♯1 B1 E2 A2 D3 G3 B3 E4, without the memo, two series of 15 runs): median
-78 to 86 ms, against 140 to 144 ms for the same search unpruned. A remembered result takes under 0.1 ms.
+**Time for G13 on 8 strings** (F♯1 B1 E2 A2 D3 G3 B3 E4). The search function alone, in Node on a plain tuning
+object, without the memo, two series of 15 runs: median 78 to 86 ms, against 140 to 144 ms unpruned. A
+remembered result takes under 0.1 ms. In the app, a production build in Chromium, choosing G13 takes a median
+of 144 ms, redraw included. It took 303 ms while the search read the reactive `$state` tuning; `chordVoicings()`
+now searches on a plain copy. Opening a link to a 32-chord progression (13, m11, 11, 9 and 7♭9 in turn), the
+slowest case, went from 5.7 s to 2.5 s on these 8 strings and from 2.4 s to 1.2 s on 7 (medians of 5 runs).
 The brief's span rule alone skips nothing: a 5-fret window spans at most 4 frets, and `MAX_SPAN` is 5. The
 rules on inner muted strings and on the number of played strings do the work.
 

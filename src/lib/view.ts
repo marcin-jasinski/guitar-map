@@ -612,7 +612,11 @@ export function chordVoicings(
   const known = voicingMemo.get(key);
   if (known) return known;
 
-  const found = findVoicings(tuning, dots, rootPc, required, bassPc);
+  // In the app `tuning` is a `$state` proxy, and the search reads it so often that a
+  // plain copy halves its time. The key above has read every string, so a change of
+  // tuning still redraws.
+  const plain: Tuning = { strings: tuning.strings.map(({ note, octave }) => ({ note, octave })) };
+  const found = findVoicings(plain, dots, rootPc, required, bassPc);
   if (voicingMemo.size >= MAX_MEMO) voicingMemo.delete(voicingMemo.keys().next().value!);
   voicingMemo.set(key, found);
   return found;

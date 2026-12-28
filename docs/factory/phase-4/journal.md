@@ -60,3 +60,6 @@
 2026-12-28T19:32:07+01:00 P4-11 test@sonnet r1 PASS (600 unit, 56 e2e, x8 stable); test-guard clean
 2026-12-28T19:33:59+01:00 P4-11 review r1 correctness@opus spec-security@opus standards@sonnet: 0 findings
 2026-12-28T19:33:59+01:00 P4-11 gate PASS, committing
+2026-12-28T19:33:59+01:00 P4-11 committed 3862178
+2026-12-28T19:41:59+01:00 - review/holistic@opus: 1 accepted (H1 major, voicing search on the reactive tuning), 1 minor deferred (H2)
+2026-12-28T19:46:13+01:00 - fix/holistic@inherit r1: H1 FIXED, regression test added (32 chords on 8 strings 5.7 -> 2.5 s), gate PASS (601 unit, 56 e2e)

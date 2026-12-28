@@ -838,6 +838,27 @@ describe('pruning and remembering the voicing search (TICKET-037)', () => {
     }
   });
 
+  test('the search does not run on the reactive tuning: each string is read a fixed few times', () => {
+    // Stands in for the `$state` proxy of the app, where every read costs time.
+    let reads = 0;
+    const counted: ProxyHandler<object> = {
+      get(target, key, receiver) {
+        reads++;
+        const value: unknown = Reflect.get(target, key, receiver);
+        return typeof value === 'object' && value !== null ? new Proxy(value, counted) : value;
+      },
+    };
+    // A tuning of its own, so that the result is not remembered yet.
+    const plain: Tuning = { strings: ['D', 'A', 'D', 'F', 'A', 'E'].map((note, i) => ({ note, octave: 2 + (i >> 1) })) };
+    const [, ...rest] = args(plain, 'G', '13');
+    const found = chordVoicings(new Proxy<Tuning>(plain, counted), ...rest);
+    // Reads for the key and the copy; the search itself makes hundreds of thousands.
+    expect(reads).toBeGreaterThan(0);
+    expect(reads).toBeLessThan(100);
+    expect(found.length).toBeGreaterThan(0);
+    expect(listed(found)).toEqual(listed(findVoicings(plain, ...rest)));
+  });
+
   test('enharmonic chords name an omitted tone in their own spelling, whichever comes first', () => {
     const omitted = (tuning: Tuning, root: string) =>
       new Set(chordVoicings(...args(tuning, root, 'dom7', 10)).flatMap((b) => b.omits));
