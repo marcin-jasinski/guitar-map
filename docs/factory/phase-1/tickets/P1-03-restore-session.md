@@ -1,7 +1,7 @@
 ---
 id: P1-03
 title: Restore the last active view after a refresh
-status: ready
+status: done
 plan_tasks: [1.3]
 decisions: []
 spec: []
@@ -62,17 +62,17 @@ Implementation notes:
 - The neck selection, layers, loop and up/down toggles stay session-only; they are not in the snapshot.
 
 ## Acceptance criteria
-- [ ] AC1 (brief §3): after a refresh the last active view is back: the tab, its content, the tuning and the
+- [x] AC1 (brief §3): after a refresh the last active view is back: the tab, its content, the tuning and the
       window or display setting.
-- [ ] AC2 (brief §3): corrupt session data falls back to the defaults, both for text that is not JSON and for
+- [x] AC2 (brief §3): corrupt session data falls back to the defaults, both for text that is not JSON and for
       JSON that `parseSnapshot` rejects, with no uncaught page error.
-- [ ] AC3 (brief §3): when `localStorage` is missing or throws, reading gives `null`, writing does nothing, and neither throws.
-- [ ] AC4 (brief §3): the session is stored only under `guitar-map/session`; the `guitar-map/v1` value keeps its
+- [x] AC3 (brief §3): when `localStorage` is missing or throws, reading gives `null`, writing does nothing, and neither throws.
+- [x] AC4 (brief §3): the session is stored only under `guitar-map/session`; the `guitar-map/v1` value keeps its
       shape and `version: 1`.
-- [ ] AC5 (brief §3): `src/App.test.ts` passes unchanged.
-- [ ] AC6: a progression is restored with its key, chords, current step and pins.
-- [ ] AC7: the existing e2e test "a favorite survives a refresh and restores its view" still proves the favorite load (see Test plan).
-- [ ] AC8: `docs/USER_GUIDE.md` says a refresh brings back the view you were on, and that the other tabs start
+- [x] AC5 (brief §3): `src/App.test.ts` passes unchanged.
+- [x] AC6: a progression is restored with its key, chords, current step and pins.
+- [x] AC7: the existing e2e test "a favorite survives a refresh and restores its view" still proves the favorite load (see Test plan).
+- [x] AC8: `docs/USER_GUIDE.md` says a refresh brings back the view you were on, and that the other tabs start
       fresh. `CONTEXT.md` mentions the session key in the `store.svelte.ts` row of the module map and in the
       `localStorage` bullet of the tech stack.
 
@@ -106,3 +106,20 @@ Implementation notes:
 - Changing the validation rules of `parseSnapshot`. If a view the app itself creates is rejected, record it in Notes and raise it.
 
 ## Notes
+- Existing tests changed: one, `e2e/app.spec.ts` "a favorite survives a refresh and restores its view". After the reload it
+  now changes the chord root and tuning and asserts that, because the restored session would otherwise make the load vacuous
+  (AC7). Final assertions unchanged. In `store.test.ts` only the imports were extended.
+- AC1: e2e "a refresh brings back the active view, and only that one". AC6: e2e "a refresh brings back a progression with its key, chords, step and pin".
+- AC2: e2e "a corrupt session falls back to the default view" (not JSON); `store.test.ts` "loadSession returns null for %s" (both cases).
+- AC3: `store.test.ts` "a missing localStorage ..." and "a localStorage that throws ...".
+- AC4: `store.test.ts` "the session is written under its own key ..."; the first refresh e2e test also checks the `guitar-map/v1` value.
+- AC5: `src/App.test.ts` unchanged and passing. AC8: read the diff.
+- Decided: the default view is saved too, about 300 ms after startup, because the effect runs on mount; this also replaces corrupt data.
+- No view the app creates was found to be rejected by `parseSnapshot` (tuning builder, octave anchors and pins checked by reading).
+- Tester r1 AC map (AC to proving test); AC1 gained two e2e tests, "a refresh brings back a chord with its bass, shape and an unsaved tuning" and "... a scale with its triad and the whole neck".
+  - AC1: e2e "a refresh brings back the active view, and only that one" + the two added.
+  - AC2: e2e "a corrupt session falls back to the default view"; Vitest "loadSession returns null for %s".
+  - AC3: Vitest "a missing localStorage ..." and "a localStorage that throws ...".
+  - AC4: Vitest "the session is written under its own key ..."; e2e first refresh test (`guitar-map/v1` value).
+  - AC5: `src/App.test.ts`, unchanged. AC6: e2e "a refresh brings back a progression with its key, chords, step and pin".
+  - AC7: e2e "a favorite survives a refresh and restores its view". AC8: diff of `docs/USER_GUIDE.md`, `CONTEXT.md`.

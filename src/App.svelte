@@ -20,6 +20,8 @@
   import { voicingReadout } from './lib/progression';
   import {
     describeContent,
+    loadSession,
+    saveSession,
     type Content,
     type Display,
     type Favorite,
@@ -60,16 +62,18 @@
   };
   const TABS: Tab[] = ['scale', 'chord', 'arpeggio', 'progression'];
 
-  let tuning = $state<Tuning>(structuredClone(PRESET_TUNINGS[0]));
-  let tab = $state<Tab>('scale');
-  let content = $state<Content>(structuredClone(DEFAULT_CONTENT.scale));
+  // Read before any state, so the first render is already the restored view (TICKET-032 §3).
+  const session = loadSession();
+  let tuning = $state<Tuning>(session?.tuning ?? structuredClone(PRESET_TUNINGS[0]));
+  let tab = $state<Tab>(session?.content.kind ?? 'scale');
+  let content = $state<Content>(session?.content ?? structuredClone(DEFAULT_CONTENT.scale));
   // Inactive tabs park their content here; the active tab's lives in `content`.
   const stash: Partial<Record<Tab, Content>> = {};
-  let win = $state({ startFret: 5, width: 5 });
-  let labelMode = $state<LabelMode>('names');
+  let win = $state(session?.window ?? { startFret: 5, width: 5 });
+  let labelMode = $state<LabelMode>(session?.labelMode ?? 'names');
   // Default to the position: the whole neck at once is the reference view, not
   // the working one.
-  let display = $state<Display>({ mode: 'position', octaves: 1, anchor: 0 });
+  let display = $state<Display>(session?.display ?? { mode: 'position', octaves: 1, anchor: 0 });
 
   // A dragged region of neck, session-only: a way of looking, like the layer
   // toggles, so it is never saved and never travels with a favorite.
@@ -210,6 +214,14 @@
       ? base
       : { ...base, window: { ...win }, labelMode, display: { ...display } };
   };
+
+  // Debounced. The snapshot is taken here, not in the timer, because an effect only
+  // tracks what it reads synchronously (TICKET-032 §3).
+  $effect(() => {
+    const view = snapshot();
+    const timer = setTimeout(() => saveSession(view), 300);
+    return () => clearTimeout(timer);
+  });
 
   function loadFavorite(f: Favorite) {
     // Neither a region nor a run from the old view belongs to the loaded one (TICKET-032 §2).

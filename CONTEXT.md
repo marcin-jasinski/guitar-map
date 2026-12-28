@@ -22,8 +22,9 @@ shape is derived at runtime from an interval formula and a tuning definition.
 - **Tone.js** (`Tone.Sampler`) for audio, dynamically imported on first sound so it's not in
   the initial bundle. Recorded guitar samples under `public/samples/guitar-acoustic/`,
   pitch-shifted to cover the full range.
-- **`localStorage`** for persistence — favorites and custom tunings. No backend, no accounts;
-  the build output in `dist/` is a static bundle deployable anywhere.
+- **`localStorage`** for persistence — favorites and custom tunings under `guitar-map/v1`, and the
+  last active view under `guitar-map/session`. No backend, no accounts; the build output in
+  `dist/` is a static bundle deployable anywhere.
 - **Vitest** for tests (`*.test.ts` files next to the modules they cover), and **Playwright**
   (`e2e/`, Chromium, against the production build) for behaviour that needs a real browser.
 
@@ -34,7 +35,7 @@ shape is derived at runtime from an interval formula and a tuning definition.
 | `src/lib/theory.ts` | Pure music theory: scales, chords, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
-| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, and `parseSnapshot`, which validates an untrusted view snapshot. |
+| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot`, which validates an untrusted view snapshot. |
 | `src/lib/audio.ts` | Sampler playback: single note, strum (chord), sequence (scale/arpeggio). Pure scheduling functions are unit-tested against a stubbed sampler. |
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, wires `view.ts` output into `Fretboard.svelte`. |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select. |

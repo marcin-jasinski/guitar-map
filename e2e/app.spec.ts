@@ -1,4 +1,10 @@
+import type { Page } from '@playwright/test';
 import { dot, drag, expect, loadAudio, neck, played, tab, test } from './fixtures';
+
+const stored = (page: Page, key: string) =>
+  page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
+/** The view a refresh would bring back. It is written a moment after a change, so poll it. */
+const session = (page: Page) => stored(page, 'guitar-map/session');
 
 test('clicking a note plays that one note', async ({ app }) => {
   await loadAudio(app);
@@ -59,9 +65,132 @@ test('a favorite survives a refresh and restores its view', async ({ app }) => {
   await app.getByLabel('Tuning preset').selectOption('DADGAD');
   await app.getByRole('button', { name: '★ Save this view' }).click();
   await app.reload();
+  // The refresh restores the view by itself, so leave it before loading the favorite.
+  await tab(app, 'chord').click();
+  await app.getByLabel('Chord 1 root').selectOption('D');
+  await app.getByLabel('Tuning preset').selectOption('Standard');
+  await expect(app.getByRole('heading', { level: 2 })).not.toHaveText('Am7');
+  await expect(app.getByLabel('Tuning preset')).toHaveValue('Standard');
   await app.getByTitle('Load this view').click();
   await expect(app.getByRole('heading', { level: 2 })).toHaveText('Am7');
   await expect(app.getByLabel('Tuning preset')).toHaveValue('DADGAD');
+});
+
+test('a refresh brings back the active view, and only that one', async ({ app }) => {
+  const heading = app.getByRole('heading', { level: 2 });
+  const button = (name: string) => app.getByRole('button', { name, exact: true });
+
+  await app.getByLabel('Root note').selectOption('G'); // left behind on the Scale tab
+  await tab(app, 'arpeggio').click();
+  await app.getByLabel('Root note').selectOption('E');
+  await app.getByLabel('Tuning preset').selectOption('DADGAD');
+  await button('6 frets').click();
+  await app.keyboard.press('ArrowRight');
+  await button('intervals').click();
+  await expect.poll(() => session(app)).toMatchObject({
+    tuning: { name: 'DADGAD' },
+    content: { kind: 'arpeggio', root: 'E' },
+    window: { startFret: 6, width: 6 },
+    labelMode: 'intervals',
+  });
+  await app.reload();
+  await expect(tab(app, 'arpeggio')).toHaveAttribute('aria-selected', 'true');
+  await expect(heading).toHaveText('Emaj7 arpeggio');
+  await expect(app.getByLabel('Tuning preset')).toHaveValue('DADGAD');
+  await expect(app.getByText('frets 6–11', { exact: true })).toBeVisible();
+  await expect(button('intervals')).toHaveAttribute('aria-pressed', 'true');
+
+  await button('Octaves').click();
+  await button('2 oct').click();
+  await button('Next').click();
+  await expect.poll(() => session(app)).toMatchObject({ display: { mode: 'octaves', octaves: 2, anchor: 1 } });
+  await app.reload();
+  await expect(button('2 oct')).toHaveAttribute('aria-pressed', 'true');
+  await expect(app.getByText(/^Root 2 of/)).toBeVisible();
+
+  // The session has its own key; the favorites store keeps its shape.
+  expect(await stored(app, 'guitar-map/v1')).toEqual({ version: 1, favorites: [], customTunings: [] });
+
+  await tab(app, 'scale').click();
+  await expect(heading).toHaveText('C Major (Ionian)');
+});
+
+test('a refresh brings back a progression with its key, chords, step and pin', async ({ app }) => {
+  const chords = app.getByRole('button', { name: /in the Chord tab$/ });
+  const readout = app.locator('.voicing .readout');
+
+  await tab(app, 'progression').click();
+  await app.getByLabel('Key root').selectOption('G');
+  await app.getByRole('button', { name: 'Add chord', exact: true }).click();
+  await app.getByRole('button', { name: /^V7 D7/ }).click();
+  await app.getByRole('button', { name: 'Higher voicing' }).click();
+  await expect(app.getByText('· pinned')).toBeVisible();
+  const pinned = await readout.innerText();
+  await expect.poll(() => session(app)).toMatchObject({
+    content: { kind: 'progression', key: { root: 'G' }, step: 2, chords: { 2: { pin: expect.any(Array) }, length: 5 } },
+  });
+  await app.reload();
+  await expect(tab(app, 'progression')).toHaveAttribute('aria-selected', 'true');
+  await expect(app.getByLabel('Key root')).toHaveValue('G');
+  await expect(chords).toHaveCount(5);
+  await expect(app.getByRole('button', { name: 'Play D7' })).toBeVisible();
+  await expect(app.getByText('· pinned')).toBeVisible();
+  await expect(readout).toHaveText(pinned);
+});
+
+test('a refresh brings back a chord with its bass, shape and an unsaved tuning', async ({ app }) => {
+  const readout = app.locator('aside .readout');
+  const bass = app.getByLabel('Bass note', { exact: true });
+
+  await tab(app, 'chord').click();
+  await app.getByLabel('Chord 1 root').selectOption('D');
+  await app.getByLabel('Slash chord').check();
+  await bass.selectOption({ index: 7 });
+  await app.locator('summary', { hasText: 'Customise strings' }).click();
+  await app.getByLabel('String 6 note').selectOption('C');
+  await app.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(app.getByText(/^Shape 2 of/)).toBeVisible();
+  const shape = await readout.innerText();
+  const heading = await app.getByRole('heading', { level: 2 }).innerText();
+  await expect.poll(() => session(app)).toMatchObject({
+    tuning: { strings: { 0: { note: 'C' } } },
+    content: { kind: 'chord', slots: [{ root: 'D', bass: 7 }] },
+    display: { anchor: 1 },
+  });
+  await app.reload();
+  await expect(tab(app, 'chord')).toHaveAttribute('aria-selected', 'true');
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText(heading);
+  await expect(app.getByLabel('Slash chord')).toBeChecked();
+  await expect(bass).toHaveValue('7');
+  await expect(app.getByLabel('String 6 note')).toHaveValue('C');
+  await expect(app.getByText(/^Shape 2 of/)).toBeVisible();
+  await expect(readout).toHaveText(shape);
+});
+
+test('a refresh brings back a scale with its triad and the whole neck', async ({ app }) => {
+  const triad = app.getByRole('button', { name: /^V\s*G$/ });
+  const whole = app.getByRole('button', { name: 'Whole neck' });
+
+  await triad.click();
+  await whole.click();
+  await expect.poll(() => session(app)).toMatchObject({
+    content: { kind: 'scale', degree: 5 },
+    display: { mode: 'whole' },
+  });
+  await app.reload();
+  await expect(triad).toHaveAttribute('aria-pressed', 'true');
+  await expect(whole).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a corrupt session falls back to the default view', async ({ app }) => {
+  await app.getByLabel('Root note').selectOption('E');
+  await app.keyboard.press('ArrowRight');
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText('E Major (Ionian)');
+  // Runs before the app on the next load, after any write still pending on this page.
+  await app.addInitScript(() => localStorage.setItem('guitar-map/session', '{"tuning":'));
+  await app.reload();
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C Major (Ionian)');
+  await expect(app.getByText('frets 5–9', { exact: true })).toBeVisible();
 });
 
 test('loading a favorite clears the selection, on every tab', async ({ app }) => {

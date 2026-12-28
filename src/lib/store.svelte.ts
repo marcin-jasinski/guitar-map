@@ -67,6 +67,7 @@ export type Snapshot = Omit<Favorite, 'id' | 'name'>;
 export type Store = { version: 1; favorites: Favorite[]; customTunings: Tuning[] };
 
 const KEY = 'guitar-map/v1';
+const SESSION_KEY = 'guitar-map/session';
 export const SOFT_CAP = 50;
 
 function load(): Store {
@@ -303,4 +304,24 @@ export function parseSnapshot(raw: unknown): Snapshot | null {
     ...(labelMode && { labelMode }),
     ...(display && { display }),
   };
+}
+
+// ---- the last active view (TICKET-032 §3) -------------------------------------
+
+/** The view to restore after a refresh, or `null` if there is none worth trusting. */
+export function loadSession(): Snapshot | null {
+  try {
+    return parseSnapshot(JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null'));
+  } catch {
+    // Corrupt or unavailable storage: start from the default view.
+    return null;
+  }
+}
+
+export function saveSession(snapshot: Snapshot): void {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Quota or private mode — a refresh just won't bring the view back.
+  }
 }

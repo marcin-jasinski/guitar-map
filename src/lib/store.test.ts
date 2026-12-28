@@ -1,9 +1,11 @@
-import { beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
   addFavorite,
   collectTuning,
   favoriteName,
+  loadSession,
   parseSnapshot,
+  saveSession,
   store,
   type ChordSlot,
   type Snapshot,
@@ -294,4 +296,65 @@ test('parseSnapshot keeps every spelled root in a chord slot', () => {
     const view = chordView({ root, type: 'major' });
     expect(parseSnapshot(view), root).toStrictEqual(view);
   }
+});
+
+// ---- the session (TICKET-032 §3) -----------------------------------------------
+
+const SESSION_KEY = 'guitar-map/session';
+
+/** A working in-memory `localStorage`, holding `entries` to begin with. */
+function fakeStorage(entries: Record<string, string> = {}) {
+  const items = new Map(Object.entries(entries));
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => items.get(k) ?? null,
+    setItem: (k: string, v: string) => void items.set(k, v),
+  });
+  return items;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+test('a saved session loads back as the same view, for every content kind', () => {
+  fakeStorage();
+  for (const view of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD)]) {
+    saveSession(view);
+    expect(loadSession()).toStrictEqual(view);
+  }
+});
+
+test('the session is written under its own key and leaves the store alone', () => {
+  const v1 = JSON.stringify({ version: 1, favorites: [], customTunings: [] });
+  const items = fakeStorage({ 'guitar-map/v1': v1 });
+  saveSession(scaleView());
+  expect([...items.keys()]).toEqual(['guitar-map/v1', SESSION_KEY]);
+  expect(items.get('guitar-map/v1')).toBe(v1);
+});
+
+test.each([
+  ['nothing stored', {}],
+  ['an empty string', { [SESSION_KEY]: '' }],
+  ['text that is not JSON', { [SESSION_KEY]: '{"tuning":' }],
+  ['JSON that is not a view', { [SESSION_KEY]: '{"version":1}' }],
+  ['a view with a bad field', { [SESSION_KEY]: JSON.stringify(broken(scaleView(), 'content.scale', 'Klingon')) }],
+])('loadSession returns null for %s', (_, entries) => {
+  fakeStorage(entries);
+  expect(loadSession()).toBeNull();
+});
+
+test('a missing localStorage neither loads, saves nor throws', () => {
+  vi.stubGlobal('localStorage', undefined);
+  expect(loadSession()).toBeNull();
+  expect(() => saveSession(scaleView())).not.toThrow();
+});
+
+test('a localStorage that throws neither loads, saves nor throws on', () => {
+  const denied = vi.fn(() => {
+    throw new Error('denied');
+  });
+  vi.stubGlobal('localStorage', { getItem: denied, setItem: denied });
+  expect(loadSession()).toBeNull();
+  expect(() => saveSession(scaleView())).not.toThrow();
+  expect(denied).toHaveBeenCalledTimes(2);
 });
