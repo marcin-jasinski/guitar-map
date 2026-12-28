@@ -1,7 +1,7 @@
 ---
 id: P1-05
 title: Ignore and report pinned voicings that no longer fit, and close TICKET-032
-status: ready
+status: done
 plan_tasks: [1.5]
 decisions: []
 spec: []
@@ -56,20 +56,20 @@ Implementation notes:
   "Pinned voicing ignored on G7: it doesn't fit this tuning or key. It comes back if you undo the change."
 
 ## Acceptance criteria
-- [ ] AC1 (brief §5): a stale pin is ignored after a tuning change, a string-count change and a tonality change. For each,
+- [x] AC1 (brief §5): a stale pin is ignored after a tuning change, a string-count change and a tonality change. For each,
       `solveChain` returns `pinned: false` and an automatic voicing with the right number of strings that contains only chord tones.
-- [ ] AC2 (brief §5): in each of the three cases the pin works again when the change is reverted: `pinned: true` and the
+- [x] AC2 (brief §5): in each of the three cases the pin works again when the change is reverted: `pinned: true` and the
       same frets. `solveChain` does not modify the progression.
-- [ ] AC3 (brief §5): a pin with a fret off the neck, with a note foreign to the chord, or without the root is ignored.
-- [ ] AC4 (brief §5): below the neck a soft note names every chord whose pin is ignored, and only those. With no
+- [x] AC3 (brief §5): a pin with a fret off the neck, with a note foreign to the chord, or without the root is ignored.
+- [x] AC4 (brief §5): below the neck a soft note names every chord whose pin is ignored, and only those. With no
       ignored pin there is no such note.
-- [ ] AC5: a pin that fits behaves as before, and the `shiftPins` tests pass unchanged.
-- [ ] AC6: `docs/USER_GUIDE.md` explains that a pinned voicing that no longer fits is ignored, reported, and comes back
+- [x] AC5: a pin that fits behaves as before, and the `shiftPins` tests pass unchanged.
+- [x] AC6: `docs/USER_GUIDE.md` explains that a pinned voicing that no longer fits is ignored, reported, and comes back
       when the change is undone. `CONTEXT.md` says it where pins or the progression voicings are described (add a short glossary line if there is none).
-- [ ] AC7 (brief, "Done when"): `wayfinder/tickets/032-bug-fixes.md` ends with `## Resolution` (what changed, decisions taken,
+- [x] AC7 (brief, "Done when"): `wayfinder/tickets/032-bug-fixes.md` ends with `## Resolution` (what changed, decisions taken,
       manual checks still open), has `status: closed`, and its criteria that are proven are ticked. In `docs/plan.md` the
       tasks 1.1–1.5 are ticked.
-- [ ] AC8 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC8 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1–AC3, AC5: Vitest, `src/lib/progression.test.ts`. Checked examples:
@@ -110,3 +110,14 @@ For the Resolution, check these against the code and the earlier tickets' Notes
 - Existing tests changed on purpose, with reasons, across P1-01 to P1-05.
 - Known limits: a change made less than about 300 ms before a refresh may be lost; two browser tabs share one session.
 - Manual checks: the brief lists none.
+- Changed existing test (`progression.test.ts`): "a pin is a fixed column — the chain honours it and echoes pinned" pins
+  `[null, null, 9, 10, 8, 10]` instead of `[null, null, 10, 9, 8, 8]`, which sounds C major, not G7 (Q04, brief §5). Assertions unchanged.
+- Decided: the component test is `src/lib/ProgressionTab.test.ts`, because `Progression.test.ts` is the same file as
+  `progression.test.ts` on a case-insensitive disk (Windows).
+- AC1, AC2 -> `progression.test.ts` "a pin gone stale after a %s change is ignored, and works again once reverted" (tuning, string-count, tonality).
+- AC3 -> `progression.test.ts` "a pin with %s is ignored". AC5 -> "a pin is a fixed column ...", "a pin need not hold every chord tone ...", `shiftPins` tests unchanged.
+- AC4 -> `ProgressionTab.test.ts` (three tests). AC6, AC7: read the diff. AC8: the gate.
+- G7's third shape before and after P1-04 was checked by running both versions of `view.ts`: `x-x-5-7-6-7`, now `3-5-3-4-3-3`.
+- Tester r1, AC map: AC1, AC2 -> `progression.test.ts` "a pin gone stale after a %s change ..." (3 cases); AC3 -> "a pin with %s is ignored" (8 cases, 2 added: fret 25, one string too many).
+- AC4 -> `ProgressionTab.test.ts` (4 tests, 1 added: string-count and tonality reported). AC5 -> "a pin is a fixed column ...", "a pin need not hold every chord tone ...", the two `shiftPins` tests.
+- AC6, AC7 -> diff read (brief ticks checked against `TuningPicker`, `store`, `view`, `progression`, `ProgressionTab` tests and `e2e/app.spec.ts`). AC8 -> gate: check, 236 unit, 16 e2e pass.

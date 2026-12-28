@@ -29,7 +29,8 @@ export type Chord = Deg & {
   quality: keyof typeof CHORDS;
   /** Secondary-function target, e.g. the `V` in `V7/V`. */
   of?: Deg;
-  /** §5's pinned voicing, one fret per string. Absent = auto. Unused until TICKET-024. */
+  /** §5's pinned voicing, one fret per string. Absent = auto; ignored
+   *  while it doesn't fit the tuning and key (`pinFits`). */
   pin?: (number | null)[];
 };
 export type Progression = { key: Key; chords: Chord[] };
@@ -404,17 +405,34 @@ const transition = (tuning: Tuning, aF: (number | null)[], aG: number[], bF: (nu
   guideMove(tuning, aF, aG, bF, bG) * 100 + Math.abs(avgFret(aF) - avgFret(bF));
 
 /**
+ * Whether a chord's pin still plays the chord: one fret per string, each muted or
+ * on the neck, sounding only chord tones and among them the root. A change of
+ * tuning or tonality can break this (TICKET-032 §5). False without a pin.
+ */
+export function pinFits(tuning: Tuning, key: Key, chord: Chord): boolean {
+  const { pin } = chord;
+  if (!pin || pin.length !== tuning.strings.length) return false;
+  if (!pin.every((f) => f === null || (Number.isInteger(f) && f >= 0 && f <= LAST_FRET))) return false;
+  const tones = new Set(chordNotesOf(key, chord).map((n) => n.pc));
+  const sounded = pin.flatMap((f, s) => (f === null ? [] : [mod(fretMidi(tuning, s, f), 12)]));
+  return sounded.every((pc) => tones.has(pc)) && sounded.includes(notePc(chordRoot(key, chord)));
+}
+
+/**
  * One voicing per chord, picked for smoothness by a single global Viterbi pass
  * (§5). A pinned chord (`Chord.pin`) is a fixed column and the whole chain
  * re-solves, so nothing "re-flows". The pass is linear; the last→first wrap line
- * (§6) is drawn but never scored. `Voicing.pinned` echoes `chords[i].pin`.
+ * (§6) is drawn but never scored. A pin that doesn't fit is treated as absent but
+ * kept on the chord, so undoing the change revives it; `Voicing.pinned` says
+ * whether the pin was used (TICKET-032 §5).
  */
 export function solveChain(prog: Progression, tuning: Tuning): Voicing[] {
   const n = prog.chords.length;
   if (!n) return [];
   const strings = tuning.strings.length;
-  const cands = prog.chords.map((ch) => {
-    const c = ch.pin ? [ch.pin] : chordCandidates(tuning, prog.key, ch);
+  const pinned = prog.chords.map((ch) => pinFits(tuning, prog.key, ch));
+  const cands = prog.chords.map((ch, i) => {
+    const c = pinned[i] ? [ch.pin!] : chordCandidates(tuning, prog.key, ch);
     return c.length ? c : [new Array<number | null>(strings).fill(null)];
   });
   const guides = prog.chords.map((ch) => guideVoices(prog.key, ch));
@@ -444,7 +462,7 @@ export function solveChain(prog: Progression, tuning: Tuning): Voicing[] {
   idx[n - 1] = last;
   for (let i = n - 1; i > 0; i--) idx[i - 1] = back[i][idx[i]];
 
-  return prog.chords.map((ch, i) => ({ frets: cands[i][idx[i]], pinned: ch.pin !== undefined }));
+  return cands.map((c, i) => ({ frets: c[idx[i]], pinned: pinned[i] }));
 }
 
 /** `x-3-5-5-4-3`, low string to high — the voicing readout under the neck (§5). */

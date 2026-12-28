@@ -82,6 +82,8 @@
   const sameFrets = (a: (number | null)[], b: (number | null)[]) => a.length === b.length && a.every((x, i) => x === b[i]);
   let shapeIndex = $derived(currentVoicing ? cands.findIndex((c) => sameFrets(c, currentVoicing.frets)) : -1);
   let awkward = $derived(awkwardTransitions(prog, tuning, voicings));
+  // Kept on the chord but not used: the pin no longer plays it (TICKET-032 §5).
+  let ignoredPins = $derived(prog.chords.filter((ch, i) => ch.pin && !voicings[i].pinned));
 
   // Two guide-tone lines from this voicing's guide voices to the next's (§6). None
   // on a one-chord progression, and none when the line layer is off.
@@ -431,6 +433,11 @@
     </p>
   {/if}
   {#if pinWarn}<p class="warn">{pinWarn}</p>{/if}
+  {#if ignoredPins.length}
+    <p class="warn">
+      Pinned voicing ignored on {ignoredPins.map((ch) => chordSymbolOf(prog.key, ch)).join(', ')}: it doesn't fit this tuning or key. It comes back if you undo the change.
+    </p>
+  {/if}
 </section>
 
 <style>

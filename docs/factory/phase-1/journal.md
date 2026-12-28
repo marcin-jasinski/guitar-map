@@ -19,3 +19,7 @@
 2026-12-28T13:19:40.256Z P1-04 implement@inherit DONE, gate green (216 unit, 16 e2e)
 2026-12-28T13:22:24.024Z P1-04 test@sonnet r1 PASS (220 unit, 16 e2e)
 2026-12-28T13:22:55.518Z P1-04 gate PASS, committing
+2026-12-28T14:22:55+01:00 P1-04 committed d255688
+2026-12-28T13:25:25.983Z P1-05 implement@inherit DONE, gate green (233 unit, 16 e2e); overwritten progression.test.ts rebuilt from HEAD, diff checked
+2026-12-28T13:27:36.005Z P1-05 test@sonnet r1 PASS (236 unit, 16 e2e)
+2026-12-28T13:28:11.697Z P1-05 gate PASS, committing

@@ -72,6 +72,11 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   A barre at the lowest fret crosses neither an open string nor the mute; failing that, a
   *partial barre* may stop a run of strings above the lowest fret, ending on the highest string
   ([TICKET-032 §4](wayfinder/tickets/032-bug-fixes.md)).
+- **Pinned voicing** (`Chord.pin`) — a voicing the player fixed on one progression chord; the other
+  chords get automatic ones from `solveChain`. A pin that no longer fits the tuning, string count
+  or key (`pinFits`) is ignored and named below the neck, but never deleted, so undoing the change
+  revives it. `Voicing.pinned` says whether the pin was used
+  ([TICKET-032 §5](wayfinder/tickets/032-bug-fixes.md)).
 - **Chord-slot root** — may be any name the spelling engine produces (`SPELLED_ROOTS`, e.g. `C♭`
   or `E𝄫`), since a chord sent from a progression keeps its spelling; the menus offer only `ROOTS`.
 - **Slash chord / bass** — a chord with a chosen note underneath it: `C/E`, `E♭/F`. The bass is

@@ -19,11 +19,11 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - `wayfinder/tickets/032-bug-fixes.md`
 
 ### Tasks
-- [ ] 1.1 Number strings from the high string in the tuning picker (§1) — TICKET-032
-- [ ] 1.2 Clear the neck selection and stop playback when a favorite loads (§2) — TICKET-032
-- [ ] 1.3 Add `parseSnapshot` and restore the last view after a refresh (§3) — TICKET-032
-- [ ] 1.4 Find partial-barre and one-interior-mute voicings (§4) — TICKET-032
-- [ ] 1.5 Ignore and report pinned voicings that no longer fit (§5) — TICKET-032
+- [x] 1.1 Number strings from the high string in the tuning picker (§1) — TICKET-032
+- [x] 1.2 Clear the neck selection and stop playback when a favorite loads (§2) — TICKET-032
+- [x] 1.3 Add `parseSnapshot` and restore the last view after a refresh (§3) — TICKET-032
+- [x] 1.4 Find partial-barre and one-interior-mute voicings (§4) — TICKET-032
+- [x] 1.5 Ignore and report pinned voicings that no longer fit (§5) — TICKET-032
 
 ### Done when
 - [ ] All acceptance criteria of TICKET-032 are met, and each brief is closed with a Resolution

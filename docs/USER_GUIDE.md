@@ -15,7 +15,11 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
   viewing that chord directly.
 - **Progression** — build a chord progression in a key (Roman numerals, with secondary
   dominants like `V7/V`), step through it, and jump a chord over to the Chord tab to see its
-  shape on the neck.
+  shape on the neck. Each chord gets an automatic voicing, read out below the neck; stepping to
+  another one with **◄ / ►** pins it to that chord, and **Clear** goes back to automatic. A pinned
+  voicing that no longer fits, after a change of tuning, string count or major/minor, is ignored:
+  the chord gets an automatic voicing and a note below the neck names it. The pin is kept, so it
+  comes back when you undo the change.
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
 brings back the view you were on, tuning included; the other tabs start fresh.

@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
-import { CHORDS, PRESET_TUNINGS, ROOTS, SPELLED_ROOTS, notePc } from './theory';
+import { CHORDS, PRESET_TUNINGS, ROOTS, SPELLED_ROOTS, fretMidi, notePc, type Tuning } from './theory';
 import {
   PRESET_PROGRESSIONS,
+  chordNotesOf,
   chordRoot,
   chordSymbolOf,
   guideCells,
@@ -20,6 +21,7 @@ import {
   type Deg,
   type Key,
   type Progression,
+  type Voicing,
 } from './progression';
 
 const C_MAJ: Key = { root: 'C', tonality: 'major' };
@@ -216,7 +218,7 @@ test('the chain resolves ii–V–I smoothly — every guide voice sounds, movem
 });
 
 test('a pin is a fixed column — the chain honours it and echoes pinned', () => {
-  const pin = [null, null, 10, 9, 8, 8] as (number | null)[];
+  const pin = [null, null, 9, 10, 8, 10] as (number | null)[];
   const prog: Progression = {
     key: C_MAJ,
     chords: [{ degree: 2, quality: 'min7' }, { degree: 5, quality: 'dom7', pin }, { degree: 1, quality: 'maj7' }],
@@ -224,6 +226,63 @@ test('a pin is a fixed column — the chain honours it and echoes pinned', () =>
   const v = solveChain(prog, STD);
   expect(v[1].frets).toEqual(pin);
   expect(v.map((x) => x.pinned)).toEqual([false, true, false]);
+});
+
+// Pins that stop fitting (TICKET-032 §5).
+const DADGAD = PRESET_TUNINGS.find((t) => t.name === 'DADGAD')!;
+const SEVEN = PRESET_TUNINGS.find((t) => t.name === '7-string standard')!;
+const C_MIN: Key = { root: 'C', tonality: 'minor' };
+const G7_PIN = [null, null, 9, 10, 8, 10]; // B F G D in standard tuning
+const EM_PIN = [0, 2, 2, 0, 0, 0];
+const pinnedG7 = (pin: (number | null)[]): Progression =>
+  prog(C_MAJ, [{ degree: 2, quality: 'min7' }, { ...dom7(5), pin }, { degree: 1, quality: 'maj7' }]);
+const pinnedIii = (key: Key): Progression =>
+  prog(key, [maj(1), { degree: 3, quality: 'minor', pin: EM_PIN }, maj(4)]);
+
+/** An automatic voicing: right width, the root sounds, nothing foreign does. */
+function expectAuto(v: Voicing, p: Progression, i: number, tuning: Tuning) {
+  expect(v.pinned).toBe(false);
+  expect(v.frets).toHaveLength(tuning.strings.length);
+  const sounded = v.frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f) % 12]));
+  const tones = chordNotesOf(p.key, p.chords[i]).map((n) => n.pc);
+  expect(sounded).toContain(notePc(chordRoot(p.key, p.chords[i])));
+  expect(sounded.filter((pc) => !tones.includes(pc))).toEqual([]);
+}
+
+test.each([
+  ['tuning', pinnedG7(G7_PIN), pinnedG7(G7_PIN), DADGAD],
+  ['string-count', pinnedG7(G7_PIN), pinnedG7(G7_PIN), SEVEN],
+  ['tonality', pinnedIii(C_MAJ), pinnedIii(C_MIN), STD],
+])('a pin gone stale after a %s change is ignored, and works again once reverted', (_, before, after, tuning) => {
+  const pin = before.chords[1].pin;
+  expect(solveChain(before, STD)[1]).toEqual({ frets: pin, pinned: true });
+
+  const untouched = structuredClone(after);
+  expectAuto(solveChain(after, tuning)[1], after, 1, tuning);
+  expect(after).toEqual(untouched); // the pin stays on the chord
+
+  after.key = before.key;
+  expect(solveChain(after, STD)[1]).toEqual({ frets: pin, pinned: true });
+});
+
+test.each([
+  ['a fret above the neck', [null, null, 9, 10, 8, 34]],
+  ['a fret below the nut', [null, null, 9, 10, 8, -2]],
+  ['a fractional fret', [null, null, 9, 10, 8, 10.5]],
+  ['a note foreign to the chord', [null, null, 10, 9, 8, 8]], // C E G C
+  ['no root', [null, null, 9, 10, null, 10]], // B F D
+  ['every string muted', [null, null, null, null, null, null]],
+  ['a fret one past the last', [25, null, null, 0, null, null]], // F G, chord tones
+  ['one string too many', [null, null, 9, 10, 8, 10, null]],
+])('a pin with %s is ignored', (_, pin) => {
+  const p = pinnedG7(pin);
+  expectAuto(solveChain(p, STD)[1], p, 1, STD);
+});
+
+test('a pin need not hold every chord tone, and the last fret is still on the neck', () => {
+  for (const pin of [[3, null, 3, 4, null, null], [null, null, null, 24, null, null]]) {
+    expect(solveChain(pinnedG7(pin), STD)[1]).toEqual({ frets: pin, pinned: true });
+  }
 });
 
 test('pins transpose by the nearest signed interval, rescued by ±12', () => {
