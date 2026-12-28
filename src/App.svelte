@@ -19,7 +19,7 @@
     type Tuning,
   } from './lib/theory';
   import { fileSlug } from './lib/export';
-  import { voicingReadout } from './lib/progression';
+  import { DEFAULT_BPM, MAX_BPM, MIN_BPM, voicingReadout } from './lib/progression';
   import { takeLink } from './lib/share';
   import {
     describeContent,
@@ -31,6 +31,7 @@
     type LabelMode,
     type Snapshot,
   } from './lib/store.svelte';
+  import { commitBpm } from './lib/transport';
   import {
     CHORD_COLORS,
     board,
@@ -186,8 +187,9 @@
 
   /** A bridge (TICKET-027): set a target tab's content, then switch to it. Because
    *  content is per-tab, the progression survives the excursion — the tab bar is the
-   *  way back. */
+   *  way back. Playback belongs to the tab it was started on, so it stops (TICKET-033). */
   function openContent(c: Content) {
+    stopSequence();
     stash[tab] = content;
     tab = c.kind;
     content = c;
@@ -201,16 +203,24 @@
 
   /** Run back down too, the way a scale is practised. Session-only, like the layers. */
   let upDown = $state(false);
+  let loop = $state(false);
+  let bpm = $state(DEFAULT_BPM);
+
+  /** Read afresh for each lap, so a change made while playing is heard from the next one (TICKET-033). */
+  function lap() {
+    const playable = content.kind === 'scale' || content.kind === 'arpeggio';
+    const run = playable ? playedPitches(tuning, cells, notePc(root), !selection && display.mode === 'whole') : [];
+    // Notes are eighths, two to a beat.
+    return { midis: upDown ? [...run, ...run.slice(0, -1).reverse()] : run, gap: 30 / bpm, closes: upDown };
+  }
 
   /** One button both starts a run and, while it sounds, stops it. */
   function play() {
     if (audioStatus.sequencing) return stopSequence();
-    if (content.kind !== 'scale' && content.kind !== 'arpeggio') return;
-    const run = playedPitches(tuning, cells, notePc(root), !selection && display.mode === 'whole');
-    playSequence(upDown ? [...run, ...run.slice(0, -1).reverse()] : run);
+    playSequence(lap, () => loop);
   }
 
-  // Its own region and playback live inside the tab, out of reach of the state here.
+  // Its own region lives inside the tab, out of reach of the state here.
   let progressionTab = $state<ReturnType<typeof Progression>>();
 
   const snapshot = () => {
@@ -225,12 +235,18 @@
       : { ...base, window: { ...win }, labelMode, display: { ...display } };
   };
 
-  // Debounced. The snapshot is taken here, not in the timer, because an effect only
-  // tracks what it reads synchronously (TICKET-032 §3).
+  let unsaved: ReturnType<typeof snapshot>;
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // Saved at most every 300 ms. The snapshot is taken here, not in the timer, because an
+  // effect only tracks what it reads synchronously (TICKET-032 §3). A change never restarts
+  // the timer: a fast progression moves the step every 250 ms, and nothing would be saved.
   $effect(() => {
-    const view = snapshot();
-    const timer = setTimeout(() => saveSession(view), 300);
-    return () => clearTimeout(timer);
+    unsaved = snapshot();
+    saveTimer ??= setTimeout(() => {
+      saveTimer = undefined;
+      saveSession(unsaved);
+    }, 300);
   });
 
   /** Replaces the active view with a favorite's or a link's. */
@@ -303,6 +319,22 @@
   <div class="row">
     <button class="grow" onclick={play}>{audioStatus.sequencing ? '■ Stop' : `▶ Play ${what}`}</button>
     <button class="x" aria-pressed={upDown} onclick={() => (upDown = !upDown)} aria-label="Up and back down" title="Up and back down">↑↓</button>
+    <button class="x" aria-pressed={loop} onclick={() => (loop = !loop)} aria-label="Loop" title="Loop">⟳</button>
+  </div>
+  <!-- Rewritten by hand: 300 typed at 240 changes no state. -->
+  <div class="row tempo">
+    <label for="bpm">BPM</label>
+    <input
+      id="bpm"
+      type="number"
+      min={MIN_BPM}
+      max={MAX_BPM}
+      value={bpm}
+      onchange={(e) => {
+        bpm = commitBpm(e.currentTarget.value, bpm);
+        e.currentTarget.value = String(bpm);
+      }}
+    />
   </div>
 {/snippet}
 
@@ -581,6 +613,8 @@
   .seg button { flex: 1; text-transform: capitalize; }
   .wide { width: 100%; margin-top: 6px; }
   .grow { flex: 1; }
+  .tempo { font-size: 0.82rem; }
+  .tempo input { width: 5em; }
   .check { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 0.82rem; }
   .readout { flex: 1; text-align: center; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
 

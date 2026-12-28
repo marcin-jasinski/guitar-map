@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { dot, drag, expect, loadAudio, neck, played, tab, test } from './fixtures';
+import { dot, drag, expect, gaps, loadAudio, neck, openProgression, played, strums, tab, test } from './fixtures';
 
 const stored = (page: Page, key: string) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
@@ -138,17 +138,113 @@ test('a refresh brings back a progression with its key, chords, step and pin', a
   await expect(readout).toHaveText(pinned);
 });
 
+test('tempo, meter and chord lengths are set on the Progression tab and saved with it', async ({ app }) => {
+  const bpm = app.getByLabel('BPM', { exact: true });
+  const slider = app.getByLabel('BPM slider');
+  const meter = app.getByLabel('Beats per bar');
+  const entries = app.locator('.rail .entry');
+  const pinned = app.getByText('· pinned');
+  const readout = app.locator('.voicing .readout');
+  const save = app.getByRole('button', { name: '★ Save this view' });
+  const saved = app.getByTitle('Load this view');
+  const showsTempo = async (tempo: string, beatsPerBar: string) => {
+    await expect(bpm).toHaveValue(tempo);
+    await expect(slider).toHaveValue(tempo);
+    await expect(meter).toHaveValue(beatsPerBar);
+  };
+
+  await tab(app, 'progression').click();
+  await showsTempo('100', '4');
+  await save.click(); // a favorite without the new fields
+
+  // The slider follows the content, so it shows that a half-typed tempo stays out of it.
+  await bpm.fill('300');
+  await expect(slider).toHaveValue('100');
+  await bpm.press('Enter');
+  await showsTempo('240', '4');
+  for (const text of ['300', '']) {
+    await bpm.fill(text);
+    await bpm.press('Enter');
+    await showsTempo('240', '4');
+  }
+  await slider.fill('120');
+  await meter.selectOption('3');
+  await showsTempo('120', '3');
+
+  await entries.nth(2).click();
+  await app.getByRole('button', { name: 'Higher voicing' }).click();
+  await expect(pinned).toBeVisible();
+  const shape = await readout.innerText();
+  await app.getByRole('button', { name: 'Edit progression' }).click();
+  const lengths = app.getByLabel('Beats', { exact: true });
+  await expect(lengths).toHaveCount(await entries.count()); // one per chord
+  await expect(lengths.nth(2).locator('option')).toHaveText(Array.from({ length: 16 }, (_, n) => String(n + 1)));
+  await expect(lengths.nth(2)).toHaveValue('4');
+  await lengths.nth(2).selectOption('8');
+  await expect(entries.nth(2)).toContainText('8 beats');
+  await app.getByRole('button', { name: 'Move up' }).nth(2).click();
+  const showsLength = async () => {
+    await expect(entries.nth(1)).toHaveText(/^V7\s*G7\s*8 beats/);
+    await expect(app.locator('.rail').getByText(/\d beats?$/)).toHaveCount(1);
+    await expect(pinned).toBeVisible();
+    await expect(readout).toHaveText(shape);
+  };
+  await showsLength();
+  await save.click();
+
+  await app.getByLabel('Load a progression').selectOption('preset:ii–V–I');
+  await expect(entries).toHaveCount(3);
+  await showsTempo('120', '3');
+
+  await saved.first().click();
+  await showsTempo('100', '4');
+  await saved.last().click();
+  await showsTempo('120', '3');
+  await showsLength();
+  await expect.poll(() => session(app)).toMatchObject({ content: { bpm: 120, beatsPerBar: 3, chords: { 1: { beats: 8 } } } });
+  await app.reload();
+  await showsTempo('120', '3');
+  await showsLength();
+
+  // The favorites themselves survived the refresh too.
+  await saved.first().click();
+  await showsTempo('100', '4');
+  await saved.last().click();
+  await showsTempo('120', '3');
+  await showsLength();
+});
+
 test('a refresh brings back a progression that was shortened while it played', async ({ app }) => {
   const chords = app.getByRole('button', { name: /in the Chord tab$/ });
 
-  await tab(app, 'progression').click();
+  await loadAudio(app);
+  // 0.75 s per chord; the preset's chords have the default 4 beats, so 1 s.
+  await openProgression(app, [1, 6, 4, 5].map((degree) => ({ degree, quality: 'major', beats: 3 })));
   await expect(chords).toHaveCount(4);
+  await app.getByRole('button', { name: 'Loop' }).click();
   await app.getByRole('button', { name: '▶ Play progression' }).click();
   await expect(app.getByRole('button', { name: '■ Stop' })).toBeVisible();
+  // The lap is planned as it begins, a moment after the press.
+  await expect.poll(async () => (await strums(app)).length).toBeGreaterThan(0);
   await app.getByLabel('Load a progression').selectOption('preset:ii–V–I');
   await expect(chords).toHaveCount(3);
-  // The lap under way was scheduled for four chords; let it run out.
+  // The lap under way was planned for four chords and runs out as it was; the edit is heard in the next.
+  // Its fourth chord is gone, so the highlight stays on a chord that is there. Looked at once, not
+  // retried: the next lap would put a wrong step right.
+  // Watched inside the page, frame by frame: `expect.poll` can be a second late.
+  await app.waitForFunction(() => {
+    const w = window as unknown as { __started: { at: number }[]; __tap: AnalyserNode };
+    const starts = w.__started.map(({ at }) => at).sort((a, b) => a - b);
+    const fourth = starts.filter((at, i) => i === 0 || at - starts[i - 1] > 0.1)[3];
+    return w.__tap.context.currentTime > fourth + 0.2;
+  });
+  expect(await app.locator('.rail .entry.on').count()).toBe(1);
+  await expect.poll(async () => (await strums(app)).length, { timeout: 10_000 }).toBeGreaterThan(4);
+  await app.getByRole('button', { name: 'Loop' }).click();
   await expect(app.getByRole('button', { name: '▶ Play progression' })).toBeVisible({ timeout: 10_000 });
+  const times = gaps(await strums(app));
+  expect(times).toHaveLength(6);
+  [0.75, 0.75, 0.75, 0.75, 1, 1].forEach((gap, i) => expect(Math.abs(times[i] - gap)).toBeLessThan(0.01));
   await expect(app.locator('.rail .entry.on')).toHaveCount(1);
   await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'progression', chords: { length: 3 } } });
   await app.reload();
@@ -198,6 +294,20 @@ test('a refresh brings back a scale with its triad and the whole neck', async ({
   await app.reload();
   await expect(triad).toHaveAttribute('aria-pressed', 'true');
   await expect(whole).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('an edit made while a fast progression loops is saved before Stop', async ({ app }) => {
+  await loadAudio(app);
+  // At 240 BPM one-beat chords move the step every 250 ms, sooner than the session is saved.
+  await openProgression(app, [1, 4, 5, 1].map((degree) => ({ degree, quality: 'major', beats: 1 })));
+  await app.getByRole('button', { name: 'Loop' }).click();
+  await app.getByRole('button', { name: '▶ Play progression' }).click();
+  await expect.poll(async () => (await strums(app)).length).toBeGreaterThan(2);
+  await app.getByLabel('Key root').selectOption('D');
+  await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'progression', key: { root: 'D' } } });
+  await expect(app.getByRole('button', { name: '■ Stop' })).toBeVisible();
+  await app.reload();
+  await expect(app.getByLabel('Key root')).toHaveValue('D');
 });
 
 test('a corrupt session falls back to the default view', async ({ app }) => {

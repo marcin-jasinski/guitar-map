@@ -142,6 +142,17 @@ const progressionView = (...chords: Chord[]): Snapshot => ({
   tuning: SEVEN,
   content: { kind: 'progression', key: { root: 'A', tonality: 'minor' }, chords, step: 0 },
 });
+const timedView = (): Snapshot => ({
+  tuning: STANDARD,
+  content: {
+    kind: 'progression',
+    key: { root: 'A', tonality: 'minor' },
+    chords: [{ degree: 1, quality: 'minor', beats: 8 }, { degree: 5, quality: 'dom7' }],
+    step: 0,
+    bpm: 72,
+    beatsPerBar: 3,
+  },
+});
 const FULL_CHORD: Chord = {
   degree: 5,
   alter: -1,
@@ -172,6 +183,7 @@ test.each<[string, Snapshot]>([
   ['lone chord on a spelled root', chordView({ root: 'E𝄫', type: 'major' })],
   ['progression with a stale pin', progressionView({ degree: 1, quality: 'minor' }, FULL_CHORD)],
   ['empty progression', progressionView()],
+  ['progression with tempo, meter and a chord length', timedView()],
   ['progression at the cap', progressionView(...Array.from({ length: PROG_CAP }, () => FULL_CHORD))],
   ['unnamed tuning', { ...scaleView(), tuning: { strings: STANDARD.strings } }],
   ['four strings', { ...scaleView(), tuning: { strings: STANDARD.strings.slice(0, 4) } }],
@@ -229,6 +241,9 @@ test.each<[Snapshot, string, unknown[]]>([
     'content.chords.0.pin',
     [null, {}, [0, 0, 0], Array(9).fill(0), pinOf(-1), pinOf(25), pinOf(1.5), pinOf('3'), pinOf(undefined)],
   ],
+  [timedView(), 'content.bpm', [39, 241, 99.5, '100', null]],
+  [timedView(), 'content.beatsPerBar', [0, 1, 5, 7, '4', null]],
+  [timedView(), 'content.chords.0.beats', [0, 17, 1.5, '4', null]],
   [scaleView(), 'window', [null, 5, {}, []]],
   [scaleView(), 'window.width', [3, 7, 4.5, '5', null]],
   [scaleView(), 'window.startFret', [-1, 21, 5.5, NaN, '5', null]],
@@ -246,10 +261,11 @@ test.each<[Snapshot, string, unknown[]]>([
 });
 
 test('parseSnapshot reads an undefined optional field as absent', () => {
-  const chord = { degree: 1, quality: 'minor', alter: undefined, of: undefined, pin: undefined };
+  const chord = { degree: 1, quality: 'minor', alter: undefined, of: undefined, pin: undefined, beats: undefined };
   const absent = { window: undefined, labelMode: undefined, display: undefined };
   const tuning = { name: undefined, strings: STANDARD.strings };
-  expect(parseSnapshot({ ...progressionView(), ...absent, tuning, content: { ...progressionView().content, chords: [chord] } }))
+  const untimed = { bpm: undefined, beatsPerBar: undefined };
+  expect(parseSnapshot({ ...progressionView(), ...absent, tuning, content: { ...progressionView().content, ...untimed, chords: [chord] } }))
     .toStrictEqual({ tuning: { strings: STANDARD.strings }, content: progressionView({ degree: 1, quality: 'minor' }).content });
   expect(parseSnapshot(chordView({ root: 'C', type: 'major', bass: undefined })))
     .toStrictEqual(chordView({ root: 'C', type: 'major' }));
@@ -280,6 +296,9 @@ test.each<[Snapshot, string, unknown[]]>([
   [progressionView(FULL_CHORD), 'content.chords.0.alter', [-1, 1]],
   [progressionView(FULL_CHORD, FULL_CHORD), 'content.step', [1]],
   [progressionView(FULL_CHORD), 'content.chords.0.pin', [[0, 0, 0, 0], Array(8).fill(24), Array(6).fill(null)]],
+  [timedView(), 'content.bpm', [40, 240]],
+  [timedView(), 'content.beatsPerBar', [2, 3, 4, 6]],
+  [timedView(), 'content.chords.0.beats', [1, 16]],
   [scaleView(), 'window.width', [4, 6]],
   [scaleView(), 'window.startFret', [0, 20]],
   [scaleView(), 'labelMode', ['names', 'degrees', 'intervals']],
@@ -320,7 +339,7 @@ afterEach(() => {
 
 test('a saved session loads back as the same view, for every content kind', () => {
   fakeStorage();
-  for (const view of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD)]) {
+  for (const view of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD), timedView()]) {
     saveSession(view);
     expect(loadSession()).toStrictEqual(view);
   }

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { drag, expect, tab, test } from './fixtures';
+import { STANDARD, drag, expect, gaps, hashOf, loadAudio, openInTab, strums, tab, test } from './fixtures';
 
 type Copied = { __copied: string[] };
 
@@ -156,11 +156,6 @@ test('a later action in the panel replaces the copy message', async ({ app }) =>
 
 // ---- opening links -------------------------------------------------------------
 
-const hashOf = (view: unknown) => '#v1=' + Buffer.from(JSON.stringify(view)).toString('base64url');
-const STANDARD = {
-  name: 'Standard',
-  strings: [['E', 2], ['A', 2], ['D', 3], ['G', 3], ['B', 3], ['E', 4]].map(([note, octave]) => ({ note, octave })),
-};
 /** An arpeggio in a custom tuning that the tuning picker has never seen. */
 const ARPEGGIO = {
   tuning: { name: 'From a friend', strings: [{ note: 'B♭', octave: 1 }, ...STANDARD.strings.slice(1)] },
@@ -179,8 +174,6 @@ async function start(page: Page, url: string) {
   await page.goto('about:blank');
   await page.goto(url);
 }
-/** What a link clicked in an already running tab does. */
-const openInTab = (page: Page, hash: string) => page.evaluate((h) => void (location.hash = h), hash);
 
 test('a link beats the session, leaves saved data alone, and does not come back on a refresh', async ({ app }) => {
   // A favorite, a custom tuning and a session of the user's own.
@@ -264,12 +257,16 @@ test('an unreadable link says so and changes nothing, at startup and in a runnin
 });
 
 test('a link opened over a playing progression stops it and clears the region', async ({ app }) => {
+  await loadAudio(app);
   await tab(app, 'progression').click();
   await drag(app, 'string 4 fret 2', 'string 2 fret 5');
   await expect(app.getByText(/^Showing strings/)).toBeVisible();
   await app.getByRole('button', { name: 'Loop' }).click();
   await app.getByRole('button', { name: '▶ Play progression' }).click();
   await expect(app.getByRole('button', { name: '■ Stop' })).toBeVisible();
+  // No tempo or lengths of its own: 4 beats at 100 BPM, 2.4 s a chord.
+  await expect.poll(async () => (await strums(app)).length).toBeGreaterThan(1);
+  expect(Math.abs(gaps(await strums(app))[0] - 2.4)).toBeLessThan(0.01);
 
   await openInTab(
     app,

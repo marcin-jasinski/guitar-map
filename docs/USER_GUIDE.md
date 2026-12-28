@@ -101,9 +101,50 @@ a newer version or is over 5 MB is refused, and nothing changes.
 
 ## Playback
 
-Click any note to hear it. Chords strum low-to-high; scales, arpeggios and progressions play
-their notes in sequence. Playback follows what's actually drawn — step to a different voicing
-or octave and the sound moves with it.
+Click any note to hear it. Chords strum low-to-high; scales and arpeggios play their notes in
+sequence. Playback follows what's actually drawn — step to a different voicing or octave and the
+sound moves with it.
+
+On the Scale and Arpeggio tabs, three controls beside and below Play set how a run goes. Both tabs share
+them, and they are not saved with favorites or links:
+
+- **↑↓** — off to begin with. Runs up and back down, ending on the first note.
+- **⟳** — off to begin with. Repeats the run without a gap; with **↑↓** on, the lowest note is played once
+  where two laps meet. Switch it off and playback ends with the lap under way.
+- **BPM** — the tempo, 40 to 240 beats per minute, 100 to begin with, with two notes to a beat. A typed
+  number takes effect when you press Enter or leave the field; one outside the range becomes the nearest
+  allowed tempo.
+
+A change made while a run repeats, whether to the tempo, **↑↓**, the notes shown or the tuning, is heard
+from the next lap. If no notes are left to play, playback ends with the lap under way.
+
+**Play progression** plays the chords in time, and the highlighted chord follows the sound. A chord
+longer than a bar is strummed again at every bar's length. With **⟳** on, the progression repeats
+without a gap; switch it off and playback ends with the lap under way. Three controls set the time:
+
+- **BPM**, below Play — the tempo, 40 to 240 beats per minute, 100 to begin with. Type it or drag the
+  slider. A typed number takes effect when you press Enter or leave the field; one outside the range
+  becomes the nearest allowed tempo.
+- **Beats per bar** — 2, 3, 4 or 6; 4 to begin with.
+- **Beats**, on each chord after **Edit progression** — how long that chord lasts, 1 to 16 beats. A new
+  chord lasts 4, whatever the beats per bar. The list shows the length only when it is not 4.
+
+Three switches under Play make it a metronome. They are not saved with favorites or links:
+
+- **Click** — off to begin with. A click on every beat, higher on the first beat of each bar.
+- **Count-in** — off to begin with. One bar of clicks before the first lap, even with **Click** off.
+  The highlighted chord waits until the count-in is over.
+- **Chords** — on to begin with. Switch it off to silence the chords; the highlighted chord still moves
+  through the progression.
+
+For a plain metronome, switch **⟳** and **Click** on and **Chords** off, then press Play.
+
+**Click** and **Chords** act from the next beat or strum, and **Count-in** the next time you press Play.
+Changes to tempo, beats per bar, lengths, chords or voicings are heard from the next lap. Tempo, beats per
+bar and lengths are saved with favorites and links; loading a preset keeps the tempo and beats per bar.
+
+**Stop** cuts a scale, arpeggio or progression at once, including what is still sounding, and so
+does switching tabs or loading a favorite. Notes and chords you click yourself ring on.
 
 ## Keyboard
 

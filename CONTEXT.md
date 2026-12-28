@@ -34,28 +34,32 @@ shape is derived at runtime from an interval formula and a tuning definition.
 |---|---|
 | `src/lib/theory.ts` | Pure music theory: scales, chords, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
+| `src/lib/transport.ts` | The timing of one lap of a progression: `planLap` gives every beat, accent and strum, how long each strum rings, and the lap duration; `commitBpm` makes a typed tempo valid. Pure; no sound. |
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
 | `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot` and `parseTuning`, which validate an untrusted view snapshot or tuning. |
 | `src/lib/share.ts` | A view as a link: `encodeView` turns a `Snapshot` into a URL hash, `decodeView` reads one back through `parseSnapshot`, and `takeLink` reads the address bar's hash and removes it. |
 | `src/lib/export.ts` | The neck as a file: `standaloneSvg` copies the drawn neck with its styles inline and a title above it, `fitTitle` shrinks or cuts a long title, `svgBlob` and `pngBlob` make the files (the PNG at 2×), `fileSlug` makes the file name, and `downloadBlob` saves any blob. |
 | `src/lib/backup.ts` | The backup file: `backupText` and `backupFileName` write it, `parseBackup` reads an untrusted one, `mergeBackup` adds it to the saved favorites and custom tunings, and `importReport` words the result. |
-| `src/lib/audio.ts` | Sampler playback: single note, strum (chord), sequence (scale/arpeggio). Pure scheduling functions are unit-tested against a stubbed sampler. |
-| `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, wires `view.ts` output into `Fretboard.svelte`. |
+| `src/lib/audio.svelte.ts` | Sampler playback: single note, strum (chord), a scale or arpeggio run lap by lap, and a progression lap by lap as `planLap` times it, with a synthesised metronome click, reporting each chord as its strum falls due so the highlight follows, also when the chords are switched off. Each lap is asked for as it begins, so a change is heard from the next lap. One run plays at a time, through its own output, so Stop cuts what playback started, while notes and chords the player clicks ring on. Pure scheduling functions are unit-tested against a stubbed sampler. |
+| `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, the tempo and loop of scale and arpeggio playback, wires `view.ts` output into `Fretboard.svelte`. |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG, PNG and Print buttons. Each component's own `@media print` rules hide what does not go on paper; `app.css` sets the page and its light colours. |
-| `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs). |
+| `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs), with the tempo, beats-per-bar and chord-length controls and the Loop, Click, Count-in and Chords switches. |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and the custom tuning builder. |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. Its Export and Import buttons save and merge a backup file. |
 
 Data flow is one-directional: `App.svelte` holds the selection state (`content`, `tuning`,
 `display`, `win`) → `view.ts` derives `Dot`s and `Board` cells (pure functions, no Svelte) →
-`Fretboard.svelte` renders them and `audio.ts` plays them.
+`Fretboard.svelte` renders them and `audio.svelte.ts` plays them.
 
 ## Domain glossary
 
 - **`Content`** — what's selected to view: a tagged union over `scale` / `chord` (1–3 slots,
   ≥2 = overlay) / `arpeggio` / `progression`. Each tab keeps its own `Content` in a stash, so
   switching tabs doesn't lose your place (bridges between tabs set a target tab's content and
-  switch to it, e.g. sending a progression chord to the Chord tab).
+  switch to it, e.g. sending a progression chord to the Chord tab). A progression may also hold a
+  tempo `bpm` (40–240, default 100), a meter `beatsPerBar` (2, 3, 4 or 6, default 4) and, on each
+  chord, a length `beats` (1–16, default 4 in every meter). All three are optional; an absent
+  field stays absent when parsed and means its default.
 - **`Display`** — how much of the neck to show: `position` (a 4–6 fret window), `octaves`
   (1–3 octaves up from a chosen root anchor), or `whole` (every occurrence, all 24 frets).
 - **`Board`** — the computed `{ cells, barre, omits, ghosts }` for the current `Content` +
@@ -80,6 +84,14 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   or key (`pinFits`) is ignored and named below the neck, but never deleted, so undoing the change
   revives it. `Voicing.pinned` says whether the pin was used
   ([TICKET-032 §5](wayfinder/tickets/032-bug-fixes.md)).
+- **Lap** — one pass through the progression, from its first chord to the end of its last, plus the
+  count-in if it has one. Bars, and so the click's accents, are counted from the start of the lap and
+  start again with each lap, even after a short last bar; strums are counted from the start of their
+  chord. On the Scale and Arpeggio tabs a lap is one run through the notes drawn, in eighths. Going up
+  and back down, a lap that another follows leaves out its closing note, since the next lap starts on it
+  ([TICKET-033](wayfinder/tickets/033-tempo-metronome.md)).
+- **Count-in** — one bar of beats before the first chord, with no strum. `planLap` numbers its beats
+  0 and below, so beat 1 is always the first chord's.
 - **Chord-slot root** — may be any name the spelling engine produces (`SPELLED_ROOTS`, e.g. `C♭`
   or `E𝄫`), since a chord sent from a progression keeps its spelling; the menus offer only `ROOTS`.
 - **Slash chord / bass** — a chord with a chosen note underneath it: `C/E`, `E♭/F`. The bass is

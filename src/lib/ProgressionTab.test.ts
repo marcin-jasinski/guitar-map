@@ -3,18 +3,21 @@ import { render } from 'svelte/server';
 import Progression from './Progression.svelte';
 import { PRESET_TUNINGS } from './theory';
 import type { Chord } from './progression';
+import type { ProgressionContent } from './store.svelte';
 
 const DADGAD = PRESET_TUNINGS.find((t) => t.name === 'DADGAD')!;
 const ii: Chord = { degree: 2, quality: 'min7' };
 const V: Chord = { degree: 5, quality: 'dom7', pin: [null, null, 9, 10, 8, 10] }; // B F G D in standard
 const I: Chord = { degree: 1, quality: 'major', pin: [null, 3, 2, 0, 1, 0] };
 
+const html = (content: ProgressionContent, tuning = PRESET_TUNINGS[0]) =>
+  render(Progression, {
+    props: { content, tuning, snapshot: () => ({ tuning, content }), onLoad: () => {}, onBridge: () => {} },
+  }).body;
+
 /** The text of the soft note about ignored pins, or undefined. */
 const pinNote = (chords: Chord[], tuning = PRESET_TUNINGS[0], tonality: 'major' | 'minor' = 'major') => {
-  const content = { kind: 'progression' as const, key: { root: 'C', tonality }, chords, step: 0 };
-  const { body } = render(Progression, {
-    props: { content, tuning, snapshot: () => ({ tuning, content }), onLoad: () => {}, onBridge: () => {} },
-  });
+  const body = html({ kind: 'progression', key: { root: 'C', tonality }, chords, step: 0 }, tuning);
   return [...body.matchAll(/<p class="warn[^>]*>([^<]*)</g)].map((m) => m[1]).find((t) => t.includes('ignored'));
 };
 
@@ -40,4 +43,42 @@ test('a string-count change and a tonality change are reported too', () => {
   const iii: Chord = { degree: 3, quality: 'minor', pin: [0, 2, 2, 0, 0, 0] };
   expect(pinNote([iii])).toBeUndefined();
   expect(pinNote([iii], PRESET_TUNINGS[0], 'minor')).toContain('ignored on E♭m:');
+});
+
+/** What the tempo and meter controls show. */
+const controls = (fields: Pick<ProgressionContent, 'bpm' | 'beatsPerBar'> = {}) => {
+  const body = html({ kind: 'progression', key: { root: 'C', tonality: 'major' }, chords: [ii], step: 0, ...fields });
+  const input = (type: string) => body.match(new RegExp(`<input[^>]*type="${type}"[^>]*>`))![0].match(/ value="(\d+)"/)![1];
+  const options = [...body.match(/<select[^>]*aria-label="Beats per bar".*?<\/select>/s)![0].matchAll(/<option([^>]*)>(\d+)/g)];
+  return {
+    number: input('number'),
+    slider: input('range'),
+    meters: options.map((o) => o[2]),
+    meter: options.filter((o) => o[1].includes('selected')).map((o) => o[2]),
+  };
+};
+
+test('tempo and meter show the stored values, or 100 BPM and 4 beats per bar', () => {
+  const meters = ['2', '3', '4', '6'];
+  expect(controls()).toEqual({ number: '100', slider: '100', meters, meter: ['4'] });
+  expect(controls({ bpm: 72, beatsPerBar: 3 })).toEqual({ number: '72', slider: '72', meters, meter: ['3'] });
+});
+
+test('Click and Count-in start off, Chords starts on', () => {
+  const body = html({ kind: 'progression', key: { root: 'C', tonality: 'major' }, chords: [ii], step: 0 });
+  const group = body.match(/<div[^>]*aria-label="Metronome".*?<\/div>/s)![0];
+  const toggles = [...group.matchAll(/<button[^>]*aria-pressed="(\w+)"[^>]*>([^<]*)</g)].map((m) => [m[2], m[1]]);
+  expect(toggles).toEqual([['Click', 'false'], ['Count-in', 'false'], ['Chords', 'true']]);
+});
+
+test('the rail shows the length of a chord only when it is not 4 beats', () => {
+  const lengths = [undefined, 1, 4, 8];
+  const body = html({
+    kind: 'progression',
+    key: { root: 'C', tonality: 'major' },
+    chords: lengths.map((beats) => ({ ...ii, beats })),
+    step: 0,
+  });
+  const entries = [...body.matchAll(/<button class="entry.*?<\/button>/gs)].map((m) => m[0].match(/\d+ beats?\b/)?.[0]);
+  expect(entries).toEqual([undefined, '1 beat', undefined, '8 beats']);
 });

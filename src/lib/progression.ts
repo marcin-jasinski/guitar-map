@@ -32,11 +32,23 @@ export type Chord = Deg & {
   /** §5's pinned voicing, one fret per string. Absent = auto; ignored
    *  while it doesn't fit the tuning and key (`pinFits`). */
   pin?: (number | null)[];
+  /** Length in beats, 1–`MAX_BEATS`. Absent = `DEFAULT_BEATS`, in every meter (TICKET-033). */
+  beats?: number;
 };
 export type Progression = { key: Key; chords: Chord[] };
 
 /** The rail stays usable; nothing is invalid below this (§1). */
 export const PROG_CAP = 32;
+
+/** Tempo, meter and chord length: the limits, and what an absent field means (TICKET-033). */
+export const MIN_BPM = 40;
+export const MAX_BPM = 240;
+export const DEFAULT_BPM = 100;
+export const BEATS_PER_BAR = [2, 3, 4, 6] as const;
+export type BeatsPerBar = (typeof BEATS_PER_BAR)[number];
+export const DEFAULT_BEATS_PER_BAR: BeatsPerBar = 4;
+export const MAX_BEATS = 16;
+export const DEFAULT_BEATS = 4;
 
 /** A curated progression, key-agnostic — its numerals are written against a
  *  tonality, not a root (§2). */

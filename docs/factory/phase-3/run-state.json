@@ -1,0 +1,32 @@
+{
+  "run_id": "phase-3",
+  "unit": "Phase 3",
+  "mode": "unit",
+  "status": "running",
+  "stage": "close",
+  "current": {
+    "ticket": null,
+    "step": "merge",
+    "round": 1
+  },
+  "base_commit": "fb4312b70180f609621ea1e4bad06105a62a9628",
+  "phase_branch": "factory/phase-3",
+  "integration_branch": "develop",
+  "protected_branches": [
+    "master",
+    "main"
+  ],
+  "baseline_failures": [],
+  "tracking_issue": null,
+  "max_continuations": 40,
+  "max_stalled_continuations": 5,
+  "max_agent_calls": 300,
+  "started": "2026-12-28T15:38:23+01:00",
+  "halt_reason": null,
+  "project": {
+    "until": null,
+    "max_units": 5,
+    "units_run": 2,
+    "previous_run": "phase-2"
+  }
+}
