@@ -125,7 +125,8 @@
     const chain = voicings;
     timers = chain.map((v, i) =>
       setTimeout(() => {
-        prog.step = i;
+        // The progression may have been shortened since this lap was scheduled.
+        if (i < prog.chords.length) prog.step = i;
         strumFrets(v.frets);
       }, i * 1200),
     );

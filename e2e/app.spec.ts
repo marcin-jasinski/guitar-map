@@ -138,6 +138,24 @@ test('a refresh brings back a progression with its key, chords, step and pin', a
   await expect(readout).toHaveText(pinned);
 });
 
+test('a refresh brings back a progression that was shortened while it played', async ({ app }) => {
+  const chords = app.getByRole('button', { name: /in the Chord tab$/ });
+
+  await tab(app, 'progression').click();
+  await expect(chords).toHaveCount(4);
+  await app.getByRole('button', { name: '▶ Play progression' }).click();
+  await expect(app.getByRole('button', { name: '■ Stop' })).toBeVisible();
+  await app.getByLabel('Load a progression').selectOption('preset:ii–V–I');
+  await expect(chords).toHaveCount(3);
+  // The lap under way was scheduled for four chords; let it run out.
+  await expect(app.getByRole('button', { name: '▶ Play progression' })).toBeVisible({ timeout: 10_000 });
+  await expect(app.locator('.rail .entry.on')).toHaveCount(1);
+  await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'progression', chords: { length: 3 } } });
+  await app.reload();
+  await expect(tab(app, 'progression')).toHaveAttribute('aria-selected', 'true');
+  await expect(chords).toHaveCount(3);
+});
+
 test('a refresh brings back a chord with its bass, shape and an unsaved tuning', async ({ app }) => {
   const readout = app.locator('aside .readout');
   const bass = app.getByLabel('Bass note', { exact: true });

@@ -23,3 +23,6 @@
 2026-12-28T13:25:25.983Z P1-05 implement@inherit DONE, gate green (233 unit, 16 e2e); overwritten progression.test.ts rebuilt from HEAD, diff checked
 2026-12-28T13:27:36.005Z P1-05 test@sonnet r1 PASS (236 unit, 16 e2e)
 2026-12-28T13:28:11.697Z P1-05 gate PASS, committing
+2026-12-28T14:28:12+01:00 P1-05 committed ee184bc
+2026-12-28T13:34:37.411Z - review/holistic@opus: 1 major accepted (H1), 2 minor deferred
+2026-12-28T13:36:10.332Z - holistic fix@inherit H1 FIXED, gate green (236 unit, 17 e2e); acceptance skipped (disabled), quality checks none
