@@ -1,7 +1,7 @@
 ---
 id: P5-05
 title: Generate and score quiz questions in a pure quiz.ts
-status: ready
+status: done
 plan_tasks: [5.3]
 decisions: [D03, D04]
 spec: []
@@ -62,16 +62,16 @@ Brief: `wayfinder/tickets/039-practice-mode.md`.
 - Keep the round in the pure module too: question, result and score, with an answer function that returns the same state once a question is answered. Then the component holds no rules.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-039): with a seeded rng, 500 questions of each kind are in range, answerable and never repeat back to back, in standard, DADGAD, 4-string and 8-string tunings, for each of the three fret ranges.
-- [ ] AC2 (TICKET-039): natural-notes-only never asks for an accidental.
-- [ ] AC3 (TICKET-039): the first answer decides the score; further answers to the same question change neither score, streak nor result.
-- [ ] AC4 (TICKET-039): a right answer adds to correct, total and streak; a wrong one adds to total only and sets the streak to 0.
-- [ ] AC5 (TICKET-039): any octave of the target is right in "Find the interval". In "Hear the interval" the second note is 1 to 12 semitones above the first.
-- [ ] AC6 (D03): picking the root gives `'shown'` for `8` and for another interval and leaves score, streak and question unchanged; a right answer after it still scores. For `8`, a unison on another string and an octave are both right.
-- [ ] AC7 (D03): in E A D G at frets 0–4 with the root on the A string at fret 3, `8` is not among the intervals on offer. A one-string tuning at 0–4 still gives questions, never `8`.
-- [ ] AC8 (TICKET-039): there are 12 note labels, by pitch class (`C`, `C♯/D♭`, …, `B`), and 12 interval labels, by semitones.
-- [ ] AC9: the module map in `CONTEXT.md` and the layout table in `README.md` name `quiz.ts`. Task 5.3 is ticked in `docs/plan.md`.
-- [ ] AC10: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-039): with a seeded rng, 500 questions of each kind are in range, answerable and never repeat back to back, in standard, DADGAD, 4-string and 8-string tunings, for each of the three fret ranges.
+- [x] AC2 (TICKET-039): natural-notes-only never asks for an accidental.
+- [x] AC3 (TICKET-039): the first answer decides the score; further answers to the same question change neither score, streak nor result.
+- [x] AC4 (TICKET-039): a right answer adds to correct, total and streak; a wrong one adds to total only and sets the streak to 0.
+- [x] AC5 (TICKET-039): any octave of the target is right in "Find the interval". In "Hear the interval" the second note is 1 to 12 semitones above the first.
+- [x] AC6 (D03): picking the root gives `'shown'` for `8` and for another interval and leaves score, streak and question unchanged; a right answer after it still scores. For `8`, a unison on another string and an octave are both right.
+- [x] AC7 (D03): in E A D G at frets 0–4 with the root on the A string at fret 3, `8` is not among the intervals on offer. A one-string tuning at 0–4 still gives questions, never `8`.
+- [x] AC8 (TICKET-039): there are 12 note labels, by pitch class (`C`, `C♯/D♭`, …, `B`), and 12 interval labels, by semitones.
+- [x] AC9: the module map in `CONTEXT.md` and the layout table in `README.md` name `quiz.ts`. Task 5.3 is ticked in `docs/plan.md`.
+- [x] AC10: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1–AC8: Vitest, `src/lib/quiz.test.ts` (new), with a small seeded generator written in the test, so that failures repeat. For "Find the interval" the 500-question test also asserts that `answerCells` is not empty and omits the root. Run it as well with an rng that always gives 0 and one just below 1.
@@ -86,3 +86,18 @@ Brief: `wayfinder/tickets/039-practice-mode.md`.
 
 ## Notes
 For the Resolution of TICKET-039 (written in P5-08): D03 and D04.
+- Decided: a `Round` carries its `Setup` (quiz, tuning, last fret, naturals only), because the check then needs only the round and the answer.
+- Decided: a "Hear the interval" question holds its two pitches beside its cells, because after a tuning change its old cells may name a string that is gone.
+- Decided: `checkAnswer` is exported beside `answerRound`, because `answerRound` returns the same round for the shown root and P5-07 needs `'shown'` for its message.
+
+AC → test mapping (tester, round 1; tests in `src/lib/quiz.test.ts`):
+- AC1: `500 questions (TICKET-039)`; added `every question asked has an answer that is judged right`, `the two pitches heard do not repeat after a change of tuning`.
+- AC2: `500 questions` > `name, naturals only: true`.
+- AC3: `only the first answer counts`.
+- AC4: `a right answer adds to correct, total and streak`, `a wrong answer adds to total only and ends the streak`.
+- AC5: `any octave of the target is right in "Find the interval"`, `500 questions` > `hear`; added `"Find the interval" takes exactly the cells in range ...`.
+- AC6: `the shown root (TICKET-039, D03)` > `is no answer for ...`, `for 8, a unison ...`.
+- AC7: `8 is not on offer where the root is the only cell with its note`, `one string at frets 0–4 still gives questions, never 8`.
+- AC8: `the 12 note labels go by pitch class ...`.
+- AC9: diff read: `CONTEXT.md`, `README.md` name `quiz.ts`; task 5.3 ticked in `docs/plan.md`.
+- AC10: gate passed (check, 885 unit, 60 e2e).
