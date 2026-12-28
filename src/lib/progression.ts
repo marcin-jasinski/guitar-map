@@ -7,7 +7,6 @@
 import {
   CHORDS,
   LAST_FRET,
-  SCALES,
   chordNotes,
   chordSymbol,
   fretMidi,
@@ -190,10 +189,26 @@ function functionLabel(key: Key, ch: Chord): string {
 }
 
 /**
+ * The scales `inferParent` chooses from, in the order that breaks its ties. A fixed
+ * list, so a scale added to `SCALES` never changes the advice (TICKET-042).
+ */
+export const PARENT_SCALES = [
+  'Major (Ionian)',
+  'Dorian',
+  'Phrygian',
+  'Lydian',
+  'Mixolydian',
+  'Natural minor (Aeolian)',
+  'Locrian',
+  'Harmonic minor',
+  'Melodic minor (asc.)',
+];
+
+/**
  * The parent scale to solo with, plus per-chord exceptions (§3). Score the nine
- * shipped 7-note scales rooted on the tonic by role-weighted chord-tone coverage
+ * `PARENT_SCALES` rooted on the tonic by role-weighted chord-tone coverage
  * (3rd/7th count 2, root/5th/other count 1), walking the chords as stored so a
- * repeat counts as prominence. Ties break by declaration order in `SCALES`.
+ * repeat counts as prominence. Ties break by their order in the list.
  * Returns null for an empty progression — no chords means every scale scores 0
  * and the tie-break would confidently name the wrong thing (§4.6).
  */
@@ -202,14 +217,13 @@ export function inferParent(prog: Progression): ParentAdvice | null {
   const tonic = prog.key.root;
 
   let best: { scaleKey: string; score: number; pcs: Set<number> } | null = null;
-  for (const [scaleKey, f] of Object.entries(SCALES)) {
-    if (f.intervals.length !== 7) continue; // pentatonics/blues can only lose to their parents
+  for (const scaleKey of PARENT_SCALES) {
     const pcs = new Set(scaleNotes(tonic, scaleKey).map((n) => n.pc));
     let score = 0;
     for (const ch of prog.chords)
       for (const n of chordNotesOf(prog.key, ch))
         if (pcs.has(n.pc)) score += n.role === '3rd' || n.role === '7th' ? 2 : 1;
-    // Strictly greater, so the first-declared scale wins an exact tie.
+    // Strictly greater, so the first-listed scale wins an exact tie.
     if (!best || score > best.score) best = { scaleKey, score, pcs };
   }
   const { scaleKey, pcs } = best!;

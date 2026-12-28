@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { CHORDS, PRESET_TUNINGS, ROOTS, SPELLED_ROOTS, fretMidi, notePc, pitchFromMidi, requiredTones, type Tuning } from './theory';
 import {
+  PARENT_SCALES,
   PRESET_PROGRESSIONS,
   chordCandidates,
   chordNotesOf,
@@ -141,6 +142,25 @@ test('only a chord with both ♭3 and ♭5 is a secondary leading-tone chord (TI
 test('12-bar blues → Mixolydian, not Ionian', () => {
   const blues = [dom7(1), dom7(1), dom7(1), dom7(1), dom7(4), dom7(4), dom7(1), dom7(1), dom7(5), dom7(4), dom7(1), dom7(5)];
   expect(inferParent(prog(C_MAJ, blues))!.name).toBe('C Mixolydian');
+});
+
+test('the parent scale comes from a fixed list of nine, in tie-break order (TICKET-042)', () => {
+  expect(PARENT_SCALES).toEqual([
+    'Major (Ionian)',
+    'Dorian',
+    'Phrygian',
+    'Lydian',
+    'Mixolydian',
+    'Natural minor (Aeolian)',
+    'Locrian',
+    'Harmonic minor',
+    'Melodic minor (asc.)',
+  ]);
+});
+
+test('I ♭II → C Ionian, though Phrygian dominant would hold every note (TICKET-042)', () => {
+  // Ionian, Phrygian and others tie at 6 of 8; Phrygian dominant would score all 8.
+  expect(inferParent(prog(C_MAJ, [maj(1), maj(2, -1)]))!.scaleKey).toBe('Major (Ionian)');
 });
 
 test('empty progression runs no inference', () => {

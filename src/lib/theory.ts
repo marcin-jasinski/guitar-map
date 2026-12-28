@@ -66,25 +66,42 @@ export function note(root: string, semitones: number, letterStep: number): Note 
 
 /**
  * `letterSteps` is what makes spelling key-correct: it pins each interval to a
- * scale degree letter. Pentatonics inherit their parent scale's letters; blues
- * reuses the 5th's letter for its ♭5, the one deliberate repeated letter (§2).
+ * scale degree letter. Pentatonics inherit their parent scale's letters. The blues
+ * and diminished scales repeat a letter, as minor blues does for its ♭5 (§2, TICKET-042).
  */
 type Formula = { intervals: number[]; letterSteps: number[] };
 
-export const SCALES: Record<string, Formula> = {
-  'Major (Ionian)': { intervals: [0, 2, 4, 5, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Dorian': { intervals: [0, 2, 3, 5, 7, 9, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Phrygian': { intervals: [0, 1, 3, 5, 7, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Lydian': { intervals: [0, 2, 4, 6, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Mixolydian': { intervals: [0, 2, 4, 5, 7, 9, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Natural minor (Aeolian)': { intervals: [0, 2, 3, 5, 7, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Locrian': { intervals: [0, 1, 3, 5, 6, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Harmonic minor': { intervals: [0, 2, 3, 5, 7, 8, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Melodic minor (asc.)': { intervals: [0, 2, 3, 5, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6] },
-  'Minor pentatonic': { intervals: [0, 3, 5, 7, 10], letterSteps: [0, 2, 3, 4, 6] },
-  'Major pentatonic': { intervals: [0, 2, 4, 7, 9], letterSteps: [0, 1, 2, 4, 5] },
-  'Minor blues': { intervals: [0, 3, 5, 6, 7, 10], letterSteps: [0, 2, 3, 4, 4, 6] },
+/** `group`: the scale's heading in the picker (TICKET-042). */
+export const SCALES: Record<string, Formula & { group: string }> = {
+  'Major (Ionian)': { intervals: [0, 2, 4, 5, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Dorian': { intervals: [0, 2, 3, 5, 7, 9, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Phrygian': { intervals: [0, 1, 3, 5, 7, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Lydian': { intervals: [0, 2, 4, 6, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Mixolydian': { intervals: [0, 2, 4, 5, 7, 9, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Natural minor (Aeolian)': { intervals: [0, 2, 3, 5, 7, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Minor' },
+  'Locrian': { intervals: [0, 1, 3, 5, 6, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Major modes' },
+  'Harmonic minor': { intervals: [0, 2, 3, 5, 7, 8, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Minor' },
+  'Melodic minor (asc.)': { intervals: [0, 2, 3, 5, 7, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Minor' },
+  'Minor pentatonic': { intervals: [0, 3, 5, 7, 10], letterSteps: [0, 2, 3, 4, 6], group: 'Pentatonic and blues' },
+  'Major pentatonic': { intervals: [0, 2, 4, 7, 9], letterSteps: [0, 1, 2, 4, 5], group: 'Pentatonic and blues' },
+  'Minor blues': { intervals: [0, 3, 5, 6, 7, 10], letterSteps: [0, 2, 3, 4, 4, 6], group: 'Pentatonic and blues' },
+  'Major blues': { intervals: [0, 2, 3, 4, 7, 9], letterSteps: [0, 1, 2, 2, 4, 5], group: 'Pentatonic and blues' },
+  'Phrygian dominant': { intervals: [0, 1, 4, 5, 7, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Dominant and symmetric' },
+  'Altered (super Locrian)': { intervals: [0, 1, 3, 4, 6, 8, 10], letterSteps: [0, 1, 2, 3, 4, 5, 6], group: 'Dominant and symmetric' },
+  'Whole tone': { intervals: [0, 2, 4, 6, 8, 10], letterSteps: [0, 1, 2, 3, 4, 6], group: 'Dominant and symmetric' },
+  'Diminished (whole–half)': { intervals: [0, 2, 3, 5, 6, 8, 9, 11], letterSteps: [0, 1, 2, 3, 4, 5, 5, 6], group: 'Dominant and symmetric' },
+  'Diminished (half–whole)': { intervals: [0, 1, 3, 4, 6, 7, 9, 10], letterSteps: [0, 1, 2, 2, 3, 4, 5, 6], group: 'Dominant and symmetric' },
 };
+
+/** Entries under their headings, both in the order they are declared. */
+const grouped = (entries: [string, { group: string }][]) =>
+  [...new Set(entries.map(([, { group }]) => group))].map((label) => ({
+    label,
+    types: entries.filter(([, { group }]) => group === label).map(([type]) => type),
+  }));
+
+/** The scales under their headings, for the picker (TICKET-042). */
+export const SCALE_GROUPS = grouped(Object.entries(SCALES));
 
 /**
  * `optional`: the intervals a voicing may leave out, never the root. `group`: the
@@ -132,10 +149,7 @@ const CHORD_TYPES: [string, ChordType][] = [
 export const CHORDS: Record<string, ChordType> = Object.fromEntries(CHORD_TYPES);
 
 /** The chord types under their headings, for the pickers (TICKET-037). */
-export const CHORD_GROUPS = [...new Set(CHORD_TYPES.map(([, { group }]) => group))].map((label) => ({
-  label,
-  types: CHORD_TYPES.filter(([, { group }]) => group === label).map(([type]) => type),
-}));
+export const CHORD_GROUPS = grouped(CHORD_TYPES);
 
 /** The 17 spelled roots — both spellings of each black key, no B♯/E♯/C♭/F♭ (§2). */
 export const ROOTS = [
@@ -213,7 +227,7 @@ export type Triad = { degree: number; numeral: string; symbol: string; notes: No
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
 /**
- * Diatonic triads of a 7-note scale (§7). Returns `[]` for pentatonic/blues —
+ * Diatonic triads of a 7-note scale (§7). Returns `[]` for the others —
  * the rule is mechanical: 7 notes → the selector shows.
  */
 export function diatonicTriads(root: string, scale: string): Triad[] {

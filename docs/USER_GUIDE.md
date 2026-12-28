@@ -5,9 +5,12 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
 
 ## The four tabs
 
-- **Scale** — pick a root and a scale. Play it, or pick a diatonic triad chip (`I ii iii IV V
-  vi vii°`) to highlight just that triad within the scale; click it again to clear. The triad
-  selector only appears for seven-note scales (pentatonics and blues don't have one).
+- **Scale** — pick a root and a scale. The scales are listed under four headings: Major modes, Minor
+  (natural, harmonic, melodic), Pentatonic and blues (minor and major of each), and Dominant and
+  symmetric (Phrygian dominant, altered, whole tone, and the whole–half and half–whole diminished
+  scales). Play it, or pick a diatonic triad chip (`I ii iii IV V vi vii°`) to highlight just that
+  triad within the scale; click it again to clear. The triad selector only appears for seven-note
+  scales (pentatonic, blues, whole-tone and diminished scales don't have one).
 - **Chord** — pick a root and chord type. The types are listed under six headings: Triads,
   Sevenths, Sixth / sus / add, Extended (`9`, `maj9`, `m9`, `11`, `m11`, `13`), Altered (such as
   `7♯9` or `7♭5`) and Shell (three notes). The Arpeggio and Progression tabs offer the same list.

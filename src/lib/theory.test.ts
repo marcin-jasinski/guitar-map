@@ -3,6 +3,7 @@ import {
   CHORDS,
   CHORD_GROUPS,
   SCALES,
+  SCALE_GROUPS,
   bassOptions,
   chordNotes,
   chordSymbol,
@@ -54,6 +55,35 @@ describe('spelling engine — spec self-check', () => {
 
   test('A♯ major reaches a double sharp (C𝄪)', () => {
     expect(names(scaleNotes('A♯', 'Major (Ionian)'))[2]).toBe('C𝄪');
+  });
+});
+
+describe('the six scales of TICKET-042', () => {
+  test.each([
+    ['C', 'Major blues', 'C D E♭ E G A'],
+    ['E', 'Phrygian dominant', 'E F G♯ A B C D'],
+    ['C', 'Altered (super Locrian)', 'C D♭ E♭ F♭ G♭ A♭ B♭'],
+    ['C', 'Whole tone', 'C D E F♯ G♯ B♭'],
+    ['C', 'Diminished (whole–half)', 'C D E♭ F G♭ A♭ A B'],
+    ['C', 'Diminished (half–whole)', 'C D♭ E♭ E F♯ G A B♭'],
+  ])('%s %s = %s', (root, scale, expected) => {
+    expect(names(scaleNotes(root, scale)).join(' ')).toBe(expected);
+  });
+
+  test('they come after the existing scales, and the picker lists every scale once under four headings', () => {
+    expect(Object.keys(SCALES).slice(12)).toEqual([
+      'Major blues', 'Phrygian dominant', 'Altered (super Locrian)',
+      'Whole tone', 'Diminished (whole–half)', 'Diminished (half–whole)',
+    ]);
+    expect(SCALE_GROUPS.map(({ label, types }) => [label, types])).toEqual([
+      ['Major modes', ['Major (Ionian)', 'Dorian', 'Phrygian', 'Lydian', 'Mixolydian', 'Locrian']],
+      ['Minor', ['Natural minor (Aeolian)', 'Harmonic minor', 'Melodic minor (asc.)']],
+      ['Pentatonic and blues', ['Minor pentatonic', 'Major pentatonic', 'Minor blues', 'Major blues']],
+      ['Dominant and symmetric', [
+        'Phrygian dominant', 'Altered (super Locrian)', 'Whole tone', 'Diminished (whole–half)', 'Diminished (half–whole)',
+      ]],
+    ]);
+    expect(SCALE_GROUPS.flatMap(({ types }) => types).sort()).toEqual(Object.keys(SCALES).sort());
   });
 });
 
@@ -229,6 +259,15 @@ describe('diatonic triads (§7)', () => {
   test('no triads for 5/6-note scales — the selector hides', () => {
     expect(diatonicTriads('C', 'Minor blues')).toEqual([]);
     expect(diatonicTriads('C', 'Major pentatonic')).toEqual([]);
+  });
+
+  test('of the TICKET-042 scales, only the two with 7 notes have triads', () => {
+    const symbols = (root: string, scale: string) => diatonicTriads(root, scale).map((t) => t.symbol);
+    expect(symbols('E', 'Phrygian dominant')).toEqual(['E', 'F', 'G♯°', 'Am', 'B°', 'C+', 'Dm']);
+    expect(symbols('C', 'Altered (super Locrian)')).toEqual(['C°', 'D♭m', 'E♭m', 'F♭+', 'G♭', 'A♭', 'B♭°']);
+    for (const scale of ['Major blues', 'Whole tone', 'Diminished (whole–half)', 'Diminished (half–whole)']) {
+      expect(diatonicTriads('C', scale), scale).toEqual([]);
+    }
   });
 });
 

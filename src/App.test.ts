@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { render } from 'svelte/server';
 import App from './App.svelte';
+import { SCALES, SCALE_GROUPS } from './lib/theory';
 
 /**
  * Smoke test: the unit tests cover the theory, but only rendering catches an app
@@ -21,4 +22,17 @@ test('the app renders the default view — C major on a standard-tuned neck', ()
   // Default view is in-position, so open strings carry no dot.
   expect(body).not.toContain('fret 0"');
   expect(body).not.toContain('fret 12"');
+});
+
+test('the scale select lists every scale once, under four headings (TICKET-042)', () => {
+  const { body } = render(App);
+  const select = body.match(/<select[^>]*aria-label="Scale".*?<\/select>/s)![0];
+  const values = (html: string) => [...html.matchAll(/<option[^>]*value="([^"]*)"/g)].map((m) => m[1]);
+  const groups = [...select.matchAll(/<optgroup[^>]*label="([^"]*)".*?<\/optgroup>/gs)];
+
+  expect(groups.map((g) => g[1])).toEqual(['Major modes', 'Minor', 'Pentatonic and blues', 'Dominant and symmetric']);
+  // theory.test.ts pins who belongs where; here, that the markup keeps each scale under its heading.
+  expect(groups.map((g) => values(g[0]))).toEqual(SCALE_GROUPS.map((g) => g.types));
+  expect(groups.flatMap((g) => values(g[0])).sort()).toEqual(Object.keys(SCALES).sort());
+  expect(values(select)).toHaveLength(Object.keys(SCALES).length); // none outside the groups
 });

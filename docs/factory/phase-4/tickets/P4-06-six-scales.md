@@ -1,7 +1,7 @@
 ---
 id: P4-06
 title: Add six scales and group the scale picker, with parent-scale inference unchanged
-status: ready
+status: done
 plan_tasks: [4.4]
 decisions: []
 spec: []
@@ -64,15 +64,15 @@ The dash in the two diminished names is an en dash (`–`).
 | Dominant and symmetric | the other five new scales |
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-042): the six scales are in `SCALES` as in the table, after the existing ones. C major blues = C D E♭ E G A; C whole tone = C D E F♯ G♯ B♭; C half–whole = C D♭ E♭ E F♯ G A B♭;
+- [x] AC1 (TICKET-042): the six scales are in `SCALES` as in the table, after the existing ones. C major blues = C D E♭ E G A; C whole tone = C D E F♯ G♯ B♭; C half–whole = C D♭ E♭ E F♯ G A B♭;
       C whole–half = C D E♭ F G♭ A♭ A B; E Phrygian dominant = E F G♯ A B C D. C altered has F♭.
-- [ ] AC2 (TICKET-042): all existing inference tests pass unedited, and a test pins the list of nine, in order.
-- [ ] AC3: a progression that Phrygian dominant would fit best, such as I and ♭II, both major, still gets one of the nine.
-- [ ] AC4 (TICKET-042): Phrygian dominant triads are major, major, dim, minor, dim, aug, minor.
-- [ ] AC5: the triad chips appear for the two new 7-note scales, and are hidden for the other four.
-- [ ] AC6 (TICKET-042): every `SCALES` key appears in exactly one group of the select, grouped as above. Option values are the unchanged keys.
-- [ ] AC7: `docs/USER_GUIDE.md` names the new scales and groups. `CONTEXT.md` says that the parent scale comes from a fixed list of nine.
-- [ ] AC8: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC2 (TICKET-042): all existing inference tests pass unedited, and a test pins the list of nine, in order.
+- [x] AC3: a progression that Phrygian dominant would fit best, such as I and ♭II, both major, still gets one of the nine.
+- [x] AC4 (TICKET-042): Phrygian dominant triads are major, major, dim, minor, dim, aug, minor.
+- [x] AC5: the triad chips appear for the two new 7-note scales, and are hidden for the other four.
+- [x] AC6 (TICKET-042): every `SCALES` key appears in exactly one group of the select, grouped as above. Option values are the unchanged keys.
+- [x] AC7: `docs/USER_GUIDE.md` names the new scales and groups. `CONTEXT.md` says that the parent scale comes from a fixed list of nine.
+- [x] AC8: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1, AC4, AC5 (through `diatonicTriads`): `src/lib/theory.test.ts`. The existing test "one letter per degree in every 7-note scale, from every root" covers the two new 7-note scales as it is.
@@ -92,3 +92,18 @@ The dash in the two diminished names is an en dash (`–`).
 - Closing TICKET-042 and ticking task 4.4 in `docs/plan.md`: P4-07 does both.
 
 ## Notes
+- Decided: the grouping code of `CHORD_GROUPS` moved into a private helper `grouped()`, which `SCALE_GROUPS` also uses, because both derive the same shape from a stored `group`.
+- Decided: the list of nine is exported from `progression.ts` as `PARENT_SCALES`, so that a test can pin it.
+- No existing test was changed; new tests and imports were only added.
+- Tests (round 1, PASS):
+  - AC1: theory.test.ts, "the six scales of TICKET-042" (spellings; order and groups).
+  - AC2: progression.test.ts, "the parent scale comes from a fixed list of nine"; the earlier inference tests are unedited.
+  - AC3: progression.test.ts, "I ♭II → C Ionian".
+  - AC4: theory.test.ts, "of the TICKET-042 scales, only the two with 7 notes have triads".
+  - AC5: same test, through diatonicTriads; App.svelte shows the chips only when it is non-empty.
+  - AC6: theory.test.ts group test; App.test.ts "the scale select lists every scale once" (tester added per-heading membership).
+  - AC7: read the diff. CONTEXT.md names the list of nine; USER_GUIDE.md names the headings, with Major blues covered by "minor and major of each".
+  - AC8: gate, 542 unit and 52 browser tests passed, check clean.
+
+### Deferred findings
+- standards/S1 nit 0.8 src/lib/progression.test.ts:111: Comments in the existing inference tests still say the tie-break comes from the declaration order of `SCALES` and that reordering `SCALES` flips the result, which the change made false.

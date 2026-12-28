@@ -9,7 +9,7 @@
     LAST_FRET,
     PRESET_TUNINGS,
     ROOTS,
-    SCALES,
+    SCALE_GROUPS,
     autoLabel,
     bassOptions,
     chordSymbol,
@@ -352,12 +352,16 @@
           {#each ROOTS as r}<option value={r}>{r}</option>{/each}
         </select>
         <select bind:value={content.scale} aria-label="Scale" onchange={() => (selectDegree(null), resetStep())}>
-          {#each Object.keys(SCALES) as s}<option value={s}>{s}</option>{/each}
+          {#each SCALE_GROUPS as { label, types }}
+            <optgroup {label}>
+              {#each types as s}<option value={s}>{s}</option>{/each}
+            </optgroup>
+          {/each}
         </select>
       </div>
       {@render playRow('scale')}
 
-      <!-- Seven-note scales only; for pentatonic/blues the selector is hidden, not disabled (§7). -->
+      <!-- Seven-note scales only; for the others the selector is hidden, not disabled (§7). -->
       {#if triads.length}
         <h3>Diatonic triads</h3>
         <div class="chips">

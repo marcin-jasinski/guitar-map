@@ -112,6 +112,9 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 - **Spelling engine** (`theory.ts`'s `spell`/`note`) — the one non-trivial piece of pure logic:
   note names are key-correct (letter-first, then accidental), not just pitch-class-correct, so
   F♯ major spells E♯ and Cdim7's 7th spells B𝄫. Self-checked in `theory.test.ts`.
+- **Parent scale** — the scale the Progression tab suggests soloing with. `inferParent` picks it from
+  a fixed list of nine seven-note scales (`PARENT_SCALES`), whose order breaks ties; the other scales
+  in `SCALES` are never suggested ([TICKET-042](wayfinder/tickets/042-more-scales.md)).
 - **Tension label** — in a chord, the interval label of a 9th, 11th or 13th. Letter step 1 reads `9`
   if the chord has a 3rd or a 7th, step 3 reads `11` if it has a 3rd, and step 5 reads `13` if it has
   a 7th; accidentals carry over (`♯9`). So `9sus4` shows `9` and `4`, and `6/9` shows `9` and `6`.
