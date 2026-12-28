@@ -42,7 +42,7 @@ shape is derived at runtime from an interval formula and a tuning definition.
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select. |
 | `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs). |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and the custom tuning builder. |
-| `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel. |
+| `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. |
 
 Data flow is one-directional: `App.svelte` holds the selection state (`content`, `tuning`,
 `display`, `win`) → `view.ts` derives `Dot`s and `Board` cells (pure functions, no Svelte) →

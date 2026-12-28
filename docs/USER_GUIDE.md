@@ -61,6 +61,12 @@ and stops any playback. Rename or delete from the favorites panel. Custom
 tunings you build are also remembered on their own, so they reappear in the tuning picker even
 without saving a favorite.
 
+**Copy link**, beside **Save**, copies a link that holds the same view: tuning, what's selected, and
+the window/label state. The whole view is in the link itself, so nothing is uploaded, and copying
+changes neither your favorites nor your custom tunings. A custom region dragged on the neck is not
+part of the link. If the browser does not allow copying, the link appears selected in a box below
+the button, ready to copy by hand.
+
 ## Playback
 
 Click any note to hear it. Chords strum low-to-high; scales, arpeggios and progressions play

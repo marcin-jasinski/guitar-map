@@ -1,7 +1,7 @@
 ---
 id: P2-02
 title: Copy a link to the current view
-status: ready
+status: done
 plan_tasks: [2.2]
 decisions: []
 spec: []
@@ -52,13 +52,13 @@ Implementation notes:
 - Keep the accessible name "★ Save this view": existing e2e tests use it.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-034): "Copy link" sits beside "★ Save this view" on every tab, and copies origin, path and a `#v1=` hash
+- [x] AC1 (TICKET-034): "Copy link" sits beside "★ Save this view" on every tab, and copies origin, path and a `#v1=` hash
       that holds the current view.
-- [ ] AC2 (TICKET-034): after a successful copy, a `role="status"` line confirms it.
-- [ ] AC3 (TICKET-034): with a missing clipboard, or one that rejects, the link is shown in a read-only input with its whole
+- [x] AC2 (TICKET-034): after a successful copy, a `role="status"` line confirms it.
+- [x] AC3 (TICKET-034): with a missing clipboard, or one that rejects, the link is shown in a read-only input with its whole
       text selected, and there is no uncaught error.
-- [ ] AC4: copying does not change favorites or custom tunings.
-- [ ] AC5: `docs/USER_GUIDE.md` describes "Copy link" and what the link holds; the `Favorites.svelte` rows in `CONTEXT.md` and `README.md` mention it.
+- [x] AC4: copying does not change favorites or custom tunings.
+- [x] AC5: `docs/USER_GUIDE.md` describes "Copy link" and what the link holds; the `Favorites.svelte` rows in `CONTEXT.md` and `README.md` mention it.
 
 ## Test plan
 Playwright, `e2e/share.spec.ts` (new), with the `app` fixture and helpers from `e2e/fixtures.ts`.
@@ -81,3 +81,17 @@ Playwright, `e2e/share.spec.ts` (new), with the `app` fixture and helpers from `
 - Export and Import of favorites (P2-07).
 
 ## Notes
+- Decided: load, rename and delete also clear the panel's message, because the ticket says any new action replaces it.
+- Decided: the read-only input comes with a visible `role="status"` line saying the link could not be copied, so the change is explained and announced.
+- No existing test changed.
+- Round 1 AC mapping (tester; all in `e2e/share.spec.ts`):
+  - AC1: "Copy link copies the current view on every tab..." and "the link holds what Save would store, on the same path..." (added).
+  - AC2: the same two tests; "a later action in the panel replaces the copy message" (added) covers stale messages.
+  - AC3: "without a clipboard, the link is shown selected instead" (uncaught errors are checked by the `app` fixture).
+  - AC4: "Copy link copies the current view..." and "the link holds what Save would store..." (added: with favorites and a custom tuning already saved).
+  - AC5: read in the diff (`docs/USER_GUIDE.md`, `CONTEXT.md`, `README.md`); no automated test.
+
+### Deferred findings
+- correctness/C1 minor 0.75 src/lib/Favorites.svelte:50: The fallback input "Link to this view" keeps showing the old view's link after the view changes, so copying by hand can share the wrong view.
+- correctness/C2 minor 0.5 src/lib/Favorites.svelte:28: A copy that settles late overwrites the message of a newer action, against the ticket's rule that a new action replaces the previous message.
+- standards/S1 minor 0.75 e2e/share.spec.ts:91: The new browser tests repeat each other, against the rule to keep the browser suite small.

@@ -8,3 +8,8 @@
 2026-12-28T15:06:04+01:00 P2-01 test@sonnet r1 PASS (273 unit, 17 e2e); test-guard clean
 2026-12-28T15:06:45+01:00 P2-01 review r1 correctness@opus spec-security@opus standards@sonnet: 0 accepted, 1 nit deferred
 2026-12-28T15:06:45+01:00 P2-01 gate PASS, committing
+2026-12-28T15:06:45+01:00 P2-01 committed e61728a
+2026-12-28T15:08:38+01:00 P2-02 implement@inherit DONE (273 unit, 19 e2e)
+2026-12-28T15:09:49+01:00 P2-02 test@sonnet r1 PASS (273 unit, 21 e2e); test-guard clean
+2026-12-28T15:10:37+01:00 P2-02 review r1 correctness@opus spec-security@opus standards@sonnet: 0 accepted, 3 minor deferred
+2026-12-28T15:10:37+01:00 P2-02 gate PASS, committing
