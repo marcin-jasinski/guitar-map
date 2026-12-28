@@ -355,9 +355,12 @@ type Shape = (number | null)[];
 /**
  * Work out how the shape is held: the lowest fretted position barres if two or
  * more strings share it, which is what lets a 6-string shape need only 4 fingers.
- * A barre cannot cross a string played open, since the finger would stop it.
+ * A barre crosses neither an open nor a muted string, since the finger would stop it.
+ *
+ * Where that gives no barre, one finger may still lie across the top strings above
+ * the lowest fret: a partial barre, as in `x-3-2-3-3-3` (TICKET-032 §4).
  */
-function fingering(shape: Shape): { fingers: number; barre: Barre | null } {
+export function fingering(shape: Shape): { fingers: number; barre: Barre | null } {
   const fretted = shape
     .map((fret, string) => ({ fret, string }))
     .filter((x): x is { fret: number; string: number } => x.fret !== null && x.fret > 0);
@@ -365,15 +368,35 @@ function fingering(shape: Shape): { fingers: number; barre: Barre | null } {
 
   const low = Math.min(...fretted.map((x) => x.fret));
   const atLow = fretted.filter((x) => x.fret === low);
-  if (atLow.length < 2) return { fingers: fretted.length, barre: null };
+  if (atLow.length < 2) return partialBarre(shape, low, fretted.length);
 
   const from = Math.min(...atLow.map((x) => x.string));
   const to = Math.max(...atLow.map((x) => x.string));
-  for (let s = from; s <= to; s++) if (shape[s] === 0) return { fingers: fretted.length, barre: null };
+  for (let s = from; s <= to; s++) {
+    if (shape[s] === 0 || shape[s] === null) return partialBarre(shape, low, fretted.length);
+  }
 
   const above = fretted.filter((x) => x.fret > low).length;
   return { fingers: 1 + above, barre: { fret: low, from, to } };
 }
+
+/**
+ * One finger across a run of strings at the same fret, or one finger per fretted
+ * string if there is no such run. The run must end on the instrument's highest
+ * string and lie above the lowest fretted fret: without either condition, standard
+ * barre chords lose to worse shapes (TICKET-032 §4).
+ */
+function partialBarre(shape: Shape, low: number, fretted: number): { fingers: number; barre: Barre | null } {
+  const to = shape.length - 1;
+  const fret = shape[to];
+  let from = to;
+  while (from > 0 && shape[from - 1] === fret) from--;
+  if (fret === null || fret <= low || from === to) return { fingers: fretted, barre: null };
+  return { fingers: fretted - (to - from), barre: { fret, from, to } };
+}
+
+/** The most strings a shape with a muted string inside it may play (TICKET-032 §4). */
+const MAX_PLAYED_WITH_MUTE = 4;
 
 /**
  * Search every combination of one-note-per-string (or muted) inside the window
@@ -381,7 +404,9 @@ function fingering(shape: Shape): { fingers: number; barre: Barre | null } {
  * most a couple of frets per string, so this is a few thousand cheap checks.
  *
  * Hard requirements — the root must sound, the played strings must be adjacent
- * (no muted string in the middle), and the shape must fit one hand. A slash
+ * (no muted string in the middle), and the shape must fit one hand. `oneMute`
+ * searches the other kind of shape instead: exactly one muted string between
+ * played ones, few strings and none of them open (TICKET-032 §4). A slash
  * chord adds one: `bassPc` must be the lowest note sounding. That is the whole
  * content of the chord, so it is a filter and not a bonus — a preference would
  * quietly hand back plain shapes for a window where no slash voicing exists
@@ -392,7 +417,8 @@ function voicing(
   win: FretWindow,
   dots: Map<number, Dot>,
   rootPc: number,
-  bassPc?: number,
+  bassPc: number | undefined,
+  oneMute: boolean,
 ): Board | null {
   const strings = tuning.strings.length;
   const hi = Math.min(LAST_FRET, win.startFret + win.width - 1);
@@ -400,7 +426,7 @@ function voicing(
   const options: Shape[] = [];
   for (let s = 0; s < strings; s++) {
     const opts: (number | null)[] = [null];
-    for (let f = win.startFret; f <= hi; f++) {
+    for (let f = oneMute ? Math.max(1, win.startFret) : win.startFret; f <= hi; f++) {
       if (dots.has(fretMidi(tuning, s, f) % 12)) opts.push(f);
     }
     options.push(opts);
@@ -412,7 +438,9 @@ function voicing(
   const consider = () => {
     const played = shape.map((f, s) => (f === null ? -1 : s)).filter((s) => s >= 0);
     if (played.length < 3) return;
-    if (played.at(-1)! - played[0] !== played.length - 1) return; // no interior mutes
+    const interiorMutes = played.at(-1)! - played[0] + 1 - played.length;
+    if (interiorMutes !== (oneMute ? 1 : 0)) return;
+    if (oneMute && played.length > MAX_PLAYED_WITH_MUTE) return;
 
     const midis = played.map((s) => fretMidi(tuning, s, shape[s]!));
     const pcs = midis.map((m) => m % 12);
@@ -468,6 +496,11 @@ const VOICING_WINDOW = 5;
  * window up the neck and discarding repeats gives the handful of real voicings
  * — which is what a chord view wants to step through, since nudging a window
  * by one fret usually returns the very same shape.
+ *
+ * Each window offers its best shape with adjacent strings. A chord with four or
+ * more pitch classes, or with no 5th, also gets the best one with a single muted
+ * string inside, such as the G7 shell `3-x-3-4-x-x`; plain triads would only fill
+ * up with near-duplicates (TICKET-032 §4).
  */
 export function chordVoicings(
   tuning: Tuning,
@@ -475,15 +508,21 @@ export function chordVoicings(
   rootPc: number,
   bassPc?: number,
 ): Board[] {
+  // A foreign bass counts as a pitch class on purpose (CONTEXT.md, Slash chord). It
+  // cannot pass for a 5th, because it already makes the size 4+.
+  const hasFifth = [6, 7, 8].some((i) => dots.has((rootPc + i) % 12));
+  const oneMute = dots.size >= 4 || !hasFifth;
   const seen = new Set<string>();
   const out: Board[] = [];
   for (let startFret = 0; startFret + VOICING_WINDOW - 1 <= LAST_FRET; startFret++) {
-    const found = voicing(tuning, { startFret, width: VOICING_WINDOW }, dots, rootPc, bassPc);
-    if (!found) continue;
-    const key = [...found.cells].sort().join('|');
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(found);
+    for (const mute of oneMute ? [false, true] : [false]) {
+      const found = voicing(tuning, { startFret, width: VOICING_WINDOW }, dots, rootPc, bassPc, mute);
+      if (!found) continue;
+      const key = [...found.cells].sort().join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(found);
+    }
   }
   return out;
 }

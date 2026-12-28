@@ -82,6 +82,8 @@
   const sameFrets = (a: (number | null)[], b: (number | null)[]) => a.length === b.length && a.every((x, i) => x === b[i]);
   let shapeIndex = $derived(currentVoicing ? cands.findIndex((c) => sameFrets(c, currentVoicing.frets)) : -1);
   let awkward = $derived(awkwardTransitions(prog, tuning, voicings));
+  // Kept on the chord but not used: the pin no longer plays it (TICKET-032 §5).
+  let ignoredPins = $derived(prog.chords.filter((ch, i) => ch.pin && !voicings[i].pinned));
 
   // Two guide-tone lines from this voicing's guide voices to the next's (§6). None
   // on a one-chord progression, and none when the line layer is off.
@@ -123,7 +125,8 @@
     const chain = voicings;
     timers = chain.map((v, i) =>
       setTimeout(() => {
-        prog.step = i;
+        // The progression may have been shortened since this lap was scheduled.
+        if (i < prog.chords.length) prog.step = i;
         strumFrets(v.frets);
       }, i * 1200),
     );
@@ -135,6 +138,14 @@
     lap();
   }
   onDestroy(stopProgression);
+
+  /** A progression loaded over a progression keeps this component mounted, so its
+   *  own region and playback have to be cleared here (TICKET-032 §2). */
+  function loadFavorite(f: Favorite) {
+    stopProgression();
+    selection = null;
+    onLoad(f);
+  }
 
   /** Stepping wraps — the progression is a loop (§4.3). */
   function nudge(d: number) {
@@ -246,7 +257,7 @@
         if (p) loadPreset(p);
       } else if (v.startsWith('saved:')) {
         const f = savedProgs.find((x) => x.id === v.slice(6));
-        if (f) onLoad(f);
+        if (f) loadFavorite(f);
       }
       e.currentTarget.value = '';
     }}
@@ -345,7 +356,7 @@
 
   <!-- Tuning stays app-global and Favorites is the one save/load list across tabs. -->
   <TuningPicker bind:tuning />
-  <Favorites {snapshot} {onLoad} />
+  <Favorites {snapshot} onLoad={loadFavorite} />
 </aside>
 
 <section>
@@ -423,6 +434,11 @@
     </p>
   {/if}
   {#if pinWarn}<p class="warn">{pinWarn}</p>{/if}
+  {#if ignoredPins.length}
+    <p class="warn">
+      Pinned voicing ignored on {ignoredPins.map((ch) => chordSymbolOf(prog.key, ch)).join(', ')}: it doesn't fit this tuning or key. It comes back if you undo the change.
+    </p>
+  {/if}
 </section>
 
 <style>

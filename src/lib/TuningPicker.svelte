@@ -21,8 +21,12 @@
   let label = $derived(tuning.name || autoLabel(tuning));
 
   // Highest string first, so the list reads the same way round as the neck.
-  // The number still counts up from the lowest string, matching the fretboard.
-  let rows = $derived(tuning.strings.map((pitch, index) => ({ pitch, index })).reverse());
+  // Numbered from the high string down, matching the fretboard (TICKET-032 §1).
+  let rows = $derived(
+    tuning.strings
+      .map((pitch, index) => ({ pitch, index, number: tuning.strings.length - index }))
+      .reverse(),
+  );
 
   const set = (strings: Pitch[]) => {
     saved = '';
@@ -77,24 +81,24 @@
     <span class="head">octave</span>
     <span></span>
 
-    {#each rows as { pitch, index } (index)}
-      <span class="num">{index + 1}</span>
+    {#each rows as { pitch, index, number } (index)}
+      <span class="num">{number}</span>
       <select
-        aria-label="String {index + 1} note"
+        aria-label="String {number} note"
         value={pitch.note}
         onchange={(e) => edit(index, { note: e.currentTarget.value })}
       >
         {#each ROOTS as n}<option value={n}>{n}</option>{/each}
       </select>
       <select
-        aria-label="String {index + 1} octave"
+        aria-label="String {number} octave"
         value={String(pitch.octave)}
         onchange={(e) => edit(index, { octave: Number(e.currentTarget.value) })}
       >
         {#each { length: 9 } as _, o}<option value={String(o)}>{o}</option>{/each}
       </select>
       <button
-        class="x" aria-label="Remove string {index + 1}"
+        class="x" aria-label="Remove string {number}"
         disabled={tuning.strings.length <= 4}
         onclick={() => set(tuning.strings.filter((_, k) => k !== index))}>×</button
       >

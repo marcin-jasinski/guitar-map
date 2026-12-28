@@ -14,9 +14,20 @@ test('strings are listed highest first, the same way round as the neck', () => {
   expect(selected).toEqual(['E', '4', 'B', '3', 'G', '3', 'D', '3', 'A', '2', 'E', '2']);
 });
 
-test('numbering still counts up from the lowest string, matching the fretboard', () => {
-  const numbers = [...grid().rows.matchAll(/String (\d) note"/g)].map((m) => Number(m[1]));
-  expect(numbers).toEqual([6, 5, 4, 3, 2, 1]);
+test('strings are numbered from the highest, matching the fretboard', () => {
+  const { rows } = grid();
+  const numbers = (re: RegExp) => [...rows.matchAll(re)].map((m) => Number(m[1]));
+  for (const re of [
+    /class="num[^"]*">(\d)</g,
+    /aria-label="String (\d) note"/g,
+    /aria-label="String (\d) octave"/g,
+    /aria-label="Remove string (\d)"/g,
+  ]) {
+    expect(numbers(re), String(re)).toEqual([1, 2, 3, 4, 5, 6]);
+  }
+  // The bottom row pairs the number with the pitch: low E is string 6.
+  const selected = [...rows.slice(rows.indexOf('String 6 note')).matchAll(/<option value="([^"]+)" selected="">/g)];
+  expect(selected.map((m) => m[1])).toEqual(['E', '2']);
 });
 
 test('the octave column is labelled, not left as bare numbers', () => {
@@ -30,5 +41,5 @@ test('a seven-string tuning lists all seven', () => {
   const numbers = [...grid(PRESET_TUNINGS[7]).rows.matchAll(/String (\d) note"/g)].map((m) =>
     Number(m[1]),
   );
-  expect(numbers).toEqual([7, 6, 5, 4, 3, 2, 1]);
+  expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7]);
 });

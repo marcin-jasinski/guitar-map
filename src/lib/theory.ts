@@ -110,6 +110,16 @@ export const ROOTS = [
   'C', 'C♯', 'D♭', 'D', 'D♯', 'E♭', 'E', 'F', 'F♯', 'G♭', 'G', 'G♯', 'A♭', 'A', 'A♯', 'B♭', 'B',
 ];
 
+/**
+ * Every name `spell()` can produce: 7 letters × the -6..5 range of `wrap()`. A
+ * chord slot can hold one the menus never offer, such as `C♭` or `E𝄫`, because
+ * "Open in the Chord tab" stores a progression chord's spelled root unchanged
+ * (TICKET-032 §3).
+ */
+export const SPELLED_ROOTS: ReadonlySet<string> = new Set(
+  LETTERS.flatMap((l) => Array.from({ length: 12 }, (_, i) => l + accidentals(i - 6))),
+);
+
 const notesOf = (root: string, f: Formula) =>
   f.intervals.map((iv, i) => note(root, iv, f.letterSteps[i]));
 

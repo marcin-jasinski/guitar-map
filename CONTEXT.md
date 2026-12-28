@@ -22,8 +22,9 @@ shape is derived at runtime from an interval formula and a tuning definition.
 - **Tone.js** (`Tone.Sampler`) for audio, dynamically imported on first sound so it's not in
   the initial bundle. Recorded guitar samples under `public/samples/guitar-acoustic/`,
   pitch-shifted to cover the full range.
-- **`localStorage`** for persistence — favorites and custom tunings. No backend, no accounts;
-  the build output in `dist/` is a static bundle deployable anywhere.
+- **`localStorage`** for persistence — favorites and custom tunings under `guitar-map/v1`, and the
+  last active view under `guitar-map/session`. No backend, no accounts; the build output in
+  `dist/` is a static bundle deployable anywhere.
 - **Vitest** for tests (`*.test.ts` files next to the modules they cover), and **Playwright**
   (`e2e/`, Chromium, against the production build) for behaviour that needs a real browser.
 
@@ -34,7 +35,7 @@ shape is derived at runtime from an interval formula and a tuning definition.
 | `src/lib/theory.ts` | Pure music theory: scales, chords, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
-| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Display` types, and favorites + auto-collected custom tunings in `localStorage`. |
+| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot`, which validates an untrusted view snapshot. |
 | `src/lib/audio.ts` | Sampler playback: single note, strum (chord), sequence (scale/arpeggio). Pure scheduling functions are unit-tested against a stubbed sampler. |
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, wires `view.ts` output into `Fretboard.svelte`. |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select. |
@@ -63,9 +64,21 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 - **Voicing** — one playable fingering of a single chord, found by brute-force search over a
   5-fret window and scored by completeness, root-in-bass, and hand span/finger count. A single
   chord (not overlay, not scale/arpeggio) steps through its voicings rather than sliding a
-  window. Hard requirements — the root sounds, played strings are adjacent, one hand reaches it
+  window. Hard requirements — the root sounds, the one-mute rule holds, one hand reaches it
   — are filters, not score; a **bass** adds one more. Root-in-bass is a *score*; bass-in-bass is
-  a *filter*, and the two never both apply.
+  a *filter*, and the two never both apply. *One-mute rule:* played strings are adjacent, except
+  that a chord with 4+ pitch classes (a foreign bass counts as one) or with no 5th also gets shapes
+  with exactly one muted string between played ones, at most 4 played strings and none open.
+  A barre at the lowest fret crosses neither an open string nor the mute; failing that, a
+  *partial barre* may stop a run of strings above the lowest fret, ending on the highest string
+  ([TICKET-032 §4](wayfinder/tickets/032-bug-fixes.md)).
+- **Pinned voicing** (`Chord.pin`) — a voicing the player fixed on one progression chord; the other
+  chords get automatic ones from `solveChain`. A pin that no longer fits the tuning, string count
+  or key (`pinFits`) is ignored and named below the neck, but never deleted, so undoing the change
+  revives it. `Voicing.pinned` says whether the pin was used
+  ([TICKET-032 §5](wayfinder/tickets/032-bug-fixes.md)).
+- **Chord-slot root** — may be any name the spelling engine produces (`SPELLED_ROOTS`, e.g. `C♭`
+  or `E𝄫`), since a chord sent from a progression keeps its spelling; the menus offer only `ROOTS`.
 - **Slash chord / bass** — a chord with a chosen note underneath it: `C/E`, `E♭/F`. The bass is
   stored as **semitones above the root** (`ChordSlot.bass`), not a name — a name goes stale the
   moment the root changes. It may be a chord tone (an inversion) or foreign to the chord (a

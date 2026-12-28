@@ -6,6 +6,7 @@ import {
   chordVoicing,
   chordVoicings,
   effectiveLabelMode,
+  fingering,
   inSelection,
   noteMap,
   rootAnchors,
@@ -13,7 +14,7 @@ import {
   playedPitches,
   type Board,
 } from './view';
-import { PRESET_TUNINGS, bassOptions, chordSymbol, fretMidi, notePc } from './theory';
+import { CHORDS, PRESET_TUNINGS, ROOTS, bassOptions, chordSymbol, fretMidi, notePc } from './theory';
 import type { Content, Display } from './store.svelte';
 
 const standard = PRESET_TUNINGS[0];
@@ -308,8 +309,8 @@ describe('chord voicings are playable', () => {
     }
   });
 
-  test('played strings are adjacent, with no muted string in the middle', () => {
-    for (const [root, type, fret] of cases) {
+  test('played strings of a triad are adjacent, with no muted string in the middle', () => {
+    for (const [root, type, fret] of cases.filter(([, t]) => CHORDS[t].intervals.length === 3)) {
       const strings = voice(root, type, fret).shape.map(([s]) => s);
       expect(strings.at(-1)! - strings[0], root + type).toBe(strings.length - 1);
     }
@@ -411,6 +412,133 @@ describe('chord voicings are playable', () => {
       noteMap({ kind: 'chord', slots: [{ root: 'A', type: 'dim7' }] }, 'names'), POS,
     );
     expect(cramped.omits.length + cramped.cells.size).toBeGreaterThan(0);
+  });
+});
+
+describe('partial barres and one interior mute (TICKET-032 §4)', () => {
+  type Frets = (number | null)[];
+
+  const boards = (root: string, type: string, bass?: number): Board[] => {
+    const c: Content = { kind: 'chord', slots: [{ root, type, bass }] };
+    const bassPc = bass === undefined ? undefined : bassOptions(root, type)[bass].pc;
+    return chordVoicings(standard, noteMap(c, 'names'), notePc(root), bassPc);
+  };
+  /** Low string first, null for a string that is not played. */
+  const fretsOf = (b: Board): Frets => {
+    const byString = new Map([...b.cells].map((k) => k.split(':').map(Number) as [number, number]));
+    return standard.strings.map((_, s) => byString.get(s) ?? null);
+  };
+  const shapes = (root: string, type: string, bass?: number) => boards(root, type, bass).map(fretsOf);
+  const interiorMutes = (shape: Frets) => {
+    const played = shape.flatMap((f, s) => (f === null ? [] : [s]));
+    return played.at(-1)! - played[0] + 1 - played.length;
+  };
+
+  test('one finger stops the top strings above the lowest fret', () => {
+    expect(fingering([null, 3, 2, 3, 3, 3])).toEqual({ fingers: 3, barre: { fret: 3, from: 3, to: 5 } });
+    // Also where an open string blocks the barre at the lowest fret.
+    expect(fingering([1, 0, 1, 2, 3, 3])).toEqual({ fingers: 4, barre: { fret: 3, from: 4, to: 5 } });
+  });
+
+  test('a top run at the lowest fret is not a partial barre', () => {
+    // The open string blocks the full barre, and the run does not replace it.
+    expect(fingering([1, 0, 3, 2, 1, 1])).toEqual({ fingers: 5, barre: null });
+  });
+
+  test('a run that stops short of the highest string is not a partial barre', () => {
+    expect(fingering([null, 3, 5, 5, 5, null])).toEqual({ fingers: 4, barre: null });
+    expect(fingering([null, 2, 3, 3, 3, 0])).toEqual({ fingers: 4, barre: null });
+  });
+
+  test('a G7 shell has the shape with one muted string inside, and no barre across it', () => {
+    const shell = boards('G', 'dom7 shell').find((b) => fretsOf(b).join() === [3, null, 3, 4, null, null].join());
+    expect(shell).toBeDefined();
+    expect(shell!.barre).toBeNull();
+  });
+
+  test('plain triads keep their barre chords and gain no interior mute', () => {
+    expect(shapes('F', 'major')).toContainEqual([1, 3, 3, 2, 1, 1]);
+    expect(shapes('C', 'major')).toContainEqual([null, 3, 5, 5, 5, 3]);
+    expect(shapes('C', 'major').filter((s) => interiorMutes(s) > 0)).toEqual([]);
+  });
+
+  test('a 7th chord has at most one interior mute, on at most four strings, none open', () => {
+    for (const type of ['maj7', 'min7', 'dom7', 'm7♭5', 'dim7']) {
+      for (const root of ROOTS) {
+        const muted = shapes(root, type).filter((s) => interiorMutes(s) > 0);
+        expect(muted.length, root + type).toBeGreaterThan(0);
+        for (const shape of muted) {
+          const label = `${root}${type} ${shape.join('-')}`;
+          expect(interiorMutes(shape), label).toBe(1);
+          expect(shape.filter((f) => f !== null).length, label).toBeLessThanOrEqual(4);
+          expect(shape, label).not.toContain(0);
+        }
+      }
+    }
+  });
+
+  test('every string under a barre is played', () => {
+    for (const type of Object.keys(CHORDS)) {
+      for (const root of ROOTS) {
+        for (const b of boards(root, type)) {
+          if (!b.barre) continue;
+          const shape = fretsOf(b);
+          const under = shape.slice(b.barre.from, b.barre.to + 1);
+          expect(under, `${root}${type} ${shape.join('-')}`).not.toContain(null);
+        }
+      }
+    }
+  });
+
+  test('a foreign bass counts as a pitch class, a chord tone in the bass does not', () => {
+    expect(shapes('C', 'major', 2)).toContainEqual([null, 5, null, 5, 5, 3]);
+    for (const b of boards('C', 'major', 2)) {
+      expect(cellMidis(standard, b.cells)[0] % 12, fretsOf(b).join('-')).toBe(notePc('D'));
+    }
+    expect(shapes('C', 'major', 4).filter((s) => interiorMutes(s) > 0)).toEqual([]);
+    // C/B♭ and C7/B♭ are the same four notes, so they are the same shapes.
+    expect(shapes('C', 'major', 10)).toEqual(shapes('C', 'dom7', 10));
+  });
+
+  test('no shape of any triad with a 5th has an interior mute, on any root', () => {
+    for (const type of ['major', 'minor', 'dim', 'aug', 'sus2', 'sus4']) {
+      for (const root of ROOTS) {
+        const muted = shapes(root, type).filter((s) => interiorMutes(s) > 0);
+        expect(muted, root + type).toEqual([]);
+      }
+    }
+  });
+
+  test('shells, 6 and add9 chords follow the one-mute rule too, and repeat no shape', () => {
+    for (const type of ['maj7 shell', 'dom7 shell', 'min7 shell', '6', 'add9']) {
+      for (const root of ROOTS) {
+        const all = shapes(root, type);
+        const muted = all.filter((s) => interiorMutes(s) > 0);
+        expect(muted.length, root + type).toBeGreaterThan(0);
+        expect(new Set(all.map((s) => s.join())).size, root + type).toBe(all.length);
+        for (const shape of muted) {
+          const label = `${root}${type} ${shape.join('-')}`;
+          const frets = shape.filter((f) => f !== null);
+          expect(interiorMutes(shape), label).toBe(1);
+          expect(frets.length, label).toBeGreaterThanOrEqual(3);
+          expect(frets.length, label).toBeLessThanOrEqual(4);
+          expect(frets, label).not.toContain(0);
+          expect(Math.max(...frets) - Math.min(...frets), label).toBeLessThanOrEqual(5);
+          expect(fingering(shape).fingers, label).toBeLessThanOrEqual(4);
+        }
+      }
+    }
+  });
+
+  test('a muted string blocks the barre at the lowest fret, and the partial barre is then tried', () => {
+    expect(fingering([3, null, 3, 4, null, null])).toEqual({ fingers: 3, barre: null });
+    expect(fingering([1, null, 1, 2, 3, 3])).toEqual({ fingers: 4, barre: { fret: 3, from: 4, to: 5 } });
+  });
+
+  test('each window keeps its adjacent-string winner beside the one-mute winner', () => {
+    const g7 = shapes('G', 'dom7');
+    expect(g7).toContainEqual([3, 2, 0, 0, 0, 1]);
+    expect(g7.some((s) => interiorMutes(s) === 1)).toBe(true);
   });
 });
 

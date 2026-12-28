@@ -2,7 +2,7 @@
 id: TICKET-032
 title: Bug fixes — string numbers, stale selection, lost session, voicings, stale pins
 label: wayfinder:task
-status: open
+status: closed
 assignee: null
 blocked_by: []
 map: null
@@ -75,23 +75,23 @@ Below the neck, show a soft note naming the chords whose pin is currently ignore
 
 ## Acceptance criteria
 
-- [ ] In standard tuning the picker labels low E "String 6" and high E "String 1"; a 7-string's
+- [x] In standard tuning the picker labels low E "String 6" and high E "String 1"; a 7-string's
       lowest is "String 7"
-- [ ] `parseSnapshot` round-trips a snapshot of each content kind, and returns `null` (tested) for
+- [x] `parseSnapshot` round-trips a snapshot of each content kind, and returns `null` (tested) for
       garbage, an unknown scale, 3 strings, 9 strings, an out-of-range window and a bad chord slot
-- [ ] After a refresh the last active view is back; corrupt session data falls back to defaults
-- [ ] Standard tuning, `dom7 shell` on G: the shapes include `3-x-3-4-x-x`
-- [ ] A test shows `x-3-2-3-3-3` counts as 3 fingers with a partial barre at fret 3
-- [ ] F major still offers `1-3-3-2-1-1` and C major `x-3-5-5-5-3` (add a test for the latter), and
+- [x] After a refresh the last active view is back; corrupt session data falls back to defaults
+- [x] Standard tuning, `dom7 shell` on G: the shapes include `3-x-3-4-x-x`
+- [x] A test shows `x-3-2-3-3-3` counts as 3 fingers with a partial barre at fret 3
+- [x] F major still offers `1-3-3-2-1-1` and C major `x-3-5-5-5-3` (add a test for the latter), and
       C major has no shape with an interior mute
-- [ ] The test "played strings are adjacent" is narrowed to triads, and a new one pins the
+- [x] The test "played strings are adjacent" is narrowed to triads, and a new one pins the
       one-mute rule for 7th chords
-- [ ] A stale pin (tuning change, string-count change, tonality change) is ignored and reported,
+- [x] A stale pin (tuning change, string-count change, tonality change) is ignored and reported,
       and works again when the change is reverted
 
 ### Proven in the browser (`e2e/`)
 
-- [ ] Loading a favorite with a selection active shows the complete saved view, on all tabs
+- [x] Loading a favorite with a selection active shows the complete saved view, on all tabs
 
 ## Working rules (unattended run)
 
@@ -110,9 +110,58 @@ Below the neck, show a soft note naming the chords whose pin is currently ignore
 
 ## Done when
 
-- [ ] Every acceptance criterion above is met and proven by a test or a command
-- [ ] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
-- [ ] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
+- [x] Every acceptance criterion above is met and proven by a test or a command
+- [x] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
+- [x] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
       type or domain term changed
-- [ ] The last change that completes this brief appends `## Resolution` here (what changed,
+- [x] The last change that completes this brief appends `## Resolution` here (what changed,
       decisions taken, manual checks still open) and sets `status: closed`
+
+## Resolution
+
+All five defects are fixed, in five commits (factory run Phase 1, tickets P1-01 to P1-05).
+
+**What changed**
+
+- **§1** The tuning picker numbers strings from the highest, in the visible number and all three labels.
+- **§2** Loading a favorite clears the dragged region and stops playback, from the favorites panel and
+  from the Progression tab's Saved group.
+- **§3** `parseSnapshot` validates an untrusted view. The active view is saved under
+  `guitar-map/session` about 300 ms after a change and restored on startup; invalid data gives the defaults.
+- **§4** The voicing search finds partial barres and shapes with one muted inner string, such as
+  `x-3-2-3-3-3` and the G7 shell `3-x-3-4-x-x`.
+- **§5** `pinFits` in `progression.ts` decides whether a pin still plays its chord. `solveChain` treats one
+  that doesn't as absent, and a soft note below the neck names the chord. The pin itself is kept.
+
+**Decisions taken** (full text in `docs/factory/phase-1/decisions/`)
+
+- **D01** A chord slot's root may be any name the spelling engine produces, because a chord sent from a
+  progression keeps its spelling. Every other root and tuning note must be in `ROOTS`.
+- **D02** A muted inner string blocks a barre at the lowest fret exactly as an open one does; the
+  partial-barre rule is tried next.
+- **D03** A foreign bass counts as a pitch class when deciding whether to search for one-mute shapes, so
+  C/D gets them and C/E does not.
+- `parseSnapshot` checks only that a pin is well formed, not that it fits, so a stale pin survives a refresh.
+
+**Consequence for old favorites.** A chord favorite stores the *index* of its shape, and new shapes are
+added in neck order. An old favorite of a 7th or shell chord still loads, but can open on another shape
+of the same chord: G7's third shape was `x-x-5-7-6-7` and is now `3-5-3-4-3-3`. Triads with a 5th get no
+one-mute shapes.
+
+**Existing tests changed on purpose**
+
+- `TuningPicker.test.ts`: "numbering still counts up from the lowest string, matching the fretboard" is now
+  "strings are numbered from the highest, matching the fretboard", and "a seven-string tuning lists all
+  seven" expects 1 to 7 from the top row. §1 reverses the numbering they pinned.
+- `e2e/app.spec.ts`: "a favorite survives a refresh and restores its view" now changes the view after the
+  reload, since the restored session would otherwise make loading the favorite prove nothing (§3).
+- `view.test.ts`: "played strings are adjacent, with no muted string in the middle" is narrowed to triads (§4).
+- `progression.test.ts`: "a pin is a fixed column — the chain honours it and echoes pinned" pinned
+  `x-x-10-9-8-8` on G7. That sounds C E G C, so §5 ignores it; the pin is now `x-x-9-10-8-10`, a real G7.
+
+**Known limits**
+
+- A change made less than about 300 ms before a refresh may be lost.
+- Two browser tabs share one session; the last one to change wins.
+
+**Manual checks still open:** none; this brief lists none.

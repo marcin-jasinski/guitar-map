@@ -15,14 +15,21 @@ tuning you play. Nothing is pre-drawn — everything is computed live, so any tu
   viewing that chord directly.
 - **Progression** — build a chord progression in a key (Roman numerals, with secondary
   dominants like `V7/V`), step through it, and jump a chord over to the Chord tab to see its
-  shape on the neck.
+  shape on the neck. Each chord gets an automatic voicing, read out below the neck; stepping to
+  another one with **◄ / ►** pins it to that chord, and **Clear** goes back to automatic. A pinned
+  voicing that no longer fits, after a change of tuning, string count or major/minor, is ignored:
+  the chord gets an automatic voicing and a note below the neck names it. The pin is kept, so it
+  comes back when you undo the change.
 
-Switching tabs remembers what you had selected in the tab you're leaving.
+Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
+brings back the view you were on, tuning included; the other tabs start fresh.
 
 ## How much of the neck to show ("Show")
 
 - **Position** (scale/arpeggio) or **Voicings** (a single chord) — a 4–6 fret window you slide
-  along the neck, or a list of playable fingerings for that one chord.
+  along the neck, or a list of playable fingerings for that one chord. Chords with four or more
+  notes (slash chords over a bass from outside the chord included) and shells may show shapes with
+  one muted inner string.
 - **Octaves** — 1–3 octaves up from a root, with faint "ghost" markers showing other places the
   same shape could start; click one to jump there.
 - **Whole neck** — every occurrence of every note, all 24 frets, no window.
@@ -41,14 +48,16 @@ to number degrees against).
 ## Tuning
 
 Pick a preset (standard, drop D, DADGAD, open tunings, 7-string, all-fourths, …) or build a
-custom one: per string, choose a note and octave. Any pitch set is accepted — odd tunings get a
+custom one: per string, choose a note and octave. Strings are numbered as on the neck: string 1
+is the highest. Any pitch set is accepted — odd tunings get a
 non-blocking warning, never a block. String count follows the tuning (4–8 strings), so basses
 and 7/8-string guitars work the same way.
 
 ## Favorites
 
 **Save** captures the whole current view — tuning, what's selected, the window/label
-state — so **Load** restores it exactly. Rename or delete from the favorites panel. Custom
+state — so **Load** restores it exactly. Loading also clears a custom region dragged on the neck
+and stops any playback. Rename or delete from the favorites panel. Custom
 tunings you build are also remembered on their own, so they reappear in the tuning picker even
 without saving a favorite.
 
