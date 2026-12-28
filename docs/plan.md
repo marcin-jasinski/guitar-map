@@ -71,7 +71,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] 3.1 Add tempo, meter and beats to the progression data, and the pure `planLap` — TICKET-033
 - [x] 3.2 Play progressions and the click through `Tone.Transport` — TICKET-033
 - [x] 3.3 Add the tempo, meter, click, count-in and beats controls — TICKET-033
-- [ ] 3.4 Add tempo and loop to scale and arpeggio playback — TICKET-033
+- [x] 3.4 Add tempo and loop to scale and arpeggio playback — TICKET-033
 
 ### Done when
 - [ ] All acceptance criteria of TICKET-033 are met, and each brief is closed with a Resolution

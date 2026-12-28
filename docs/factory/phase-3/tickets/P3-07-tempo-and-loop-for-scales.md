@@ -1,7 +1,7 @@
 ---
 id: P3-07
 title: Add tempo and loop to scale and arpeggio playback, and close TICKET-033
-status: ready
+status: done
 plan_tasks: [3.4]
 decisions: [D04, D05]
 spec: []
@@ -69,19 +69,19 @@ Implementation notes of both:
 **The brief decides:** a BPM control (40–240, default 100, session-only) and a loop toggle on both tabs. Notes are eighths: `gap = 30 / bpm`, which at 100 BPM is exactly today's 0.3 s.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-033): the Scale and Arpeggio tabs have a BPM control and a loop toggle, defaulting to 100 and off, shared by both tabs and not saved with a view.
-- [ ] AC2 (TICKET-033): notes are `30 / bpm` apart. At 100 BPM with loop off, playback is as today, ↑↓ included.
-- [ ] AC3: an out-of-range, fractional or empty BPM is corrected as on the Progression tab.
-- [ ] AC4 (D04): with loop on, laps follow each other with even spacing. A change of position and BPM during a lap leaves that lap as it is; the next has the new notes and spacing.
-- [ ] AC5 (D04): loop switched off during a lap finishes the lap, then the button returns to Play. Loop switched on during a lap makes another follow.
-- [ ] AC6 (D05): ↑↓ with loop on plays the lowest note once at the boundary, evenly spaced. With loop off, or switched off during the lap, the run ends on its first note. An upward loop plays every note of each lap.
-- [ ] AC7 (D05): a one-note run with ↑↓ and loop on repeats once per `gap` and stops when loop is switched off. A selection with no notes ends the loop, and never starts one.
-- [ ] AC8 (TICKET-033, D01): Stop, a tab change and loading a view end the loop; no further note starts.
-- [ ] AC9 (TICKET-033): existing `audio.test.ts` timings are unchanged.
-- [ ] AC10: `docs/USER_GUIDE.md` (Playback) describes BPM and loop for scales and arpeggios, and that changes are heard from the next lap. `CONTEXT.md` and `README.md` match the final modules.
-- [ ] AC11 (brief, "Done when"): every criterion of TICKET-033 is met. `wayfinder/tickets/033-tempo-metronome.md` has its proven boxes ticked (the manual check stays unticked), ends with `## Resolution` (what
+- [x] AC1 (TICKET-033): the Scale and Arpeggio tabs have a BPM control and a loop toggle, defaulting to 100 and off, shared by both tabs and not saved with a view.
+- [x] AC2 (TICKET-033): notes are `30 / bpm` apart. At 100 BPM with loop off, playback is as today, ↑↓ included.
+- [x] AC3: an out-of-range, fractional or empty BPM is corrected as on the Progression tab.
+- [x] AC4 (D04): with loop on, laps follow each other with even spacing. A change of position and BPM during a lap leaves that lap as it is; the next has the new notes and spacing.
+- [x] AC5 (D04): loop switched off during a lap finishes the lap, then the button returns to Play. Loop switched on during a lap makes another follow.
+- [x] AC6 (D05): ↑↓ with loop on plays the lowest note once at the boundary, evenly spaced. With loop off, or switched off during the lap, the run ends on its first note. An upward loop plays every note of each lap.
+- [x] AC7 (D05): a one-note run with ↑↓ and loop on repeats once per `gap` and stops when loop is switched off. A selection with no notes ends the loop, and never starts one.
+- [x] AC8 (TICKET-033, D01): Stop, a tab change and loading a view end the loop; no further note starts.
+- [x] AC9 (TICKET-033): existing `audio.test.ts` timings are unchanged.
+- [x] AC10: `docs/USER_GUIDE.md` (Playback) describes BPM and loop for scales and arpeggios, and that changes are heard from the next lap. `CONTEXT.md` and `README.md` match the final modules.
+- [x] AC11 (brief, "Done when"): every criterion of TICKET-033 is met. `wayfinder/tickets/033-tempo-metronome.md` has its proven boxes ticked (the manual check stays unticked), ends with `## Resolution` (what
       changed, decisions taken, manual checks still open) and has `status: closed`. Task 3.4 is ticked in `docs/plan.md`.
-- [ ] AC12 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC12 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - Playwright, `e2e/playback.spec.ts`, after `loadAudio`, at a fast tempo, three tests at most. Compare notes by `rate` and spacing by `at`, with 10 ms tolerance:
@@ -110,3 +110,29 @@ For the Resolution, check against the code and the Notes of P3-01 to P3-06, and 
 - Existing tests changed on purpose, each named with its reason (see the Notes of P3-04).
 - Accepted limits: a change or toggle made in the last 0.1 s before its moment acts one step later; with ↑↓, loop switched on while the very last note sounds does not start another lap.
 - Manual check still open, also for `REPORT.md`: by ear, looping has no audible gap, and click, chords and highlight feel together.
+
+Implementation:
+- Decided: BPM on these tabs is a number field without a slider, because the brief asks for a slider only on the Progression tab.
+- Decided: the first lap is read when Play is pressed and later laps at each boundary, because an empty first lap must not start.
+- Decided: the `CONTEXT.md` row for `Progression.svelte` now names its switches too (deferred finding S1 of P3-06), because AC10 asks that the module map match.
+- No existing test was changed. All new tests are in `e2e/playback.spec.ts`:
+  - AC1, AC3, AC4, AC5: "a scale loops in time, and a change of position or tempo is heard from the next lap".
+  - AC2, AC6, AC7: "up and back down loops without repeating the lowest note, down to one note or none".
+  - AC8: "Stop, a tab change and a favorite end a scale loop".
+- AC9: `audio.test.ts` is unchanged and passes. AC10, AC11: read the diff. AC12: gate passed (check, 369 unit, 49 browser); the three new tests passed 18 of 18 with `--repeat-each=6`.
+
+Tester, round 1 (AC → test; `L87`, `L139`, `L197` are the three new tests in `e2e/playback.spec.ts`, by their first line):
+- AC1: L87 (defaults, both tabs, gone after reload); screenshot `.tmp/P3-07.r1.controls-{1600,390}.png`, nothing overlaps or is cut off.
+- AC2: L139 (100 BPM, ↑↓, 0.3 s, ends on first note); `e2e/app.spec.ts` scale run tests.
+- AC3: L87 (20, 119.6, 300, 300 again, empty).
+- AC4: L87 (even laps; position and BPM from the next lap).
+- AC5: L87 (loop on during a lap, off during a lap, whole laps only).
+- AC6: L139 (boundary and closing note); L87 (upward laps complete).
+- AC7: L139 (one note; no notes ends the loop and never starts one).
+- AC8: L197.
+- AC9: `src/lib/audio.test.ts`, unchanged.
+- AC10, AC11: diff read. AC12: gate passed (369 unit, 49 browser).
+- No test added. The three new tests passed 24 of 24 with `--repeat-each=8`.
+
+### Deferred findings
+- standards/S1 minor 0.65 src/lib/audio.svelte.ts:169: The new exported type for one lap of a scale or arpeggio is named `Run`, but in the project vocabulary a run is the whole playback and one pass is a lap.

@@ -105,6 +105,19 @@ Click any note to hear it. Chords strum low-to-high; scales and arpeggios play t
 sequence. Playback follows what's actually drawn — step to a different voicing or octave and the
 sound moves with it.
 
+On the Scale and Arpeggio tabs, three controls beside and below Play set how a run goes. Both tabs share
+them, and they are not saved with favorites or links:
+
+- **↑↓** — off to begin with. Runs up and back down, ending on the first note.
+- **⟳** — off to begin with. Repeats the run without a gap; with **↑↓** on, the lowest note is played once
+  where two laps meet. Switch it off and playback ends with the lap under way.
+- **BPM** — the tempo, 40 to 240 beats per minute, 100 to begin with, with two notes to a beat. A typed
+  number takes effect when you press Enter or leave the field; one outside the range becomes the nearest
+  allowed tempo.
+
+A change made while a run repeats, whether to the tempo, **↑↓**, the notes shown or the tuning, is heard
+from the next lap. If no notes are left to play, playback ends with the lap under way.
+
 **Play progression** plays the chords in time, and the highlighted chord follows the sound. A chord
 longer than a bar is strummed again at every bar's length. With **⟳** on, the progression repeats
 without a gap; switch it off and playback ends with the lap under way. Three controls set the time:

@@ -164,21 +164,53 @@ export function stopSequence(): void {
   audioStatus.sequencing = false;
 }
 
+/** One lap of a scale or arpeggio: its notes, `gap` seconds apart. `closes` says that the last
+ *  note only returns to the first, as in a run up and back down. */
+export type Run = { midis: number[]; gap: number; closes: boolean };
+
 /**
  * Scales and arpeggios, note by note. Notes go through the Transport rather than
  * straight onto the audio clock, so `stopSequence` can still cancel the ones not
  * yet sounded; a new run replaces any old one instead of playing over it.
+ *
+ * `lap` is called as each lap begins, so a change is heard from the next lap, and `loop` as
+ * each lap ends (TICKET-033).
  */
-export const playSequence = (midis: number[], gap = 0.3) =>
+export const playSequence = (lap: () => Run, loop: () => boolean) =>
   withSampler(() => {
     const tr = transport!;
     stopSequence();
+    const first = lap();
+    if (!first.midis.length) return;
     const { sampler: s } = (output = newOutput!());
-    const deferred: Sampler = {
-      triggerAttackRelease: (hz, dur, t) => tr.schedule((time) => s.triggerAttackRelease(hz, dur, time), t),
+    /** `start` is on the Transport's clock, `now` is the same moment on the audio clock. */
+    const playLap = ({ midis, gap, closes }: Run, start: number, now: number) => {
+      // The next lap's first note takes the closing note's place. A lone note closes nothing:
+      // without it the lap would have no length.
+      const shared = closes && midis.length > 1;
+      const notes = shared ? midis.slice(0, -1) : midis;
+      const deferred: Sampler = {
+        triggerAttackRelease(hz, dur, t) {
+          // The Transport skips an event added at the very tick it is playing.
+          if (t === 0) s.triggerAttackRelease(hz, dur, now);
+          else tr.scheduleOnce((time) => s.triggerAttackRelease(hz, dur, time), start + t);
+        },
+      };
+      scheduleSequence(deferred, 0, notes, gap);
+      const end = start + notes.length * gap;
+      tr.scheduleOnce((at) => {
+        const next = loop() ? lap() : undefined;
+        if (next?.midis.length) {
+          playLap(next, end, at);
+        } else if (shared) {
+          scheduleSequence(s, at, midis.slice(-1), gap);
+          tr.scheduleOnce(() => (audioStatus.sequencing = false), end + gap);
+        } else {
+          audioStatus.sequencing = false;
+        }
+      }, end);
     };
-    scheduleSequence(deferred, 0, midis, gap);
-    tr.schedule(() => (audioStatus.sequencing = false), midis.length * gap);
+    tr.scheduleOnce((at) => playLap(first, 0, at), 0);
     audioStatus.sequencing = true;
     tr.start();
   });

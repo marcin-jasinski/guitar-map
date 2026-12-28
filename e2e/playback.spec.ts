@@ -1,6 +1,7 @@
 import {
   clicks,
   dot,
+  drag,
   expect,
   gaps,
   level,
@@ -74,6 +75,138 @@ test('a clicked note rings on after Stop and after a tab change', async ({ app }
     await dot(app, 'string 1 fret 5').click();
     const { rang, started } = await press(control);
     expect(rang).toBeGreaterThan(2 * CUT);
+    expect(started).toBe(0);
+  }
+});
+
+const inTime = (notes: { at: number }[], gap: number) => {
+  for (const each of gaps(notes.map(({ at }) => at))) expect(Math.abs(each - gap)).toBeLessThan(0.01);
+};
+const ratesOf = (notes: { rate: number }[]) => notes.map(({ rate }) => rate);
+
+test('a scale loops in time, and a change of position or tempo is heard from the next lap', async ({ app }) => {
+  await loadAudio(app);
+  const button = app.locator('button.grow');
+  const loop = app.getByRole('button', { name: 'Loop' });
+  const bpm = app.getByLabel('BPM');
+  const shows = async (tempo: string, looping: boolean) => {
+    await expect(bpm).toHaveValue(tempo);
+    await expect(loop).toHaveAttribute('aria-pressed', String(looping));
+  };
+  await shows('100', false);
+  for (const [typed, tempo] of [['20', '40'], ['119.6', '120'], ['300', '240'], ['300', '240'], ['', '240']]) {
+    await bpm.fill(typed);
+    await bpm.press('Enter');
+    await expect(bpm).toHaveValue(tempo);
+  }
+
+  // Frets 5-9 hold twelve notes, A2 to C5. One fret up they are twelve again, C3 to D5.
+  const LAP = 12;
+  await app.getByLabel('Scale', { exact: true }).selectOption('Major pentatonic');
+  await button.click();
+  await expect.poll(async () => (await played(app)).length).toBeGreaterThan(0);
+  await loop.click(); // during the lap, so another follows
+  await expect.poll(async () => (await played(app)).length).toBeGreaterThan(LAP);
+  await app.getByRole('button', { name: 'Next' }).click();
+  await bpm.fill('160');
+  await bpm.press('Enter');
+  const before = (await played(app)).length;
+  await expect.poll(async () => (await played(app)).length).toBeGreaterThan(before + LAP);
+  await loop.click();
+  await expect(button).toHaveText('▶ Play scale');
+
+  // The old notes and spacing run to the end of a whole lap, however late the change came.
+  const notes = await played(app);
+  expect(notes.length % LAP, 'whole laps only').toBe(0);
+  const slower = gaps(notes.map(({ at }) => at)).findIndex((gap) => gap > 0.15);
+  expect(slower).toBeGreaterThanOrEqual(2 * LAP);
+  expect(slower % LAP).toBe(0);
+  inTime(notes.slice(0, slower + 1), 0.125);
+  inTime(notes.slice(slower), 0.1875);
+  const [low, high] = [ratesOf(notes.slice(0, LAP)), ratesOf(notes.slice(slower, slower + LAP))];
+  for (let i = 0; i < slower; i += LAP) expect(ratesOf(notes.slice(i, i + LAP))).toEqual(low);
+  expect(high.slice(0, -1)).toEqual(low.slice(1));
+  expect(high).not.toEqual(low);
+
+  // One tempo and one loop for both tabs, and neither is saved.
+  await loop.click();
+  await tab(app, 'arpeggio').click();
+  await shows('160', true);
+  await app.reload();
+  await shows('100', false);
+});
+
+test('up and back down loops without repeating the lowest note, down to one note or none', async ({ app }) => {
+  await loadAudio(app);
+  await tab(app, 'arpeggio').click();
+  const button = app.locator('button.grow');
+  const loop = app.getByRole('button', { name: 'Loop' });
+  const root = app.getByLabel('Root note');
+  const type = app.getByLabel('Chord type');
+  await root.selectOption('B');
+  await type.selectOption('dom7');
+  await drag(app, 'string 4 fret 7', 'string 5 fret 9'); // F♯ A B
+  await app.getByRole('button', { name: 'Up and back down' }).click();
+
+  // One run at 100 BPM: up, back down, and it ends on its first note.
+  await button.click();
+  await expect(button).toHaveText('■ Stop');
+  await expect(button).toHaveText('▶ Play arpeggio');
+  const once = await played(app);
+  expect(once).toHaveLength(5);
+  inTime(once, 0.3);
+  const [low, middle, high] = ratesOf(once);
+  expect(new Set([low, middle, high]).size).toBe(3);
+  expect(ratesOf(once)).toEqual([low, middle, high, middle, low]);
+
+  /** The notes of a loop that is switched off once it has gone on for a while. */
+  const looped = async () => {
+    const n = (await played(app)).length;
+    await loop.click();
+    await button.click();
+    await expect.poll(async () => (await played(app)).length).toBeGreaterThan(n + 9);
+    await loop.click();
+    await expect(button).toHaveText('▶ Play arpeggio');
+    return (await played(app)).slice(n);
+  };
+  await app.getByLabel('BPM').fill('240');
+  const laps = await looped();
+  inTime(laps, 0.125);
+  expect(laps.length % 4, 'whole laps and the closing note').toBe(1);
+  // The pitch of the last note is known only once it sounds.
+  expect(ratesOf(laps).slice(0, -1)).toEqual(laps.slice(0, -1).map((_, i) => [low, middle, high, middle][i % 4]));
+  await expect.poll(async () => ratesOf(await played(app)).pop()).toBe(low);
+
+  await root.selectOption('A♭'); // F♯ alone, its seventh
+  const lone = await looped();
+  inTime(lone, 0.125);
+  expect(new Set(ratesOf(lone.slice(0, -1)))).toEqual(new Set([low]));
+
+  // The selection loses its last note while looping, which ends the loop; then there is nothing to play.
+  await loop.click();
+  await button.click();
+  await expect(button).toHaveText('■ Stop');
+  await type.selectOption('major');
+  await expect(button).toHaveText('▶ Play arpeggio');
+  const n = (await played(app)).length;
+  await button.click();
+  await expect(button).toHaveText('▶ Play arpeggio');
+  expect(await played(app)).toHaveLength(n);
+});
+
+test('Stop, a tab change and a favorite end a scale loop', async ({ app }) => {
+  await loadAudio(app);
+  await app.getByRole('button', { name: '★ Save this view' }).click();
+  await app.getByRole('button', { name: 'Loop' }).click();
+  await app.getByLabel('BPM').fill('240');
+  for (const control of [app.getByRole('button', { name: '■ Stop' }), tab(app, 'chord'), app.getByTitle('Load this view')]) {
+    await tab(app, 'scale').click();
+    // Three notes, so the second that `press` listens for would hold more than one lap.
+    await drag(app, 'string 6 fret 5', 'string 6 fret 8');
+    await app.getByRole('button', { name: '▶ Play scale' }).click();
+    await expect.poll(async () => (await played(app)).length).toBeGreaterThan(0);
+    const { rang, started } = await press(control);
+    expect(rang).toBeLessThan(CUT);
     expect(started).toBe(0);
   }
 });
