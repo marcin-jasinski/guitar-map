@@ -1,2 +1,12 @@
 2026-12-28T19:48:46+01:00 - run started: Phase 5, base 9e05034; baseline gate PASS (601 unit, 56 e2e); check-plan ok, no warnings; project unit 4 of 5
 2026-12-28T19:49:51+01:00 - replan@opus unchanged, no follow-ups; H2 from phase-4 passed to the planner (affects 5.2)
+2026-12-28T19:53:45+01:00 - planner@opus: 5 answered, 4 open (Q01, Q03 medium; Q02, Q04 low), 0 blockers, 8 work items; H2 handled in W04
+2026-12-28T19:55:10+01:00 Q01 round 1 solvers@sonnet: C/C/C
+2026-12-28T19:55:10+01:00 Q02 round 1 solver/pragmatist@sonnet: A (fast path)
+2026-12-28T19:55:10+01:00 Q03 round 1 solvers@sonnet: A/A/A1 (never an answer; ignored vs counted wrong differs)
+2026-12-28T19:55:10+01:00 Q04 round 1 solver/pragmatist@sonnet: A (fast path)
+2026-12-28T19:56:11+01:00 Q01 decided Q01 decided unanimous votes=C/C/C judge@opus -> Identify heading is the frets; exported title and favorite name add the best match
+2026-12-28T19:56:11+01:00 Q02 decided Q02 decided judge votes=A judge@opus -> ties follow the declared picker order from CHORD_GROUPS, then root order
+2026-12-28T19:56:11+01:00 Q03 decided Q03 decided majority votes=A2/A/A judge@opus -> the shown root is never an answer; picking it is ignored with a status message
+2026-12-28T19:56:11+01:00 Q04 decided Q04 decided judge votes=A judge@opus -> clicks outside the range are ignored; the range is marked with the window band
+2026-12-28T20:02:09+01:00 - ticket-writer@opus: 8 tickets (P5-01..P5-08), no coverage gaps

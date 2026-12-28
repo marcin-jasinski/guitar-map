@@ -3,10 +3,10 @@
   "unit": "Phase 5",
   "mode": "unit",
   "status": "running",
-  "stage": "plan",
+  "stage": "ticket",
   "current": {
     "ticket": null,
-    "step": "replan",
+    "step": "ticket-writer",
     "round": 1
   },
   "base_commit": "9e05034a9378cb6d71c50bb645d4438ff56a2b2c",
