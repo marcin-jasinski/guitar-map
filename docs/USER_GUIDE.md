@@ -94,7 +94,9 @@ to save. Use the file to keep a copy, or to move to another browser or device.
 removes anything. A line below the buttons says how much was added, how much was already here and how much
 could not be read. A favorite that is already here keeps its current name, even if the file has another
 one, and so does a custom tuning with the same strings. Importing the same file again adds nothing, but
-favorites and tunings you deleted since then come back. A file that is not a Guitar Map backup, comes from
+favorites and tunings you deleted since then come back. An imported custom tuning with the name of
+one you already have, but other strings, is listed in the tuning picker, but choosing it there selects the
+first of the two. A file that is not a Guitar Map backup, comes from
 a newer version or is over 5 MB is refused, and nothing changes.
 
 ## Playback
