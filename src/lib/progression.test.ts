@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { CHORDS, PRESET_TUNINGS, notePc } from './theory';
+import { CHORDS, PRESET_TUNINGS, ROOTS, SPELLED_ROOTS, notePc } from './theory';
 import {
   PRESET_PROGRESSIONS,
   chordRoot,
@@ -17,6 +17,7 @@ import {
   shiftPins,
   solveChain,
   type Chord,
+  type Deg,
   type Key,
   type Progression,
 } from './progression';
@@ -38,6 +39,24 @@ test('symbol derivation — a ♭-altered degree spells against the key', () => 
   expect(chordRoot(C_MAJ, flat7)).toBe('B♭');
   expect(chordSymbolOf(C_MAJ, flat7)).toBe('B♭');
   expect(numeralOf(C_MAJ, flat7)).toBe('♭VII');
+});
+
+test('every chord root a progression can reach is a known spelled root', () => {
+  const degs: Deg[] = [1, 2, 3, 4, 5, 6, 7].flatMap((degree) => [
+    { degree },
+    { degree, alter: -1 as const },
+    { degree, alter: 1 as const },
+  ]);
+  const missing = new Set<string>();
+  for (const root of ROOTS)
+    for (const tonality of ['major', 'minor'] as const)
+      for (const deg of degs)
+        for (const of of [undefined, ...degs]) {
+          const name = chordRoot({ root, tonality }, { ...deg, quality: 'major', of });
+          if (!SPELLED_ROOTS.has(name)) missing.add(name);
+        }
+  expect([...missing]).toEqual([]);
+  expect(SPELLED_ROOTS.size).toBe(84); // 7 letters × alterations -6..5, nothing looser
 });
 
 test('minor keys use natural-minor degrees — VII/VI carry no flat', () => {

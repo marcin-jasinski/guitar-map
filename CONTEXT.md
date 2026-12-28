@@ -34,7 +34,7 @@ shape is derived at runtime from an interval formula and a tuning definition.
 | `src/lib/theory.ts` | Pure music theory: scales, chords, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
-| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Display` types, and favorites + auto-collected custom tunings in `localStorage`. |
+| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, and `parseSnapshot`, which validates an untrusted view snapshot. |
 | `src/lib/audio.ts` | Sampler playback: single note, strum (chord), sequence (scale/arpeggio). Pure scheduling functions are unit-tested against a stubbed sampler. |
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, wires `view.ts` output into `Fretboard.svelte`. |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select. |
@@ -66,6 +66,8 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   window. Hard requirements — the root sounds, played strings are adjacent, one hand reaches it
   — are filters, not score; a **bass** adds one more. Root-in-bass is a *score*; bass-in-bass is
   a *filter*, and the two never both apply.
+- **Chord-slot root** — may be any name the spelling engine produces (`SPELLED_ROOTS`, e.g. `C♭`
+  or `E𝄫`), since a chord sent from a progression keeps its spelling; the menus offer only `ROOTS`.
 - **Slash chord / bass** — a chord with a chosen note underneath it: `C/E`, `E♭/F`. The bass is
   stored as **semitones above the root** (`ChordSlot.bass`), not a name — a name goes stale the
   moment the root changes. It may be a chord tone (an inversion) or foreign to the chord (a

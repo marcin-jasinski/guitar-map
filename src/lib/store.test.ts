@@ -1,7 +1,15 @@
 import { beforeEach, expect, test } from 'vitest';
-import { addFavorite, collectTuning, favoriteName, store } from './store.svelte';
-import { PRESET_TUNINGS, type Tuning } from './theory';
-import type { Chord } from './progression';
+import {
+  addFavorite,
+  collectTuning,
+  favoriteName,
+  parseSnapshot,
+  store,
+  type ChordSlot,
+  type Snapshot,
+} from './store.svelte';
+import { PRESET_TUNINGS, SPELLED_ROOTS, type Tuning } from './theory';
+import { PROG_CAP, type Chord } from './progression';
 
 /**
  * A `$state` tuning reaches the store as a proxy, and `structuredClone` refuses
@@ -99,4 +107,191 @@ test('favoriteName still adds the fret range for a windowed content kind', () =>
     labelMode: 'names',
   });
   expect(name).toContain('frets 5–9');
+});
+
+// ---- parseSnapshot (TICKET-032 §3) ---------------------------------------------
+
+const STANDARD = PRESET_TUNINGS[0];
+const SEVEN = PRESET_TUNINGS[7];
+const VIEW = {
+  window: { startFret: 5, width: 5 },
+  labelMode: 'degrees',
+  display: { mode: 'octaves', octaves: 2, anchor: 1 },
+} as const;
+
+const scaleView = (): Snapshot => ({
+  tuning: STANDARD,
+  content: { kind: 'scale', root: 'E♭', scale: 'Dorian', degree: 2 },
+  ...VIEW,
+});
+const arpeggioView = (): Snapshot => ({
+  tuning: SEVEN,
+  content: { kind: 'arpeggio', root: 'F♯', chord: 'm7♭5' },
+  ...VIEW,
+});
+const chordView = (...slots: ChordSlot[]): Snapshot => ({
+  tuning: STANDARD,
+  content: { kind: 'chord', slots: slots.length ? slots : [{ root: 'C', type: 'major', bass: 4 }] },
+  ...VIEW,
+});
+const progressionView = (...chords: Chord[]): Snapshot => ({
+  tuning: SEVEN,
+  content: { kind: 'progression', key: { root: 'A', tonality: 'minor' }, chords, step: 0 },
+});
+const FULL_CHORD: Chord = {
+  degree: 5,
+  alter: -1,
+  quality: 'dom7',
+  of: { degree: 2, alter: 1 },
+  pin: [null, 0, 24, 3, 3, 3], // six entries on seven strings: stale, but kept (§5)
+};
+
+/** A deep JSON copy of `view` with the field at `path` replaced. */
+function broken(view: Snapshot, path: string, value: unknown): unknown {
+  const copy = JSON.parse(JSON.stringify(view));
+  const keys = path.split('.');
+  const last = keys.pop()!;
+  keys.reduce((o, k) => o[k], copy)[last] = value;
+  return copy;
+}
+
+const objectsIn = (v: unknown): object[] =>
+  typeof v === 'object' && v !== null ? [v, ...Object.values(v).flatMap(objectsIn)] : [];
+
+test.each<[string, Snapshot]>([
+  ['scale', scaleView()],
+  ['scale without a degree', { ...scaleView(), content: { kind: 'scale', root: 'C', scale: 'Minor blues', degree: null } }],
+  ['arpeggio', arpeggioView()],
+  ['chord', chordView()],
+  ['chord overlay', chordView({ root: 'C', type: 'major' }, { root: 'G', type: '6' }, { root: 'B♭', type: 'sus4', bass: 0 })],
+  ['chords on spelled roots', chordView({ root: 'C♭', type: 'major' }, { root: 'E𝄫', type: 'minor' }, { root: 'F♯♯♯', type: 'dim' })],
+  ['lone chord on a spelled root', chordView({ root: 'E𝄫', type: 'major' })],
+  ['progression with a stale pin', progressionView({ degree: 1, quality: 'minor' }, FULL_CHORD)],
+  ['empty progression', progressionView()],
+  ['progression at the cap', progressionView(...Array.from({ length: PROG_CAP }, () => FULL_CHORD))],
+  ['unnamed tuning', { ...scaleView(), tuning: { strings: STANDARD.strings } }],
+  ['four strings', { ...scaleView(), tuning: { strings: STANDARD.strings.slice(0, 4) } }],
+  ['eight strings', { ...scaleView(), tuning: { strings: [{ note: 'F♯', octave: 0 }, ...SEVEN.strings] } }],
+  ['window at the end of the neck', { ...scaleView(), window: { startFret: 19, width: 6 } }],
+  ['no window, label mode or display', { tuning: STANDARD, content: scaleView().content }],
+])('parseSnapshot round-trips: %s', (_, view) => {
+  expect(parseSnapshot(view)).toStrictEqual(view);
+  expect(parseSnapshot(JSON.parse(JSON.stringify(view)))).toStrictEqual(view);
+});
+
+test.each([
+  [null], [undefined], [42], ['snapshot'], [true], [[]], [{}], [[scaleView()]],
+  [{ tuning: STANDARD }], [{ content: scaleView().content }],
+])('parseSnapshot returns null for garbage: %j', (raw) => {
+  expect(parseSnapshot(raw)).toBeNull();
+});
+
+const strings = (n: number) => Array.from({ length: n }, () => ({ note: 'E', octave: 2 }));
+const pinOf = (fret: unknown) => [0, 0, 0, 0, 0, fret];
+
+test.each<[Snapshot, string, unknown[]]>([
+  [scaleView(), 'tuning', [null, 'Standard', []]],
+  [scaleView(), 'tuning.name', [null, 7]],
+  [scaleView(), 'tuning.strings', [null, 'EADGBE', {}, strings(3), strings(9)]],
+  [scaleView(), 'tuning.strings.0', [null, 'E2', {}]],
+  [scaleView(), 'tuning.strings.0.note', ['H', 'C♭', 'E𝄫', 4, null]],
+  [scaleView(), 'tuning.strings.0.octave', [-1, 9, 2.5, '2', null]],
+  [scaleView(), 'content', [null, 'scale', []]],
+  [scaleView(), 'content.kind', ['riff', 'constructor', null]],
+  [scaleView(), 'content.root', ['H', 'C♭', '', 0, null]],
+  [scaleView(), 'content.scale', ['Klingon', 'constructor', 'toString', '__proto__', ['Dorian'], null]],
+  [scaleView(), 'content.degree', [undefined, 0, 8, 1.5, '2']],
+  [arpeggioView(), 'content.root', ['H', 'C♭', null]],
+  [arpeggioView(), 'content.chord', ['power', 'constructor', 'toString', ['major'], null]],
+  [chordView(), 'content.slots', [null, {}, [], Array(4).fill({ root: 'C', type: 'major' })]],
+  [chordView(), 'content.slots.0', [null, 'C', {}]],
+  [chordView(), 'content.slots.0.root', ['H', 'C#', '', 'C♯♯', 'C♯♭', 'C' + '♭'.repeat(7), 'C' + '♯'.repeat(7), 0, ['C'], null]],
+  [chordView(), 'content.slots.0.type', ['power', 'constructor', 'toString', null]],
+  [chordView(), 'content.slots.0.bass', [-1, 12, 1.5, '4', null]],
+  [chordView({ root: 'C', type: 'major' }, { root: 'G', type: 'major' }), 'content.slots.1.root', ['H', 'C♯♯']],
+  [progressionView(FULL_CHORD), 'content.key', [null, 'A']],
+  [progressionView(FULL_CHORD), 'content.key.root', ['H', 'C♭', null]],
+  [progressionView(FULL_CHORD), 'content.key.tonality', ['dorian', 'constructor', null]],
+  [progressionView(FULL_CHORD), 'content.chords', [null, {}, Array(PROG_CAP + 1).fill(FULL_CHORD)]],
+  [progressionView(FULL_CHORD), 'content.step', [-1, 1, 0.5, '0', null, undefined]],
+  [progressionView(), 'content.step', [-1, 1, null]],
+  [progressionView(FULL_CHORD), 'content.chords.0', [null, 'V7', {}]],
+  [progressionView(FULL_CHORD), 'content.chords.0.degree', [0, 8, 1.5, '5', null]],
+  [progressionView(FULL_CHORD), 'content.chords.0.alter', [0, 2, '1', null]],
+  [progressionView(FULL_CHORD), 'content.chords.0.quality', ['power', 'constructor', 'toString', null]],
+  [progressionView(FULL_CHORD), 'content.chords.0.of', [null, 5, {}, { degree: 8 }, { degree: 5, alter: 0 }]],
+  [
+    progressionView(FULL_CHORD),
+    'content.chords.0.pin',
+    [null, {}, [0, 0, 0], Array(9).fill(0), pinOf(-1), pinOf(25), pinOf(1.5), pinOf('3'), pinOf(undefined)],
+  ],
+  [scaleView(), 'window', [null, 5, {}, []]],
+  [scaleView(), 'window.width', [3, 7, 4.5, '5', null]],
+  [scaleView(), 'window.startFret', [-1, 21, 5.5, NaN, '5', null]],
+  [scaleView(), 'labelMode', ['fingers', 'constructor', 0, null]],
+  [scaleView(), 'display', [null, 'whole', {}]],
+  [scaleView(), 'display.mode', ['half', 'constructor', null]],
+  [scaleView(), 'display.octaves', [0, 4, 1.5, '2', null]],
+  [scaleView(), 'display.anchor', [-1, 0.5, Infinity, '1', null]],
+])('parseSnapshot rejects a bad field (case %#)', (view, path, values) => {
+  // The view is valid before the one field breaks, so the field is what fails.
+  expect(parseSnapshot(view)).not.toBeNull();
+  for (const value of values) {
+    expect(parseSnapshot(broken(view, path, value)), `${path} = ${JSON.stringify(value)}`).toBeNull();
+  }
+});
+
+test('parseSnapshot reads an undefined optional field as absent', () => {
+  const chord = { degree: 1, quality: 'minor', alter: undefined, of: undefined, pin: undefined };
+  const absent = { window: undefined, labelMode: undefined, display: undefined };
+  const tuning = { name: undefined, strings: STANDARD.strings };
+  expect(parseSnapshot({ ...progressionView(), ...absent, tuning, content: { ...progressionView().content, chords: [chord] } }))
+    .toStrictEqual({ tuning: { strings: STANDARD.strings }, content: progressionView({ degree: 1, quality: 'minor' }).content });
+  expect(parseSnapshot(chordView({ root: 'C', type: 'major', bass: undefined })))
+    .toStrictEqual(chordView({ root: 'C', type: 'major' }));
+});
+
+test('parseSnapshot drops unknown fields at every level', () => {
+  for (const view of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD)]) {
+    const noisy = JSON.parse(JSON.stringify(view));
+    for (const o of objectsIn(noisy)) if (!Array.isArray(o)) Object.assign(o, { extra: { id: 1 } });
+    expect(parseSnapshot(noisy)).toStrictEqual(view);
+  }
+});
+
+test('a parsed snapshot shares no object with its input', () => {
+  for (const view of [scaleView(), arpeggioView(), chordView(), progressionView(FULL_CHORD)]) {
+    const input = new Set(objectsIn(view));
+    expect(objectsIn(parseSnapshot(view)).filter((o) => input.has(o))).toEqual([]);
+  }
+});
+
+test.each<[Snapshot, string, unknown[]]>([
+  [scaleView(), 'tuning.name', ['']],
+  [scaleView(), 'tuning.strings.0.octave', [0, 8]],
+  [scaleView(), 'content.degree', [1, 7]],
+  [chordView(), 'content.slots.0.bass', [0, 11]],
+  [progressionView(FULL_CHORD), 'content.key.tonality', ['major', 'minor']],
+  [progressionView(FULL_CHORD), 'content.chords.0.degree', [1, 7]],
+  [progressionView(FULL_CHORD), 'content.chords.0.alter', [-1, 1]],
+  [progressionView(FULL_CHORD, FULL_CHORD), 'content.step', [1]],
+  [progressionView(FULL_CHORD), 'content.chords.0.pin', [[0, 0, 0, 0], Array(8).fill(24), Array(6).fill(null)]],
+  [scaleView(), 'window.width', [4, 6]],
+  [scaleView(), 'window.startFret', [0, 20]],
+  [scaleView(), 'labelMode', ['names', 'degrees', 'intervals']],
+  [scaleView(), 'display.mode', ['position', 'octaves', 'whole']],
+  [scaleView(), 'display.octaves', [1, 3]],
+  [scaleView(), 'display.anchor', [0, 99]],
+])('parseSnapshot accepts a value at the limit (case %#)', (view, path, values) => {
+  for (const value of values) {
+    const input = broken(view, path, value);
+    expect(parseSnapshot(input), `${path} = ${JSON.stringify(value)}`).toStrictEqual(input);
+  }
+});
+
+test('parseSnapshot keeps every spelled root in a chord slot', () => {
+  for (const root of SPELLED_ROOTS) {
+    const view = chordView({ root, type: 'major' });
+    expect(parseSnapshot(view), root).toStrictEqual(view);
+  }
 });

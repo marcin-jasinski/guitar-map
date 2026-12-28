@@ -1,7 +1,7 @@
 ---
 id: P1-02
 title: Validate untrusted view snapshots with parseSnapshot
-status: ready
+status: done
 plan_tasks: [1.3]
 decisions: [D01]
 spec: []
@@ -82,20 +82,20 @@ output such as `C♭` or `E𝄫`, and "+ Add chord" copies slot 1's root on.
 - Known and out of scope: the Chord tab's root menu shows no selection for such a name.
 
 ## Acceptance criteria
-- [ ] AC1 (brief §3): `parseSnapshot` round-trips a snapshot of each content kind: scale, chord, arpeggio, progression.
-- [ ] AC2 (brief §3): it returns `null` for garbage, an unknown scale, 3 strings, 9 strings, an out-of-range
+- [x] AC1 (brief §3): `parseSnapshot` round-trips a snapshot of each content kind: scale, chord, arpeggio, progression.
+- [x] AC2 (brief §3): it returns `null` for garbage, an unknown scale, 3 strings, 9 strings, an out-of-range
       window and a bad chord slot, and it never throws.
-- [ ] AC3 (brief §3): every other row of the table above has at least one rejection test, including
+- [x] AC3 (brief §3): every other row of the table above has at least one rejection test, including
       `constructor` and `toString` as scale, chord type and quality.
-- [ ] AC4 (D01): chord slots rooted on `C♭`, `E𝄫` and `F♯♯♯` round-trip, at least one of them in slot 2 or 3. The chord
+- [x] AC4 (D01): chord slots rooted on `C♭`, `E𝄫` and `F♯♯♯` round-trip, at least one of them in slot 2 or 3. The chord
       roots `H`, `C#`, `''`, `C♯♯`, `C♯♭`, a run of 7 accidentals and a non-string give `null`; so does `C♭` as
       scale root, arpeggio root, key root and tuning note.
-- [ ] AC5 (D01): every `chordRoot` over `ROOTS` × tonality × degree × `alter` × `of` (including `of.alter`) is in `SPELLED_ROOTS`.
-- [ ] AC6 (Q05): a progression with a 6-entry pin on a 7-string tuning round-trips; a pin with 3 or 9 entries, or with
+- [x] AC5 (D01): every `chordRoot` over `ROOTS` × tonality × degree × `alter` × `of` (including `of.alter`) is in `SPELLED_ROOTS`.
+- [x] AC6 (Q05): a progression with a 6-entry pin on a 7-string tuning round-trips; a pin with 3 or 9 entries, or with
       a fret of -1, 25 or 1.5, gives `null`.
-- [ ] AC7: an empty progression at step 0, a snapshot without `window`/`labelMode`/`display`, and optional fields set
+- [x] AC7: an empty progression at step 0, a snapshot without `window`/`labelMode`/`display`, and optional fields set
       to `undefined` are accepted; unknown fields are dropped; the result shares no object with the input.
-- [ ] AC8: `CONTEXT.md` names `Snapshot` and `parseSnapshot` in the `store.svelte.ts` row of the module map, and
+- [x] AC8: `CONTEXT.md` names `Snapshot` and `parseSnapshot` in the `store.svelte.ts` row of the module map, and
       carries the D01 line on chord-slot roots.
 
 ## Test plan
@@ -123,3 +123,17 @@ No existing test should need a change.
 ## Notes
 - Allowed local choice: replacing the inline `Omit<Favorite, 'id' | 'name'>` with `Snapshot` where it is already
   spelled out is fine, but not required.
+- Decided: `Snapshot` replaces the inline type only inside `store.svelte.ts`; `Favorites.svelte` and `Progression.svelte` keep theirs, because the ticket needs no change there.
+- Decided: absent optional fields are left out of the result rather than set to `undefined`, so it equals its own JSON round-trip.
+- Existing tests changed: none (only imports extended in `store.test.ts` and `progression.test.ts`).
+- AC1: `store.test.ts` "parseSnapshot round-trips: %s" (scale, arpeggio, chord, progression).
+- AC2: `store.test.ts` "returns null for garbage" and "rejects a bad field" (scale, 3/9 strings, window, chord slot; a throw fails them).
+- AC3: `store.test.ts` "rejects a bad field" (every table row, `constructor`/`toString`); limits accepted: "accepts a value at the limit" (tester).
+- AC4: `store.test.ts` "chords on spelled roots", "rejects a bad field" (bad roots, `C♭` elsewhere), "keeps every spelled root" (tester).
+- AC5: `progression.test.ts` "every chord root a progression can reach is a known spelled root".
+- AC6: `store.test.ts` "progression with a stale pin", pin cases in "rejects a bad field", 4/8-entry pins in "at the limit" (tester).
+- AC7: `store.test.ts` "empty progression", "no window, label mode or display", "undefined optional field", "drops unknown fields", "shares no object".
+- AC8: read the diff: `CONTEXT.md` module-map row and "Chord-slot root" line.
+
+### Deferred findings
+- standards/S1 nit 0.7 src/lib/progression.test.ts:1: The working-tree copy of the edited test file has LF line endings while the other edited files have CRLF.
