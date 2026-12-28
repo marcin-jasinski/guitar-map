@@ -39,6 +39,19 @@ brings back the view you were on, tuning included; the other tabs start fresh.
 You can also **drag a rectangle directly on the fretboard** to select a custom region — this is
 a session-only way of looking, not saved with favorites.
 
+## Saving the neck as an image
+
+**SVG** and **PNG**, above the neck on every tab, download it as an image: SVG stays sharp at any
+size, and PNG opens everywhere. The image always holds the whole neck, even the part scrolled out of
+view, with the notes you see now: a dragged region, a voicing or the progression's layers stay as
+they are. Its colours follow your light or dark theme. A title above the neck names what is shown and
+the tuning; on the Progression tab it also names the current chord. A very long title is cut to fit.
+
+**Print**, beside them, opens the browser's print dialog for a landscape page, always in light colours.
+The page holds only the heading, the whole neck with the notes you see now, and the legend. The
+Progression tab has no legend: its page has the same title as the image, and under the neck the notes
+to swap and any warnings.
+
 ## Labels
 
 Toggle note **names**, scale **degrees**, or **intervals**. Degrees need a key, so they're only
@@ -60,6 +73,31 @@ state — so **Load** restores it exactly. Loading also clears a custom region d
 and stops any playback. Rename or delete from the favorites panel. Custom
 tunings you build are also remembered on their own, so they reappear in the tuning picker even
 without saving a favorite.
+
+**Copy link**, beside **Save**, copies a link that holds the same view: tuning, what's selected, and
+the window/label state. The whole view is in the link itself, so nothing is uploaded, and copying
+changes neither your favorites nor your custom tunings. A custom region dragged on the neck is not
+part of the link. If the browser does not allow copying, the link appears selected in a box below
+the button, ready to copy by hand.
+
+**Opening a link** shows the view it holds, in place of the view you were on, and stops any playback.
+It saves nothing to your favorites or custom tunings: use **Save** if you want to keep the view. The
+link then leaves the address bar, so refreshing the page brings back the view as you last changed it.
+"This link could not be read." means the link is incomplete or damaged, or was not made by Guitar
+Map. Your own view stays, and **Dismiss** hides the message; ask for the link again.
+
+**Export** downloads a backup file, `guitar-map-backup-YYYY-MM-DD.json`, with all your favorites and
+custom tunings. Settings and the view you are on are not in it. The button is off while there is nothing
+to save. Use the file to keep a copy, or to move to another browser or device.
+
+**Import** reads such a file and adds what it holds to what you already have; it never replaces or
+removes anything. A line below the buttons says how much was added, how much was already here and how much
+could not be read. A favorite that is already here keeps its current name, even if the file has another
+one, and so does a custom tuning with the same strings. Importing the same file again adds nothing, but
+favorites and tunings you deleted since then come back. An imported custom tuning with the name of
+one you already have, but other strings, is listed in the tuning picker, but choosing it there selects the
+first of the two. A file that is not a Guitar Map backup, comes from
+a newer version or is over 5 MB is refused, and nothing changes.
 
 ## Playback
 

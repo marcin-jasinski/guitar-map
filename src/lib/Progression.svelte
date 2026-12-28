@@ -11,8 +11,16 @@
   import TuningPicker from './TuningPicker.svelte';
   import { onDestroy } from 'svelte';
   import { playNote, strum } from './audio.svelte';
-  import { ROOTS, fretMidi, type Tuning } from './theory';
-  import { store, type Content, type Favorite, type ProgressionContent } from './store.svelte';
+  import { fileSlug } from './export';
+  import { ROOTS, autoLabel, fretMidi, type Tuning } from './theory';
+  import {
+    describeContent,
+    favoriteName,
+    store,
+    type Content,
+    type Favorite,
+    type ProgressionContent,
+  } from './store.svelte';
   import {
     ALL_LAYERS,
     PRESET_PROGRESSIONS,
@@ -71,6 +79,13 @@
   // forward layers draw nothing (§4.3, §4.6).
   let nextChord = $derived(prog.chords.length > 1 ? prog.chords[(prog.step + 1) % prog.chords.length] : undefined);
   let advice = $derived(inferParent(prog));
+  // The exported image and the printed page show one chord, so their title names that chord, unlike the heading.
+  let exportTitle = $derived.by(() => {
+    const tuningPart = tuning.name || autoLabel(tuning);
+    return advice && current
+      ? `${chordSymbolOf(prog.key, current)} (${numeralOf(prog.key, current)}) — parent: ${advice.name} — ${tuningPart}`
+      : `${describeContent(content)} — ${tuningPart}`;
+  });
   let swaps = $derived(advice?.exceptions.get(prog.step) ?? []);
   let dots = $derived(progressionDots(prog.key, current, nextChord, advice, prog.step, layers));
 
@@ -140,11 +155,11 @@
   onDestroy(stopProgression);
 
   /** A progression loaded over a progression keeps this component mounted, so its
-   *  own region and playback have to be cleared here (TICKET-032 §2). */
-  function loadFavorite(f: Favorite) {
+   *  own region and playback have to be cleared here (TICKET-032 §2). `App` calls
+   *  this for every view it loads, favorite or link (TICKET-034). */
+  export function reset() {
     stopProgression();
     selection = null;
-    onLoad(f);
   }
 
   /** Stepping wraps — the progression is a loop (§4.3). */
@@ -257,7 +272,7 @@
         if (p) loadPreset(p);
       } else if (v.startsWith('saved:')) {
         const f = savedProgs.find((x) => x.id === v.slice(6));
-        if (f) loadFavorite(f);
+        if (f) onLoad(f);
       }
       e.currentTarget.value = '';
     }}
@@ -356,7 +371,7 @@
 
   <!-- Tuning stays app-global and Favorites is the one save/load list across tabs. -->
   <TuningPicker bind:tuning />
-  <Favorites {snapshot} onLoad={loadFavorite} />
+  <Favorites {snapshot} {onLoad} />
 </aside>
 
 <section>
@@ -370,12 +385,15 @@
       Add a chord to begin
     {/if}
   </h2>
+  <h2 class="printed">{exportTitle}</h2>
   <Fretboard
     {tuning}
     {dots}
     {lines}
     {cells}
     bind:selection
+    {exportTitle}
+    exportName={fileSlug(favoriteName(snapshot()))}
     barre={null}
     ghosts={neck.ghosts}
     showWindow={false}
@@ -447,6 +465,7 @@
   section { min-width: 0; }
   section h2 { font-size: 1rem; margin: 0 0 10px; font-family: var(--font-mono); }
   .parent { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .printed { display: none; }
   .solo { font-family: var(--font-ui); font-size: 0.74rem; padding: 3px 9px; }
 
   .rail { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 4px; }
@@ -486,4 +505,10 @@
   .grow { flex: 1; }
   .seg button { flex: 1; text-transform: capitalize; }
   .hint { color: var(--muted); font-size: 0.78rem; margin: 8px 0 0; }
+
+  /* Paper keeps the neck, the swap sentences and the warnings (TICKET-035). */
+  @media print {
+    aside, .parent, .layers, .hint, .voicing { display: none; }
+    .printed { display: block; }
+  }
 </style>

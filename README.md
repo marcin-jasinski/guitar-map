@@ -31,11 +31,14 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 | `src/lib/progression.ts` | Chord-progression model: key + Roman-numeral chords, presets |
 | `src/lib/view.ts` | Content selection → what the fretboard draws and what audio plays |
 | `src/lib/store.svelte.ts` | Favorites, custom tunings and the last active view in `localStorage`; validates untrusted views |
+| `src/lib/share.ts` | A view as a URL hash and back, for share links |
+| `src/lib/export.ts` | The neck as a standalone SVG or a PNG, and the file download |
+| `src/lib/backup.ts` | Favorites and custom tunings as a backup file, and merging one back in |
 | `src/lib/audio.ts` | Tone.js sampler playback: single note, strum, sequence |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render with the position window in place |
 | `src/lib/Progression.svelte` | Progression tab UI |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and builder |
-| `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel |
+| `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, "Copy link" to the current view, and backup export and import |
 | `src/App.svelte` | Tabs, sidebar controls and view state |
 
 The spelling engine is the one piece of non-trivial pure logic, so its tricky cases

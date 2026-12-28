@@ -30,7 +30,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
 - [x] A favorite loaded over an active selection shows the whole saved view on every tab
 
-## [ ] Phase 2 — Share, export and back up
+## [x] Phase 2 — Share, export and back up
 **Kind:** feature
 **Depends on:** Phase 1
 **Goal:** A view can be sent as a link, saved as an image or printed, and favorites can be moved between devices.
@@ -43,19 +43,19 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - `wayfinder/tickets/045-backup-favorites.md`
 
 ### Tasks
-- [ ] 2.1 Encode and decode a view as a URL hash, with tests — TICKET-034
-- [ ] 2.2 Add "Copy link" and open links at startup and on `hashchange` — TICKET-034
-- [ ] 2.3 Export the neck as standalone SVG and 2× PNG — TICKET-035
-- [ ] 2.4 Add the print stylesheet and Print button — TICKET-035
-- [ ] 2.5 Parse and merge backup files, with tests — TICKET-045
-- [ ] 2.6 Add Export and Import to the favorites panel — TICKET-045
+- [x] 2.1 Encode and decode a view as a URL hash, with tests — TICKET-034
+- [x] 2.2 Add "Copy link" and open links at startup and on `hashchange` — TICKET-034
+- [x] 2.3 Export the neck as standalone SVG and 2× PNG — TICKET-035
+- [x] 2.4 Add the print stylesheet and Print button — TICKET-035
+- [x] 2.5 Parse and merge backup files, with tests — TICKET-045
+- [x] 2.6 Add Export and Import to the favorites panel — TICKET-045
 
 ### Done when
-- [ ] All acceptance criteria of TICKET-034, TICKET-035, TICKET-045 are met, and each brief is closed with a Resolution
-- [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] A copied link opens the same view in another browser and leaves favorites unchanged
+- [x] All acceptance criteria of TICKET-034, TICKET-035, TICKET-045 are met, and each brief is closed with a Resolution
+- [x] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
+- [x] A copied link opens the same view in another browser and leaves favorites unchanged
 - [ ] Exported SVG and PNG look like the neck on screen, in light and dark theme (manual)
-- [ ] The printed page holds only heading, neck, legend and notes
+- [x] The printed page holds only heading, neck, legend and notes
 
 ## [ ] Phase 3 — Tempo and metronome
 **Kind:** feature

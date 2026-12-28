@@ -35,13 +35,16 @@ shape is derived at runtime from an interval formula and a tuning definition.
 | `src/lib/theory.ts` | Pure music theory: scales, chords, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
-| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot`, which validates an untrusted view snapshot. |
+| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot` and `parseTuning`, which validate an untrusted view snapshot or tuning. |
+| `src/lib/share.ts` | A view as a link: `encodeView` turns a `Snapshot` into a URL hash, `decodeView` reads one back through `parseSnapshot`, and `takeLink` reads the address bar's hash and removes it. |
+| `src/lib/export.ts` | The neck as a file: `standaloneSvg` copies the drawn neck with its styles inline and a title above it, `fitTitle` shrinks or cuts a long title, `svgBlob` and `pngBlob` make the files (the PNG at 2×), `fileSlug` makes the file name, and `downloadBlob` saves any blob. |
+| `src/lib/backup.ts` | The backup file: `backupText` and `backupFileName` write it, `parseBackup` reads an untrusted one, `mergeBackup` adds it to the saved favorites and custom tunings, and `importReport` words the result. |
 | `src/lib/audio.ts` | Sampler playback: single note, strum (chord), sequence (scale/arpeggio). Pure scheduling functions are unit-tested against a stubbed sampler. |
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, wires `view.ts` output into `Fretboard.svelte`. |
-| `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select. |
+| `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG, PNG and Print buttons. Each component's own `@media print` rules hide what does not go on paper; `app.css` sets the page and its light colours. |
 | `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs). |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and the custom tuning builder. |
-| `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel. |
+| `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. Its Export and Import buttons save and merge a backup file. |
 
 Data flow is one-directional: `App.svelte` holds the selection state (`content`, `tuning`,
 `display`, `win`) → `view.ts` derives `Dot`s and `Board` cells (pure functions, no Svelte) →
@@ -94,6 +97,18 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 - **Favorite** — a full, self-contained view snapshot (tuning embedded, not referenced) saved
   to `localStorage`. Progression favorites omit `window`/`labelMode`/`display`, since the
   progression tab doesn't use them.
+- **Share link** — a view carried whole in a URL hash: `#v1=` plus the unpadded base64url of the
+  `Snapshot`'s UTF-8 JSON. A hash that is over 16 000 characters, has another prefix or fails
+  `parseSnapshot` reads as `null`. At startup a link wins over the stored session; in a running tab
+  it loads like a favorite. The hash is removed once read, and favorites are never touched
+  ([TICKET-034](wayfinder/tickets/034-share-link.md)).
+- **Backup** — a JSON file of all favorites and custom tunings, without settings or the session.
+  Importing one *merges, never replaces*. A favorite whose `id` is free is added as it is. If the
+  `id` is taken, it is skipped when its view (everything but `id` and name) was saved before the
+  import under any `id`, and otherwise added under a new `id`. A repeat of the same `id` and view
+  within the file is skipped. Tunings are matched by their strings; on a match the saved name
+  wins, and a preset is never added. Unreadable entries are skipped and counted
+  ([TICKET-045](wayfinder/tickets/045-backup-favorites.md)).
 
 ## Conventions this repo already follows
 

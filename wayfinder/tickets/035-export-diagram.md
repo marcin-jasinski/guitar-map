@@ -2,7 +2,7 @@
 id: TICKET-035
 title: Export the neck as PNG or SVG, and print it
 label: wayfinder:task
-status: open
+status: closed
 assignee: null
 blocked_by: []
 map: null
@@ -36,14 +36,14 @@ PDF generation, several diagrams per page, chord-box (vertical) diagrams.
 
 ## Acceptance criteria
 
-- [ ] `fileSlug` tests cover accidentals, punctuation, length and the empty case
-- [ ] The B2 entry in `backlog.md` still points to this ticket
+- [x] `fileSlug` tests cover accidentals, punctuation, length and the empty case
+- [x] The B2 entry in `backlog.md` still points to this ticket
 
 ### Proven in the browser (`e2e/`)
 
-- [ ] The exported SVG contains no `var(` and no `class`-dependent styling
-- [ ] The PNG is 2× the viewBox size and includes the title
-- [ ] Printing shows no sidebar, tabs, buttons or footer
+- [x] The exported SVG contains no `var(` and no `class`-dependent styling
+- [x] The PNG is 2× the viewBox size and includes the title
+- [x] Printing shows no sidebar, tabs, buttons or footer
 
 ## Manual checks
 
@@ -66,9 +66,39 @@ PDF generation, several diagrams per page, chord-box (vertical) diagrams.
 
 ## Done when
 
-- [ ] Every acceptance criterion above is met and proven by a test or a command
-- [ ] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
-- [ ] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
+- [x] Every acceptance criterion above is met and proven by a test or a command
+- [x] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
+- [x] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
       type or domain term changed
-- [ ] The last change that completes this brief appends `## Resolution` here (what changed,
+- [x] The last change that completes this brief appends `## Resolution` here (what changed,
       decisions taken, manual checks still open) and sets `status: closed`
+
+## Resolution
+
+**What changed**
+
+- `src/lib/export.ts` has `fileSlug`, `standaloneSvg`, `pngBlob` and `downloadBlob`. The exported SVG
+  carries its styles inline, on a solid `--panel` background with the title above the neck.
+- `Fretboard.svelte`'s top bar has **SVG**, **PNG** and **Print** buttons on all four tabs, fed by the
+  `exportTitle` and `exportName` props. A failed export says "The image could not be saved."
+- Print opens the browser's dialog. The print rules in `app.css` and in each component leave the heading,
+  the whole neck, the legend and the progression notes on a landscape page, in light colours whatever the theme.
+
+**Decisions taken**
+
+- On the Progression tab the title and the printed heading also name the current chord:
+  `D7 (V7/V) — parent: C Ionian — Standard`. An empty progression gives `C major — Standard`. The heading on
+  screen is unchanged.
+- The PNG is 2× the exported SVG, which is the neck's viewBox plus the title band. A title that is too long
+  is shrunk, then cut with `…`.
+- The progression notes on paper are the swap sentences and the warnings under the neck. The layer toggles,
+  the voicing row and the hints do not print, and the Progression tab gets no legend.
+- The other tabs print their heading as it is, without the tuning name: the open-string notes at the nut show it.
+- The selection frame does not print, as it is not in the image; the notes stay limited to the selection.
+- The paper is white, without the page's background tint.
+
+**Existing tests changed on purpose:** none.
+
+**Manual checks still open**
+
+- By eye: the SVG opened on its own looks like the neck on screen, in light and dark theme.
