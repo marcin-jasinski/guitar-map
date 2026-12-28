@@ -1,7 +1,7 @@
 ---
 id: P2-01
 title: Encode a view as a URL hash and decode it back
-status: ready
+status: done
 plan_tasks: [2.1]
 decisions: []
 spec: []
@@ -51,14 +51,14 @@ Implementation notes:
 - Keep the module free of top-level DOM access: it is also loaded in Node.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-034): round-trip tests for a scale with a selected degree, a slash chord, a 3-chord overlay, an
+- [x] AC1 (TICKET-034): round-trip tests for a scale with a selected degree, a slash chord, a 3-chord overlay, an
       arpeggio, a 32-chord progression with pins, and a named custom tuning containing `♭`.
-- [ ] AC2 (TICKET-034): the 32-chord link is under 8 000 characters, in a worst case (8-string tuning, an 8-entry pin,
+- [x] AC2 (TICKET-034): the 32-chord link is under 8 000 characters, in a worst case (8-string tuning, an 8-entry pin,
       an accidental and a secondary target on every chord).
-- [ ] AC3 (TICKET-034): truncated, non-base64, non-JSON and schema-invalid hashes all return `null` without throwing.
-- [ ] AC4 (TICKET-034): the encoded part has only base64url characters and no `=`; a hash over 16 000 characters returns `null`
+- [x] AC3 (TICKET-034): truncated, non-base64, non-JSON and schema-invalid hashes all return `null` without throwing.
+- [x] AC4 (TICKET-034): the encoded part has only base64url characters and no `=`; a hash over 16 000 characters returns `null`
       even if its content would be valid.
-- [ ] AC5: `CONTEXT.md` (module map, and a "Share link" glossary entry) and `README.md` (file table) name `src/lib/share.ts`. Task 2.1 is ticked in `docs/plan.md`.
+- [x] AC5: `CONTEXT.md` (module map, and a "Share link" glossary entry) and `README.md` (file table) name `src/lib/share.ts`. Task 2.1 is ticked in `docs/plan.md`.
 
 ## Test plan
 All in Vitest, `src/lib/share.test.ts` (new), no DOM.
@@ -79,3 +79,12 @@ All in Vitest, `src/lib/share.test.ts` (new), no DOM.
 
 ## Notes
 - Known limit: tuning names have no length limit, so an absurdly long one can make a link over 16 000 characters that will not open.
+- Decided: the 16 000-character limit counts the whole hash, `#v1=` included, because the brief says "hashes over 16 000 characters".
+- Test r1 AC1: `src/lib/share.test.ts` "a link round-trips: %s" (all six view kinds).
+- Test r1 AC2: "the longest 32-chord link is under 8 000 characters" (with the round trip of the same view).
+- Test r1 AC3: "a link cut short anywhere is null", "an unreadable hash is null: %s", "the broken UTF-8 case fails on its one bad byte only"; added "a schema-invalid hash is null: %s" and "a decoded view carries only the known fields".
+- Test r1 AC4: "a link is the base64url of the UTF-8 JSON, unpadded: %s", "a hash over 16 000 characters is null, even for a valid view".
+- Test r1 AC5: checked by reading the diff (`CONTEXT.md`, `README.md`, `docs/plan.md`).
+
+### Deferred findings
+- correctness/C1 nit 0.85 src/lib/share.test.ts:20: The fixture described as "the longest link the app can make" is not the longest, because its pins have no muted strings.

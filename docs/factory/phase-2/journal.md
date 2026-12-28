@@ -4,3 +4,7 @@
 2026-12-28T14:57:56+01:00 Q03 decided majority votes=A1,B2 changes=0 -> Progression export title and printed heading name the current chord before the parent scale; screen unchanged (solvers@sonnet judge@opus)
 2026-12-28T14:58:55+01:00 Q02 decided unanimous votes=A3 changes=0 -> on an id clash skip if the view was already in the store before the import, else add under a new UUID (solvers@sonnet judge@opus)
 2026-12-28T15:03:38+01:00 - ticket-writer@opus done: 7 tickets P2-01..P2-07
+2026-12-28T15:05:06+01:00 P2-01 implement@inherit DONE (267 unit)
+2026-12-28T15:06:04+01:00 P2-01 test@sonnet r1 PASS (273 unit, 17 e2e); test-guard clean
+2026-12-28T15:06:45+01:00 P2-01 review r1 correctness@opus spec-security@opus standards@sonnet: 0 accepted, 1 nit deferred
+2026-12-28T15:06:45+01:00 P2-01 gate PASS, committing

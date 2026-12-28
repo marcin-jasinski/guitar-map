@@ -36,6 +36,7 @@ shape is derived at runtime from an interval formula and a tuning definition.
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
 | `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the last active view under its own `guitar-map/session` key, and `parseSnapshot`, which validates an untrusted view snapshot. |
+| `src/lib/share.ts` | A view as a link: `encodeView` turns a `Snapshot` into a URL hash, `decodeView` reads one back through `parseSnapshot`. Never touches the address bar itself. |
 | `src/lib/audio.ts` | Sampler playback: single note, strum (chord), sequence (scale/arpeggio). Pure scheduling functions are unit-tested against a stubbed sampler. |
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls, wires `view.ts` output into `Fretboard.svelte`. |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select. |
@@ -94,6 +95,10 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 - **Favorite** — a full, self-contained view snapshot (tuning embedded, not referenced) saved
   to `localStorage`. Progression favorites omit `window`/`labelMode`/`display`, since the
   progression tab doesn't use them.
+- **Share link** — a view carried whole in a URL hash: `#v1=` plus the unpadded base64url of the
+  `Snapshot`'s UTF-8 JSON. A hash that is over 16 000 characters, has another prefix or fails
+  `parseSnapshot` reads as `null`
+  ([TICKET-034](wayfinder/tickets/034-share-link.md)).
 
 ## Conventions this repo already follows
 
