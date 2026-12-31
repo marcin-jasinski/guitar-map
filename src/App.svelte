@@ -28,6 +28,7 @@
   import { fileSlug } from './lib/export';
   import { defaultFrets, fitFrets, identifyFrets } from './lib/identify';
   import { DEFAULT_BPM, MAX_BPM, MIN_BPM, voicingReadout } from './lib/progression';
+  import { HOME, aboutHtml, pageAt, pageOf } from './lib/pages';
   import { takeLink } from './lib/share';
   import {
     describeContent,
@@ -87,6 +88,9 @@
   // wins over the session (TICKET-034), and is out of the address bar before analytics starts.
   const link = takeLink();
   const initial = link ?? loadSession();
+  // An address such as /chord opens its own tab (TICKET-046), unless a link says otherwise.
+  const landing = typeof location === 'undefined' ? HOME : (pageAt(location.pathname) ?? HOME);
+  let page = $state.raw(landing);
   let linkUnreadable = $state(link === null);
   let tuning = $state<Tuning>(initial?.tuning ?? structuredClone(PRESET_TUNINGS[0]));
   setInstrument(instrumentFor(initial?.tuning ?? PRESET_TUNINGS[0]));
@@ -270,6 +274,9 @@
     content = stash[next] ?? defaultContent(next);
   }
 
+  // Here, once everything a switch needs exists, and still before the first render.
+  if (!link && landing.tab) switchTab(landing.tab);
+
   /** A bridge (TICKET-027): set a target tab's content, then switch to it. Because
    *  content is per-tab, the progression survives the excursion — the tab bar is the
    *  way back. Playback belongs to the tab it was started on, so it stops (TICKET-033).
@@ -380,6 +387,15 @@
     display = { ...(view.display ?? { mode: 'position', octaves: 1, anchor: 0 }) };
   }
 
+  // On the address of a tab, the address, title and text follow the tab. Any other address stays:
+  // the home page is the app itself, which brings back the last view.
+  $effect(() => {
+    if (!page.tab || page.tab === tab) return;
+    page = pageOf(tab);
+    history.replaceState(null, '', page.path + location.search);
+    document.title = page.title;
+  });
+
   /** A link opened in a running tab (TICKET-034); an unreadable one leaves the view alone. */
   function openLink() {
     const view = takeLink();
@@ -407,8 +423,8 @@
 />
 
 <header>
-  <h1>Guitar Map</h1>
-  <p>Scale, chord and arpeggio shapes in any tuning — computed, never authored.</p>
+  <h1>{page.heading}</h1>
+  <p>{page.tagline}</p>
   <!-- Always laid out: the preload fires on pointerdown, and a line appearing
        mid-click would shift the page and make that click miss its target. -->
   <p class="loading-note" style:visibility={audioStatus.loading ? 'visible' : 'hidden'}>Loading {instrumentFor(tuning)} sounds…</p>
@@ -777,22 +793,21 @@
   {/if}
 </main>
 
+<!-- Our own text, from pages.ts. -->
+<article class="about">{@html aboutHtml(page)}</article>
+
 <footer>
   <span>© {new Date().getFullYear()} DevAurora</span>
   <a class="button" href="mailto:hello@devaurora.io">Contact us!</a>
 </footer>
 
 <style>
-  header { padding: 20px 24px 4px; }
-  header h1 { font-size: 1.2rem; margin: 0; letter-spacing: -0.01em; }
-  header p { color: var(--muted); font-size: 0.84rem; margin: 2px 0 0; }
-
   /* The neck grows into the space up to 1920; past that the whole page centres
      rather than stretching. width:100% is needed alongside auto margins here:
      #app is a flex column (footer, §sticky-footer), and a flex item with auto
      cross-axis margins shrinks to content instead of stretching unless it has
      an explicit width. */
-  header, .link-error, .tabs, main { width: 100%; max-width: 1920px; margin: 0 auto; }
+  .link-error, .tabs, main { width: 100%; max-width: 1920px; margin: 0 auto; }
 
   .link-error { display: flex; align-items: center; gap: 10px; padding: 8px 24px 0; color: var(--warn); font-size: 0.84rem; }
 
@@ -846,7 +861,7 @@
   footer .button:hover { text-decoration: underline; }
 
   @media print {
-    header, .link-error, .tabs, aside, .hint, footer { display: none; }
+    .link-error, .tabs, aside, .hint, footer { display: none; }
     main { display: block; padding: 0; }
   }
 </style>

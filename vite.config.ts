@@ -4,6 +4,8 @@ import { defineConfig } from 'vitest/config'
 import type { Plugin } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { serviceWorker } from './pwa/precache'
+import { fileOf, pageHtml, sitemap } from './seo/html'
+import { HOME, PAGES, pageAt } from './src/lib/pages'
 
 /** Emits `sw.js`, which stores the whole app for use offline (TICKET-044). */
 function precache(): Plugin {
@@ -34,9 +36,40 @@ function precache(): Plugin {
   }
 }
 
+/** Writes one HTML file per page from the built `index.html`, and the sitemap (TICKET-046). */
+function pages(): Plugin[] {
+  return [
+    {
+      name: 'pages-dev',
+      apply: 'serve',
+      transformIndexHtml: (html, { originalUrl }) =>
+        pageHtml(html, pageAt(new URL(originalUrl ?? '/', 'http://dev').pathname) ?? HOME),
+    },
+    {
+      name: 'pages',
+      apply: 'build',
+      enforce: 'post', // with `order`, so that index.html is in the bundle already
+      generateBundle: {
+        order: 'post',
+        handler(_, bundle) {
+          const index = bundle['index.html']
+          if (index?.type !== 'asset') this.error('index.html is not in the bundle')
+          const template = String(index.source)
+          index.source = pageHtml(template, HOME)
+          for (const page of PAGES) {
+            if (page !== HOME) this.emitFile({ type: 'asset', fileName: fileOf(page), source: pageHtml(template, page) })
+          }
+          this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() })
+        },
+      },
+    },
+  ]
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [svelte(), precache()],
+  // The pages before the worker, which lists them.
+  plugins: [svelte(), pages(), precache()],
   // e2e/ belongs to Playwright (npm run test:e2e).
-  test: { include: ['src/**/*.test.ts', 'pwa/**/*.test.ts'] },
+  test: { include: ['src/**/*.test.ts', 'pwa/**/*.test.ts', 'seo/**/*.test.ts'] },
 })

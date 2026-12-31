@@ -101,7 +101,7 @@ test('"Name the note" is played from the keyboard, and only a changed setting re
 });
 
 test('Practice leaves the other tabs, the session and links alone, and stops when left', async ({ app }) => {
-  const shape = app.getByRole('heading', { level: 2 });
+  const shape = app.locator('main').getByRole('heading', { level: 2 });
   const position = app.getByText('frets 5–9', { exact: true });
   const scaleKept = async () => {
     await expect(tab(app, 'scale')).toHaveAttribute('aria-selected', 'true');

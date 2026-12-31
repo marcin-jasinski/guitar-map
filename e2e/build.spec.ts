@@ -46,14 +46,19 @@ test('the manifest names the app and icons that exist in their stated size', () 
 });
 
 test('the page links the manifest, its icons and a theme colour for each colour scheme', () => {
-  for (const rel of ['manifest', 'icon', 'apple-touch-icon']) {
-    const href = attribute(`rel="${rel}"`, 'href');
-    expect(href, rel).toBeTruthy();
+  for (const link of ['rel="manifest"', 'image/svg+xml', 'favicon.ico', 'rel="apple-touch-icon"']) {
+    const href = attribute(link, 'href');
+    expect(href, link).toBeTruthy();
     expect(existsSync(join(dist, href!)), href).toBe(true);
   }
   expect(pngSize(attribute('rel="apple-touch-icon"', 'href')!)).toBe('180x180');
   expect(attribute('(prefers-color-scheme: light)', 'content')).toBe('#edeae3');
   expect(attribute('(prefers-color-scheme: dark)', 'content')).toBe('#16130f');
+});
+
+test('the preview image has the size the page states (TICKET-046)', () => {
+  const [width, height] = ['og:image:width', 'og:image:height'].map((name) => attribute(`"${name}"`, 'content'));
+  expect(pngSize('og-image.png')).toBe(`${width}x${height}`);
 });
 
 test('the service worker stores every file of the build', () => {

@@ -64,7 +64,7 @@ test('a backup moves favorites and tunings to another browser, and adds nothing 
   await other.reload();
   expect(await stored(other)).toEqual(original);
   await other.getByTitle('Load this view').filter({ hasText: 'G Major' }).click();
-  await expect(other.getByRole('heading', { level: 2 })).toHaveText('G Major (Ionian)');
+  await expect(other.locator('main').getByRole('heading', { level: 2 })).toHaveText('G Major (Ionian)');
 
   // Tunings alone are worth a backup too.
   for (let left = 2; left > 0; left--) await other.getByRole('button', { name: /^Delete / }).first().click();

@@ -175,7 +175,7 @@ test('every tab exports the whole neck, and a selection only its notes', async (
 });
 
 test('a progression is titled with its current chord', async ({ app }) => {
-  const heading = app.getByRole('heading', { level: 2 });
+  const heading = app.locator('main').getByRole('heading', { level: 2 });
   const title = async () => (await inspect(app, (await save(app, 'SVG')).data.toString('utf8'))).title;
 
   await tab(app, 'progression').click();
@@ -248,7 +248,7 @@ async function toPaper(page: Page) {
     await expect(page.locator(hidden), hidden).toBeHidden();
   await expect(neck(page)).toBeVisible();
   await expect(neck(page).getByRole('button').first()).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveCSS('color', 'rgb(38, 34, 28)');
+  await expect(page.locator('main').getByRole('heading', { level: 2 })).toHaveCSS('color', 'rgb(38, 34, 28)');
   const box = (await neck(page).boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(1000);
@@ -272,7 +272,7 @@ test('a sidebar tab prints only its heading, neck and legend, in light colours',
   for (const message of messages) await expect(message).toBeVisible();
   await toPaper(app);
   for (const message of messages) await expect(message).toBeHidden();
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C Major (Ionian)');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('C Major (Ionian)');
   await expect(app.locator('.legend')).toBeVisible();
   await expect(app.locator('.marquee')).toBeHidden();
   await expect(neck(app)).toHaveCSS('print-color-adjust', 'exact');
@@ -304,7 +304,7 @@ test('the Progression tab prints its current chord, swaps and warnings', async (
   };
   const hash = `#v1=${Buffer.from(JSON.stringify(view)).toString('base64url')}`;
   await app.evaluate((h) => { location.hash = h; }, hash);
-  const heading = app.getByRole('heading', { level: 2 });
+  const heading = app.locator('main').getByRole('heading', { level: 2 });
   await expect(heading).toHaveText(/^\s*parent: C Ionian\s+♪ Solo on C Ionian\s*$/);
   await expect(app.locator('.printed')).toBeHidden();
   await print(app);

@@ -22,7 +22,7 @@ npm run dev      # local dev server
 npm test         # theory, view and render tests
 npm run test:e2e # browser tests on the production build (once: npx playwright install chromium)
 npm run check    # svelte-check + tsc
-npm run build    # static bundle in dist/ — deploy anywhere, no backend
+npm run build    # static bundle in dist/, no backend; the host maps /scale to scale.html, see vercel.json
 ```
 
 ## Layout
@@ -48,7 +48,9 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, "Copy link" to the current view, and backup export and import |
 | `src/lib/ScalesThatFit.svelte` | The list of scales that fit a chord, on the Chord and Arpeggio tabs |
 | `src/lib/ChordNames.svelte` | The chord names that fit the frets, on the Identify tab |
+| `src/lib/pages.ts` | The address, title and text of each page of the site |
 | `src/App.svelte` | Tabs, sidebar controls and view state |
+| `seo/html.ts` | The HTML file of each page and the sitemap, written at build time |
 | `pwa/precache.ts` | Which files the service worker stores and under which cache name, worked out at build time |
 | `pwa/sw.js` | Template of the service worker that makes the app work offline |
 

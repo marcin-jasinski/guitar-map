@@ -165,7 +165,7 @@ const ARPEGGIO = {
   display: { mode: 'position', octaves: 1, anchor: 0 },
 };
 
-const title = (page: Page) => page.getByRole('heading', { level: 2 });
+const title = (page: Page) => page.locator('main').getByRole('heading', { level: 2 });
 const unreadable = (page: Page) => page.getByRole('status').filter({ hasText: 'This link could not be read.' });
 /** The view a refresh would bring back. It is written a moment after a change, so poll it. */
 const session = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('guitar-map/session') ?? 'null'));

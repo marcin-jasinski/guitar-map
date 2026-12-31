@@ -86,7 +86,7 @@ test('the checkbox mirrors every tab, and clicks, drags and arrows follow the sc
 test('the setting survives a refresh, and favorites, links, the session and a backup neither hold nor change it', async ({ app }) => {
   const store = () => app.evaluate(() => JSON.parse(localStorage.getItem('guitar-map/v1')!));
   const favorites = app.getByTitle('Load this view');
-  const heading = app.getByRole('heading', { level: 2 });
+  const heading = app.locator('main').getByRole('heading', { level: 2 });
   const save = button(app, '★ Save this view');
 
   await save.click(); // saved right-handed
