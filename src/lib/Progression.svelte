@@ -11,10 +11,11 @@
   import TuningPicker from './TuningPicker.svelte';
   import { audioStatus, playNote, playProgression, stopSequence, strum } from './audio.svelte';
   import { fileSlug } from './export';
-  import { CHORD_GROUPS, ROOTS, autoLabel, fretMidi, type Tuning } from './theory';
+  import { CHORD_GROUPS, ROOTS, chordSymbol, fretMidi, shapeRoot, tuningTitle, type Tuning } from './theory';
   import {
     describeContent,
     favoriteName,
+    isLefty,
     store,
     type Content,
     type Favorite,
@@ -89,7 +90,7 @@
   let advice = $derived(inferParent(prog));
   // The exported image and the printed page show one chord, so their title names that chord, unlike the heading.
   let exportTitle = $derived.by(() => {
-    const tuningPart = tuning.name || autoLabel(tuning);
+    const tuningPart = tuningTitle(tuning);
     return advice && current
       ? `${chordSymbolOf(prog.key, current)} (${numeralOf(prog.key, current)}) — parent: ${advice.name} — ${tuningPart}`
       : `${describeContent(content)} — ${tuningPart}`;
@@ -169,7 +170,8 @@
 
   /** A progression loaded over a progression keeps this component mounted, so its
    *  own region has to be cleared here (TICKET-032 §2). `App` calls this for every
-   *  view it loads, favorite or link (TICKET-034), and stops playback itself. */
+   *  view it loads, favorite or link (TICKET-034), and stops playback itself. It also
+   *  calls it when the capo changes, and then playback goes on (TICKET-041). */
   export function reset() {
     selection = null;
   }
@@ -312,6 +314,7 @@
           <button class="entry" class:on={i === prog.step} onclick={() => (prog.step = i)}>
             <b>{numeralOf(prog.key, ch)}</b>
             <span>{chordSymbolOf(prog.key, ch)}</span>
+            {#if tuning.capo}<span>{chordSymbol(shapeRoot(chordRoot(prog.key, ch), tuning.capo), ch.quality)} shape</span>{/if}
             {#if ch.beats && ch.beats !== DEFAULT_BEATS}<span>{ch.beats} {ch.beats === 1 ? 'beat' : 'beats'}</span>{/if}
             {#if advice?.labels[i]}<em>{advice.labels[i]}</em>{/if}
           </button>
@@ -463,6 +466,7 @@
     ghosts={neck.ghosts}
     showWindow={false}
     win={WIN}
+    lefty={isLefty()}
     onCenter={noop}
     onPlayNote={playNote}
     onPickRoot={noop}

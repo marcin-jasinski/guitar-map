@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { CHORDS, PRESET_TUNINGS, ROOTS, SPELLED_ROOTS, fretMidi, notePc, pitchFromMidi, requiredTones, type Tuning } from './theory';
+import { CHORDS, PRESET_TUNINGS, ROOTS, SPELLED_ROOTS, fretMidi, instrumentFor, midiOf, notePc, pitchFromMidi, requiredTones, type Tuning } from './theory';
 import {
   PARENT_SCALES,
   PRESET_PROGRESSIONS,
@@ -15,6 +15,7 @@ import {
   ALL_LAYERS,
   numeralOf,
   parseChord,
+  pinFits,
   progressionDots,
   scaleKeyOf,
   shiftPins,
@@ -418,6 +419,56 @@ test('a pin too wide to octave-shift drops to auto with its index reported', () 
   expect(shiftPins(prog, -2, STD)).toEqual([0]);
   expect(prog.chords[0].pin).toBeUndefined();
 });
+
+// Frets count from the capo, so the neck ends earlier (TICKET-041).
+const CAPO_5: Tuning = { ...STD, capo: 5 };
+const RAISED_5: Tuning = { strings: STD.strings.map((p) => pitchFromMidi(midiOf(p) + 5)) };
+const lowString = (fret: number) => [fret, null, null, null, null, null];
+
+test('with capo 5 a pin may use fret 19 and not 20', () => {
+  // The low string sounds E at fret 19 and F at fret 20: the roots of these chords.
+  const em: Chord = { degree: 3, quality: 'minor', pin: lowString(19) };
+  const f: Chord = { degree: 4, quality: 'major', pin: lowString(20) };
+  expect(pinFits(CAPO_5, C_MAJ, em)).toBe(true);
+  expect(pinFits(CAPO_5, C_MAJ, f)).toBe(false);
+  expect(pinFits(RAISED_5, C_MAJ, f)).toBe(true);
+});
+
+test('with capo 5 a transposed pin stays at or below fret 19, or is dropped', () => {
+  const shifted = (pin: (number | null)[], shift: number, tuning: Tuning) => {
+    const p: Progression = { key: C_MAJ, chords: [{ degree: 1, quality: 'major', pin }] };
+    return { dropped: shiftPins(p, shift, tuning), pin: p.chords[0].pin };
+  };
+  expect(shifted(lowString(18), 1, CAPO_5)).toEqual({ dropped: [], pin: lowString(19) });
+  expect(shifted(lowString(18), 2, CAPO_5)).toEqual({ dropped: [], pin: lowString(8) });
+  expect(shifted(lowString(18), 2, STD)).toEqual({ dropped: [], pin: lowString(20) });
+  const wide = [7, null, null, null, null, 19];
+  expect(shifted(wide, 1, CAPO_5)).toEqual({ dropped: [0], pin: undefined });
+  expect(shifted(wide, 1, STD)).toEqual({ dropped: [], pin: [8, null, null, null, null, 20] });
+});
+
+test('with capo 5 the chain has no candidate above fret 19 and sounds the chords of the key', () => {
+  const p = prog(C_MAJ, [{ degree: 2, quality: 'min7' }, dom7(5), { degree: 1, quality: 'maj7' }]);
+  const top = (tuning: Tuning) =>
+    Math.max(...p.chords.flatMap((c) => chordCandidates(tuning, C_MAJ, c).flat()).map((f) => f ?? 0));
+  expect(top(CAPO_5)).toBeLessThanOrEqual(19);
+  expect(top(RAISED_5)).toBeGreaterThan(19);
+  solveChain(p, CAPO_5).forEach((v, i) => expectAuto(v, p, i, CAPO_5));
+});
+
+test.each(PRESET_TUNINGS.filter((t) => instrumentFor(t) === 'bass').map((t) => [t.name, t] as const))(
+  'the chain gives one fret per string for each chord on %s (TICKET-043)',
+  (_, tuning) => {
+    for (const root of ['C', 'E', 'F♯', 'B♭']) {
+      const p = prog({ root, tonality: 'major' }, [
+        { degree: 2, quality: 'min7' }, dom7(5), { degree: 1, quality: 'maj7' }, maj(4), { degree: 1, quality: '6/9' },
+      ]);
+      const chain = solveChain(p, tuning);
+      expect(chain).toHaveLength(p.chords.length);
+      chain.forEach((v, i) => expectAuto(v, p, i, tuning));
+    }
+  },
+);
 
 // ---- connection layers (spec §4.5, §6, TICKET-025) ------------------------------
 

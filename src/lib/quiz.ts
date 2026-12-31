@@ -3,7 +3,7 @@
  * keeps the score. Pure: chance comes in as `rng`, which gives numbers from 0 up to but
  * not including 1, like `Math.random`.
  */
-import { fretMidi, LAST_FRET, type Tuning } from './theory';
+import { fretMidi, lastFret, LAST_FRET, type Tuning } from './theory';
 
 /** Name the note, find the interval, hear the interval. */
 export type Quiz = 'name' | 'find' | 'hear';
@@ -33,8 +33,11 @@ export type Round = {
   score: Score;
 };
 
-/** The last fret of each range on offer. */
+/** The last fret of each range on offer without a capo. */
 export const FRET_RANGES = [4, 12, LAST_FRET];
+
+/** The last fret of each range on offer in a tuning. The third is the whole neck, which a capo shortens (TICKET-041). */
+export const fretRanges = (tuning: Tuning) => FRET_RANGES.map((last) => Math.min(last, lastFret(tuning)));
 
 /** The note buttons, by pitch class. */
 export const NOTE_LABELS = ['C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭', 'A', 'A♯/B♭', 'B'];
@@ -107,11 +110,12 @@ export const newRound = (setup: Setup, rng: () => number, last?: Question): Roun
   score: { correct: 0, total: 0, streak: 0 },
 });
 
-/** The next question with the score kept, also after a change of tuning. */
-export const nextRound = (round: Round, rng: () => number, tuning = round.setup.tuning): Round => ({
-  ...newRound({ ...round.setup, tuning }, rng, round.question),
-  score: round.score,
-});
+/** The next question with the score kept, also after a change of tuning, where the whole neck stays the whole neck. */
+export function nextRound({ setup, question, score }: Round, rng: () => number, tuning = setup.tuning): Round {
+  const whole = setup.lastFret === lastFret(setup.tuning);
+  const next = { ...setup, tuning, lastFret: whole ? lastFret(tuning) : setup.lastFret };
+  return { ...newRound(next, rng, question), score };
+}
 
 /** `'shown'`: the player picked the root that "Find the interval" shows, which is not an answer. */
 export function checkAnswer({ setup, question }: Round, answer: Answer): 'right' | 'wrong' | 'shown' {

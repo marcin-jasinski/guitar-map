@@ -57,10 +57,15 @@ export const test = base.extend<{ app: Page }>({
 });
 export { expect };
 
-/** Samples started so far. `rate` is live: the pitch shift is applied just after the start. */
+/** Samples started so far. `rate` is live: the pitch shift is applied just after the start.
+ *  `seconds` is the length of the whole recording, which tells a bass sample from a guitar one. */
 export const played = (page: Page) =>
   page.evaluate(() =>
-    (window as unknown as Recorder).__started.map(({ node, at }) => ({ rate: node.playbackRate.value, at })),
+    (window as unknown as Recorder).__started.map(({ node, at }) => ({
+      rate: node.playbackRate.value,
+      at,
+      seconds: node.buffer!.duration,
+    })),
   );
 
 /** Metronome clicks started so far. `hz` is live, like `rate`: it is known once the click sounds. */
@@ -68,6 +73,38 @@ export const clicks = (page: Page) =>
   page.evaluate(() =>
     (window as unknown as Recorder).__clicks.map(({ node, at }) => ({ hz: node.frequency.value, at })),
   );
+
+/**
+ * The pitches of the samples started since the `from`-th, as fractional MIDI numbers in order of time:
+ * the pitch of the recording itself, found by autocorrelation, moved by the playback rate. For low
+ * notes only, C1 to about C4.
+ */
+export const pitches = (page: Page, from: number) =>
+  page.evaluate((from) => {
+    const hzOf = (buffer: AudioBuffer) => {
+      const wave = buffer.getChannelData(0).subarray(buffer.sampleRate * 0.5, buffer.sampleRate * 0.75);
+      const min = Math.floor(buffer.sampleRate / 270);
+      const max = Math.ceil(buffer.sampleRate / 32);
+      const match: number[] = [];
+      for (let lag = min; lag <= max; lag++) {
+        let [both, a, b] = [0, 0, 0];
+        for (let i = 0; i + max < wave.length; i += 4) {
+          both += wave[i] * wave[i + lag];
+          a += wave[i] ** 2;
+          b += wave[i + lag] ** 2;
+        }
+        match.push(both / Math.sqrt(a * b));
+      }
+      // Two periods match as well as one, so the first good peak and not the best one.
+      const good = 0.95 * Math.max(...match);
+      const peak = match.findIndex((m, i) => i > 0 && m >= good && m >= match[i - 1] && m > match[i + 1]);
+      return buffer.sampleRate / (min + peak);
+    };
+    return (window as unknown as Recorder).__started
+      .slice(from)
+      .sort((a, b) => a.at - b.at)
+      .map(({ node }) => 69 + 12 * Math.log2((hzOf(node.buffer!) * node.playbackRate.value) / 440));
+  }, from);
 
 /** The peak level reaching the speakers now, 0 to 1. */
 export const level = (page: Page) => page.evaluate(() => (window as unknown as Recorder).__level());
@@ -133,11 +170,16 @@ export const neck = (page: Page) => page.getByRole('group', { name: 'Fretboard' 
 export const dot = (page: Page, where: string) => neck(page).getByRole('button', { name: new RegExp(`${where}$`) });
 export const tab = (page: Page, name: string) => page.getByRole('tab', { name });
 
-/** Clicks the neck at a cell, note or not. `string` is counted from the highest, as a guitarist does. */
-export async function clickCell(page: Page, string: number, fret: number) {
-  // The drawing is 1214 units wide and scales with the page; frets are 46 apart, strings 34.
-  const scale = (await neck(page).boundingBox())!.width / 1214;
-  await neck(page).click({ position: { x: (46 + 46 * fret) * scale, y: (22 + 34 * (string - 1) + 17) * scale } });
+/**
+ * Clicks the neck at a cell, note or not. `string` is counted from the highest, as a guitarist does;
+ * `lefty` says that the neck is mirrored.
+ */
+export async function clickCell(page: Page, string: number, fret: number, lefty = false) {
+  // The drawing scales with the page; in its own units, frets are 46 apart from the nut end, strings 34.
+  const width = await neck(page).evaluate((svg) => (svg as unknown as SVGSVGElement).viewBox.baseVal.width);
+  const scale = (await neck(page).boundingBox())!.width / width;
+  const fromNut = 46 + 46 * fret;
+  await neck(page).click({ position: { x: (lefty ? width - fromNut : fromNut) * scale, y: (22 + 34 * (string - 1) + 17) * scale } });
 }
 
 /** Drag from one note dot to another, which isolates the box between them. */

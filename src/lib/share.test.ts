@@ -72,6 +72,7 @@ const VIEWS: [string, Snapshot][] = [
       content: { kind: 'progression', key: { root: 'C', tonality: 'major' }, chords: [{ degree: 1, quality: 'major' }], step: 0 },
     },
   ],
+  ['tuning with a capo (TICKET-041)', scaleView({ ...STANDARD, capo: 2 })],
   ['named custom tuning', scaleView({ name: 'Low B♭ 𝄫 ąę', strings: [{ note: 'B♭', octave: 1 }, ...STANDARD.strings.slice(1)] })],
 ];
 

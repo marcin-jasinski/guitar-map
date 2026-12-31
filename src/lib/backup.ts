@@ -105,7 +105,8 @@ export function mergeBackup(store: Store, backup: Backup): Merged {
       continue;
     }
     known.add(strings);
-    customTunings.push({ ...tuning, name: tuning.name || autoLabel(tuning) });
+    // Without a capo, as `collectTuning` saves them (TICKET-041).
+    customTunings.push({ name: tuning.name || autoLabel(tuning), strings: tuning.strings });
   }
 
   return {

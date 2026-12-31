@@ -75,3 +75,7 @@ export function identifyFrets(tuning: Tuning, frets: (number | null)[]): Match[]
 /** The frets the Identify tab starts from: an open C on 6 strings, whatever their tuning, else all muted (TICKET-036). */
 export const defaultFrets = (stringCount: number): (number | null)[] =>
   stringCount === 6 ? [null, 3, 2, 0, 1, 0] : Array(stringCount).fill(null);
+
+/** The frets on a neck that ends at `last`: a string set above it is muted, the others stay (TICKET-041). */
+export const fitFrets = (frets: (number | null)[], last: number): (number | null)[] =>
+  frets.map((f) => (f !== null && f > last ? null : f));

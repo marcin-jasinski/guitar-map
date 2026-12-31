@@ -9,10 +9,11 @@
   import { playSequence, stopSequence } from './audio.svelte';
   import { fileSlug } from './export';
   import {
-    FRET_RANGES, INTERVAL_LABELS, NOTE_LABELS, answerCells, answerRound, newRound, nextRound,
+    INTERVAL_LABELS, NOTE_LABELS, answerCells, answerRound, fretRanges, newRound, nextRound,
     type Answer, type Cell, type Quiz, type Round, type Setup,
   } from './quiz';
-  import { autoLabel, fretMidi, type Tuning } from './theory';
+  import { isLefty } from './store.svelte';
+  import { fretMidi, tuningTitle, type Tuning } from './theory';
   import { cellKey, type Dot } from './view';
 
   let { tuning = $bindable(), quiz = 'name', rng = Math.random }: {
@@ -91,7 +92,7 @@
         : `Find the ${interval}. The root is ${NOTE_LABELS[rootPc]}, ${placeOf(root)}.`,
     };
   });
-  let title = $derived(`${QUIZZES[question.quiz]} — ${asked.name || autoLabel(asked)}`);
+  let title = $derived(`${QUIZZES[question.quiz]} — ${tuningTitle(asked)}`);
 
   /** The shown root was picked, which is no answer (TICKET-039, decision D03 of phase 5). */
   let rootPicked = $state(false);
@@ -197,7 +198,7 @@
 
   <h3>Fret range</h3>
   <div class="seg" role="group" aria-label="Fret range">
-    {#each FRET_RANGES as last}
+    {#each fretRanges(asked) as last}
       <button
         aria-pressed={round.setup.lastFret === last}
         onclick={() => round.setup.lastFret !== last && change({ lastFret: last })}>0–{last}</button
@@ -229,6 +230,7 @@
     barre={null}
     showWindow={question.quiz === 'find'}
     win={{ startFret: 0, width: round.setup.lastFret + 1 }}
+    lefty={isLefty()}
     exportTitle={title}
     exportName={fileSlug(title)}
     onCenter={() => {}}

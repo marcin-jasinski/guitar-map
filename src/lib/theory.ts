@@ -306,9 +306,15 @@ export const diatonicTriads = (root: string, scale: string) => diatonicChords(ro
 // ---- pitch, tuning, audio frequency (§5, §6) ----------------------------------
 
 export type Pitch = { note: string; octave: number };
-export type Tuning = { name?: string; strings: Pitch[] };
+export type Tuning = {
+  name?: string;
+  /** The open strings, without the capo. */
+  strings: Pitch[];
+  /** 1–11; absent means none. Frets then count from the capo, which is fret 0 (TICKET-041). */
+  capo?: number;
+};
 
-/** Scientific pitch notation: middle C = C4 = MIDI 60, standard low E = E2 = 40. */
+/** Scientific pitch notation: middle C = C4 = MIDI 60, standard low E = E2 = 40. Knows no capo. */
 export const midiOf = (p: Pitch) => (p.octave + 1) * 12 + notePc(p.note);
 
 /** How players write tunings: sharps for C♯/F♯, flats for E♭/A♭/B♭. */
@@ -319,12 +325,18 @@ export const pitchFromMidi = (midi: number): Pitch => ({
   note: TUNING_SPELLING[mod(midi, 12)],
   octave: Math.max(0, Math.floor(midi / 12) - 1),
 });
+/** The root of the open shape a capo turns into `root`: with capo 2 an A is held as a G (TICKET-041). */
+export const shapeRoot = (root: string, capo: number): string => pitchFromMidi(60 + notePc(root) - capo).note;
 export const freq = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
-/** `string` is an index into `tuning.strings`, ordered low→high. */
+/** The sounding pitch, capo included. `string` is an index into `tuning.strings`, ordered low→high. */
 export const fretMidi = (tuning: Tuning, string: number, fret: number) =>
-  midiOf(tuning.strings[string]) + fret;
+  midiOf(tuning.strings[string]) + (tuning.capo ?? 0) + fret;
 
 export const LAST_FRET = 24;
+/** The last usable fret, counted from the capo (TICKET-041). */
+export const lastFret = (tuning: Tuning) => LAST_FRET - (tuning.capo ?? 0);
+/** The same strings and name with another capo. None, or 0, is stored as no field at all (TICKET-041). */
+export const withCapo = ({ capo: _, ...rest }: Tuning, capo?: number): Tuning => (capo ? { ...rest, capo } : rest);
 
 /** The position window: a 4–6 fret span highlighted in place on the whole neck (§4). */
 export type FretWindow = { startFret: number; width: number };
@@ -338,14 +350,29 @@ export const PRESET_TUNINGS: Tuning[] = [
   { name: 'Open D', strings: pitches('D2 A2 D3 F♯3 A3 D4') },
   { name: 'All-fourths', strings: pitches('E2 A2 D3 G3 C4 F4') },
   { name: '7-string standard', strings: pitches('B1 E2 A2 D3 G3 B3 E4') },
+  { name: 'Bass — standard', strings: pitches('E1 A1 D2 G2') },
+  { name: 'Bass — drop D', strings: pitches('D1 A1 D2 G2') },
+  { name: 'Bass — 5-string', strings: pitches('B0 E1 A1 D2 G2') },
+  { name: 'Bass — 6-string', strings: pitches('B0 E1 A1 D2 G2 C3') },
 ];
 
 function pitches(spec: string): Pitch[] {
   return spec.split(' ').map((s) => ({ note: s.slice(0, -1), octave: Number(s.slice(-1)) }));
 }
 
+export type Instrument = 'guitar' | 'bass';
+/**
+ * A bass if the highest open string is below G3. Told by the tuning, not by the note, so that a
+ * 7-string guitar never changes timbre mid-scale; a capo changes nothing (TICKET-043).
+ */
+export const instrumentFor = (tuning: Tuning): Instrument =>
+  Math.max(...tuning.strings.map(midiOf)) < 55 ? 'bass' : 'guitar';
+
 /** Auto-label a tuning from its pitches, e.g. "E A D G C F" (§5). */
 export const autoLabel = (t: Tuning) => t.strings.map((s) => s.note).join(' ');
+
+/** The tuning part of favorite names and exported titles, e.g. "Standard — capo 2" (TICKET-041). */
+export const tuningTitle = (t: Tuning) => `${t.name || autoLabel(t)}${t.capo ? ` — capo ${t.capo}` : ''}`;
 
 /**
  * Soft, non-blocking warnings — any pitch set is accepted and save is never

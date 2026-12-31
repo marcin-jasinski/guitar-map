@@ -5,13 +5,17 @@ import {
   capWarning,
   collectTuning,
   describeContent,
+  describeShape,
   describeView,
   favoriteName,
+  isLefty,
   loadSession,
   parseSnapshot,
   saveSession,
+  setLefty,
   store,
   type ChordSlot,
+  type Content,
   type Snapshot,
 } from './store.svelte';
 import { PRESET_TUNINGS, SPELLED_ROOTS, type Tuning } from './theory';
@@ -38,6 +42,7 @@ const custom = (name?: string): Tuning => ({
 beforeEach(() => {
   store.customTunings.length = 0;
   store.favorites.length = 0;
+  delete store.settings;
 });
 
 test('a tuning held in reactive state can be saved', () => {
@@ -384,6 +389,108 @@ test('parseSnapshot keeps every spelled root in a chord slot', () => {
   }
 });
 
+// ---- the capo (TICKET-041) -----------------------------------------------------
+
+const withCapo = (view: Snapshot, capo: number): Snapshot => ({ ...view, tuning: { ...view.tuning, capo } });
+
+test('parseSnapshot gives back each capo from 1 to 11', () => {
+  for (let capo = 1; capo <= 11; capo++) {
+    const view = withCapo(scaleView(), capo);
+    expect(parseSnapshot(view), `capo ${capo}`).toStrictEqual(view);
+  }
+});
+
+test('parseSnapshot reads an undefined capo as absent', () => {
+  expect(parseSnapshot({ ...scaleView(), tuning: { ...STANDARD, capo: undefined } })).toStrictEqual(scaleView());
+});
+
+test.each([[0], [12], [-1], [1.5], ['2'], [null], [true]])('parseSnapshot refuses the capo %j', (capo) => {
+  expect(parseSnapshot(broken(scaleView(), 'tuning.capo', capo))).toBeNull();
+});
+
+test('with capo 5 a window may reach fret 19 and not 20', () => {
+  const view = (startFret: number) => withCapo({ ...scaleView(), window: { startFret, width: 5 } }, 5);
+  expect(parseSnapshot(view(15))).toStrictEqual(view(15));
+  expect(parseSnapshot(view(16))).toBeNull();
+});
+
+test('with capo 5 an Identify fret may be 19 and not 20', () => {
+  const view = (fret: number) =>
+    withCapo({ tuning: STANDARD, content: { kind: 'identify', frets: [null, 3, 2, 0, 1, fret] } }, 5);
+  expect(parseSnapshot(view(19))).toStrictEqual(view(19));
+  expect(parseSnapshot(view(20))).toBeNull();
+});
+
+test('with capo 5 a pin beyond the neck is kept', () => {
+  const view = withCapo(progressionView({ ...FULL_CHORD, pin: [null, null, null, null, 22, 22, 22] }), 5);
+  expect(parseSnapshot(view)).toStrictEqual(view);
+});
+
+test('a favorite keeps its capo, and a preset with a capo is not collected', () => {
+  addFavorite(withCapo(scaleView(), 2));
+  expect(store.favorites[0].tuning).toStrictEqual({ ...STANDARD, capo: 2 });
+  expect(store.customTunings).toHaveLength(0);
+});
+
+test('new strings are collected once and without the capo, whatever capo they were saved with', () => {
+  for (const capo of [2, 5]) addFavorite(withCapo({ ...scaleView(), tuning: custom('Mine') }, capo));
+  addFavorite({ ...scaleView(), tuning: custom('Mine') });
+  expect(store.favorites.map((f) => f.tuning.capo)).toEqual([2, 5, undefined]);
+  expect(store.customTunings).toStrictEqual([custom('Mine')]);
+});
+
+test('collectTuning says a preset with a capo is a preset, and renames saved strings without keeping the capo', () => {
+  expect(collectTuning({ ...STANDARD, capo: 3 })).toBe(false);
+  expect(store.customTunings).toHaveLength(0);
+  collectTuning(custom('Mine'));
+  collectTuning({ ...custom('Renamed'), capo: 4 });
+  expect(store.customTunings).toStrictEqual([custom('Renamed')]);
+});
+
+test('a favorite name has the capo between the tuning and the frets', () => {
+  const view: Snapshot = { ...scaleView(), content: { kind: 'chord', slots: [{ root: 'A', type: 'major' }] } };
+  expect(favoriteName(withCapo(view, 2))).toBe('A — Standard — capo 2 — frets 5–9');
+  expect(favoriteName(view)).toBe('A — Standard — frets 5–9');
+  expect(favoriteName(withCapo(progressionView(), 2))).toBe('A minor — 7-string standard — capo 2');
+});
+
+const chords = (...slots: ChordSlot[]): Content => ({ kind: 'chord', slots });
+const A: ChordSlot = { root: 'A', type: 'major' };
+
+/** Content, its heading without a capo, and what capo 2 adds. */
+const headings: [Content, string, string][] = [
+  [chords(A), 'A', ' · G shape, capo 2'],
+  [chords({ root: 'A', type: 'min7' }), 'Am7', ' · Gm7 shape, capo 2'],
+  [chords({ ...A, bass: 4 }), 'A/C♯', ' · G/B shape, capo 2'],
+  [chords(A, { root: 'E', type: 'major' }), 'A + E', ' · G + D shapes, capo 2'],
+  [chords({ ...A, bass: 4 }, { root: 'E', type: 'major' }), 'A + E', ' · G + D shapes, capo 2'],
+  [{ kind: 'scale', root: 'A', scale: 'Major (Ionian)', degree: null }, 'A Major (Ionian)', ' · G shape, capo 2'],
+  [{ kind: 'arpeggio', root: 'A', chord: 'maj7' }, 'Amaj7 arpeggio', ' · Gmaj7 shape, capo 2'],
+];
+
+test.each(headings)('%j is headed "%s", and with capo 2 also "%s"', (content, heading, shape) => {
+  expect(describeContent(content)).toBe(heading);
+  expect(describeShape(content, 2)).toBe(shape);
+  expect(describeShape(content)).toBe('');
+  expect(favoriteName(withCapo({ ...scaleView(), content }, 2))).not.toContain('shape');
+  expect(describeView(content, { ...STANDARD, capo: 2 })).toBe(heading);
+});
+
+test('C with capo 1 is a B shape', () => {
+  expect(describeShape(chords({ root: 'C', type: 'major' }), 1)).toBe(' · B shape, capo 1');
+});
+
+test('a progression and an Identify view have no shape name', () => {
+  expect(describeShape(progressionView().content, 2)).toBe('');
+  expect(describeShape({ kind: 'identify', frets: [null, 3, 2, 0, 1, 0] }, 2)).toBe('');
+});
+
+test('the session brings a capo back', () => {
+  fakeStorage();
+  saveSession(withCapo(scaleView(), 2));
+  expect(loadSession()).toStrictEqual(withCapo(scaleView(), 2));
+});
+
 // ---- the session (TICKET-032 §3) -----------------------------------------------
 
 const SESSION_KEY = 'guitar-map/session';
@@ -443,6 +550,49 @@ test('a localStorage that throws neither loads, saves nor throws on', () => {
   expect(loadSession()).toBeNull();
   expect(() => saveSession(scaleView())).not.toThrow();
   expect(denied).toHaveBeenCalledTimes(2);
+});
+
+// ---- the player's settings (TICKET-040) ----------------------------------------
+
+/** The store as a page starting with this saved data would load it. */
+async function startWith(saved?: object) {
+  fakeStorage(saved && { 'guitar-map/v1': JSON.stringify(saved) });
+  vi.resetModules();
+  return import('./store.svelte');
+}
+
+test('data saved without settings loads as before, right-handed, and gains no settings', async () => {
+  const saved = { version: 1, favorites: [{ id: 'a', name: 'A', ...scaleView() }], customTunings: [custom('Mine')] };
+  const old = await startWith(saved);
+  expect(old.store).toStrictEqual(saved);
+  expect(old.isLefty()).toBe(false);
+
+  const fresh = await startWith();
+  expect(fresh.store).toStrictEqual({ version: 1, favorites: [], customTunings: [] });
+  expect(fresh.isLefty()).toBe(false);
+});
+
+test.each<[unknown, boolean]>([
+  [{ lefty: true }, true],
+  [{ lefty: false }, false],
+  [{ lefty: 'false' }, false],
+  [{ lefty: 1 }, false],
+  [{}, false],
+  [null, false],
+  ['lefty', false],
+])('stored settings %j are left-handed: %s', async (settings, lefty) => {
+  const { isLefty } = await startWith({ version: 1, favorites: [], customTunings: [], settings });
+  expect(isLefty()).toBe(lefty);
+});
+
+test('the setting is kept beside the favorites, never in one', () => {
+  setLefty(true);
+  addFavorite(scaleView());
+  expect(isLefty()).toBe(true);
+  expect(store.settings).toEqual({ lefty: true });
+  expect(JSON.stringify(store.favorites)).not.toContain('lefty');
+  setLefty(false);
+  expect(isLefty()).toBe(false);
 });
 
 // ---- the soft cap (§8, TICKET-045) ---------------------------------------------

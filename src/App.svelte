@@ -6,31 +6,34 @@
   import Progression from './lib/Progression.svelte';
   import ScalesThatFit from './lib/ScalesThatFit.svelte';
   import TuningPicker from './lib/TuningPicker.svelte';
-  import { audioStatus, playNote, playSequence, preloadAudio, stopSequence, strum } from './lib/audio.svelte';
+  import { audioStatus, playNote, playSequence, preloadAudio, setInstrument, stopSequence, strum } from './lib/audio.svelte';
   import {
     CHORD_GROUPS,
-    LAST_FRET,
     PRESET_TUNINGS,
     ROOTS,
     SCALE_GROUPS,
-    autoLabel,
     bassOptions,
     chordSymbol,
     defaultBass,
     diatonicChords,
+    instrumentFor,
+    lastFret,
     menuRoot,
     notePc,
     requiredTones,
+    tuningTitle,
     type Tuning,
   } from './lib/theory';
   import { fileSlug } from './lib/export';
-  import { defaultFrets, identifyFrets } from './lib/identify';
+  import { defaultFrets, fitFrets, identifyFrets } from './lib/identify';
   import { DEFAULT_BPM, MAX_BPM, MIN_BPM, voicingReadout } from './lib/progression';
   import { takeLink } from './lib/share';
   import {
     describeContent,
+    describeShape,
     describeView,
     favoriteName,
+    isLefty,
     loadSession,
     saveSession,
     type ChordSlot,
@@ -85,6 +88,7 @@
   const initial = link ?? loadSession();
   let linkUnreadable = $state(link === null);
   let tuning = $state<Tuning>(initial?.tuning ?? structuredClone(PRESET_TUNINGS[0]));
+  setInstrument(instrumentFor(initial?.tuning ?? PRESET_TUNINGS[0]));
   let tab = $state<Tab>(initial?.content.kind ?? 'scale');
   let content = $state<Content>(initial?.content ?? structuredClone(DEFAULT_CONTENT.scale));
   // Inactive tabs park their content here; the active tab's lives in `content`. Parked by
@@ -177,18 +181,23 @@
 
   // The window clamps to the neck; near an edge the clicked fret stays inside it
   // but may not be dead-centre (§4).
-  const clamp = (start: number) => Math.max(0, Math.min(LAST_FRET + 1 - win.width, start));
+  const clamp = (start: number) => Math.max(0, Math.min(lastFret(tuning) + 1 - win.width, start));
   const center = (fret: number) => (win.startFret = clamp(fret - Math.floor(win.width / 2)));
 
+  // Whether ◄ ► step through a list; failing that, they move the window.
+  let listed = $derived(oneChord || display.mode === 'octaves');
+  let lefty = $derived(isLefty());
+
   /** ◄ ► steps whatever the current view is a list of: chord shapes, roots, or
-   *  failing both, the window itself. */
+   *  failing both, the window itself, which moves the way the arrow points: on a
+   *  left-handed neck, ► goes to the lower frets (TICKET-040). */
   function nudge(d: number) {
     // Nothing here to step through, and the window belongs to the other tabs.
     if (tab === 'practice' || content.kind === 'identify') return;
-    if (oneChord || display.mode === 'octaves') {
+    if (listed) {
       display.anchor = Math.max(0, Math.min(steps - 1, step + d));
     } else {
-      win.startFret = clamp(win.startFret + d);
+      win.startFret = clamp(win.startFret + (lefty ? -d : d));
     }
   }
 
@@ -217,14 +226,33 @@
       : structuredClone(DEFAULT_CONTENT[t]);
 
   /** Every change of the tuning comes through here. Identify holds one fret per string, so
-   *  another string count takes it back to its default, parked or not (TICKET-036). In the
-   *  same update, not in an effect: a view that does not fit must never be drawn or saved. */
+   *  another string count takes it back to its default (TICKET-036), and a capo mutes the strings
+   *  set above the new last fret (TICKET-041), parked or not. Another capo also moves the window
+   *  onto the neck that is left, whatever tab is open, and starts the step over. Either one clears
+   *  a dragged region, which may reach past the last fret or the last string. The instrument is
+   *  told here too: Practice plays its next question straight after (TICKET-043). In the same
+   *  update, not in an effect: a view that does not fit must never be drawn or saved. */
   function setTuning(next: Tuning) {
     const recount = next.strings.length !== tuning.strings.length;
+    const recapo = next.capo !== tuning.capo;
     tuning = next;
-    if (!recount) return;
-    delete stash.identify;
-    if (content.kind === 'identify') content = defaultContent('identify');
+    setInstrument(instrumentFor(next));
+    if (recapo) {
+      win.startFret = clamp(win.startFret);
+      resetStep();
+    }
+    if (recapo || recount) {
+      selection = null;
+      progressionTab?.reset();
+    }
+    if (recount) {
+      delete stash.identify;
+      if (content.kind === 'identify') content = defaultContent('identify');
+      return;
+    }
+    for (const c of [content, stash.identify]) {
+      if (c?.kind === 'identify') c.frets = fitFrets(c.frets, lastFret(next));
+    }
   }
 
   /** Each tab remembers its own content; a plain switch never carries the root
@@ -381,7 +409,7 @@
   <p>Scale, chord and arpeggio shapes in any tuning — computed, never authored.</p>
   <!-- Always laid out: the preload fires on pointerdown, and a line appearing
        mid-click would shift the page and make that click miss its target. -->
-  <p class="loading-note" style:visibility={audioStatus.loading ? 'visible' : 'hidden'}>Loading guitar sounds…</p>
+  <p class="loading-note" style:visibility={audioStatus.loading ? 'visible' : 'hidden'}>Loading {instrumentFor(tuning)} sounds…</p>
 </header>
 
 {#if linkUnreadable}
@@ -441,7 +469,7 @@
         <label for="fret-{s}">String {i + 1} fret</label>
         <select id="fret-{s}" bind:this={fretSelects[s]} bind:value={content.frets[s]}>
           <option value={null}>×</option>
-          {#each { length: LAST_FRET + 1 } as _, f}<option value={f}>{f}</option>{/each}
+          {#each { length: lastFret(tuning) + 1 } as _, f}<option value={f}>{f}</option>{/each}
         </select>
       {/each}
     </div>
@@ -457,8 +485,8 @@
   <section>
     <h2>{describeContent(content)}</h2>
     <Fretboard
-      {tuning} {dots} {win} {cells} {ghosts} {muted}
-      exportTitle={`${describeView(content, tuning)} — ${tuning.name || autoLabel(tuning)}`}
+      {tuning} {dots} {win} {cells} {ghosts} {muted} {lefty}
+      exportTitle={`${describeView(content, tuning)} — ${tuningTitle(tuning)}`}
       exportName={fileSlug(favoriteName(snapshot()))}
       barre={null}
       showWindow={false}
@@ -650,7 +678,7 @@
 
     {#if !selection && display.mode !== 'whole' && !noShapes}
       <div class="row">
-        <button class="x" aria-label="Previous" onclick={() => nudge(-1)}>◄</button>
+        <button class="x" aria-label={listed ? 'Previous' : lefty ? 'higher frets' : 'lower frets'} onclick={() => nudge(-1)}>◄</button>
         <span class="readout">
           {#if oneChord}
             {voicingReadout(voicingShape)}
@@ -660,7 +688,7 @@
             frets {win.startFret}–{win.startFret + win.width - 1}
           {/if}
         </span>
-        <button class="x" aria-label="Next" onclick={() => nudge(1)}>►</button>
+        <button class="x" aria-label={listed ? 'Next' : lefty ? 'lower frets' : 'higher frets'} onclick={() => nudge(1)}>►</button>
       </div>
       {#if oneChord}
         <p class="muted">Shape {step + 1} of {steps}, low to high.</p>
@@ -686,11 +714,11 @@
   </aside>
 
   <section>
-    <h2>{describeContent(content)}</h2>
+    <h2>{describeContent(content)}{describeShape(content, tuning.capo)}</h2>
     <Fretboard
-      {tuning} {dots} {win} {cells} {ghosts} {muted}
+      {tuning} {dots} {win} {cells} {ghosts} {muted} {lefty}
       bind:selection
-      exportTitle={`${describeContent(content)} — ${tuning.name || autoLabel(tuning)}`}
+      exportTitle={`${describeContent(content)} — ${tuningTitle(tuning)}`}
       exportName={fileSlug(favoriteName(snapshot()))}
       barre={neck.barre}
       showWindow={!selection && display.mode === 'position' && !oneChord}

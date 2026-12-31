@@ -108,7 +108,7 @@ test('export then import into an empty store gives identical favorites and tunin
 });
 
 test('the file holds the app, the version and the two lists only', () => {
-  const store = { ...FULL_STORE, settings: { volume: 1 } };
+  const store: Store = { ...FULL_STORE, settings: { lefty: true } };
   expect(JSON.parse(backupText(store))).toStrictEqual({
     app: 'guitar-map',
     version: 1,
@@ -195,6 +195,13 @@ test('imported data is plain, with the known fields only', () => {
   expect(structuredClone(merged.customTunings)).toStrictEqual([custom('Mine')]);
 });
 
+test('settings in a file are not read, and merging gives the two lists only', () => {
+  const backup = parseBackup(JSON.stringify({ ...FILE, favorites: [fav('a', 'C')], settings: { lefty: false } }))!;
+  expect(backup).toStrictEqual({ favorites: [fav('a', 'C')], customTunings: [], skipped: 0 });
+  const merged = mergeBackup({ ...storeOf([]), settings: { lefty: true } }, backup);
+  expect(Object.keys(merged).sort()).toEqual(['added', 'already', 'customTunings', 'favorites']);
+});
+
 // ---- merging -------------------------------------------------------------------
 
 test('importing the same file twice adds nothing the second time', () => {
@@ -243,6 +250,38 @@ test('stored tunings match in any key order, and an unreadable one is kept', () 
   const merged = mergeBackup(storeOf([], [unreadable, reordered]), read([], [custom('Theirs')]));
   expect(merged.customTunings).toStrictEqual([unreadable, reordered]);
   expect(merged.already).toBe(1);
+});
+
+test('a tuning with a capo is added without it, or counted as already here (TICKET-041)', () => {
+  const { first, second } = mergeTwice(
+    storeOf([]),
+    read([], [{ ...custom('Mine'), capo: 2 }, { ...custom('Mine'), capo: 5 }, { ...STANDARD, capo: 2 }]),
+  );
+  expect(first.customTunings).toStrictEqual([custom('Mine')]);
+  expect(first.already).toBe(2);
+  expect(second.customTunings).toStrictEqual([custom('Mine')]);
+  expect(second.already).toBe(3);
+});
+
+test('favorites with a capo survive export and import, and the capo alone makes a different view (TICKET-041)', () => {
+  const capo = (n: number) => fav('a', 'C', { tuning: { ...STANDARD, capo: n } });
+  const store = storeOf([capo(2)]);
+  expect(mergeBackup(storeOf([]), parseBackup(backupText(store))!).favorites).toStrictEqual([capo(2)]);
+
+  const { first, second } = mergeTwice(store, read([capo(2), capo(3), fav('a', 'C')]));
+  expect(first.favorites.map((f) => f.tuning.capo)).toEqual([2, 3, undefined]);
+  expect(first.already).toBe(1);
+  expect(second.added.favorites).toBe(0);
+});
+
+test('a backup entry with a capo or an Identify fret out of range is skipped and counted (TICKET-041)', () => {
+  const beyond = fav('b', 'C', {
+    tuning: { ...STANDARD, capo: 5 },
+    content: { kind: 'identify', frets: [null, 3, 2, 0, 1, 20] },
+    window: undefined,
+  });
+  const backup = read([fav('a', 'C', { tuning: { ...STANDARD, capo: 12 } }), beyond], [{ ...custom('Mine'), capo: 0 }]);
+  expect(backup).toStrictEqual({ favorites: [], customTunings: [], skipped: 3 });
 });
 
 // What "the same content" means (TICKET-045, D01).

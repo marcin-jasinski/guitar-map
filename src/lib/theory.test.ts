@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   CHORDS,
   CHORD_GROUPS,
+  PRESET_TUNINGS,
   ROOTS,
   SCALES,
   SCALE_GROUPS,
@@ -12,6 +13,8 @@ import {
   diatonicTriads,
   freq,
   fretMidi,
+  instrumentFor,
+  lastFret,
   menuRoot,
   midiOf,
   notePc,
@@ -19,7 +22,10 @@ import {
   requiredTones,
   scaleNotes,
   scalesFor,
+  shapeRoot,
   spell,
+  tuningTitle,
+  withCapo,
 } from './theory';
 
 const names = (ns: { name: string }[]) => ns.map((n) => n.name);
@@ -390,6 +396,9 @@ describe('pitch, tuning and audio frequency (§6)', () => {
     expect(midiOf({ note: 'C', octave: 4 })).toBe(60);
     expect(midiOf({ note: 'A', octave: 4 })).toBe(69);
     expect(midiOf({ note: 'E', octave: 2 })).toBe(40);
+    // The low strings of a bass (TICKET-043).
+    expect(midiOf({ note: 'B', octave: 0 })).toBe(23);
+    expect(midiOf({ note: 'E', octave: 1 })).toBe(28);
   });
 
   test('A4 = 440 Hz', () => {
@@ -415,5 +424,78 @@ describe('pitch, tuning and audio frequency (§6)', () => {
     expect(fretMidi(dropD, 0, 0)).toBe(38);
     expect(fretMidi(dropD, 0, 12)).toBe(50);
     expect(fretMidi(dropD, 1, 5)).toBe(50);
+  });
+});
+
+describe('capo (TICKET-041)', () => {
+  const standard = PRESET_TUNINGS[0];
+
+  test('frets count from the capo, so with capo 2 the open low E sounds F♯2', () => {
+    expect(fretMidi({ ...standard, capo: 2 }, 0, 0)).toBe(42);
+    expect(fretMidi({ ...standard, capo: 2 }, 0, 3)).toBe(45);
+    expect(fretMidi(standard, 0, 0)).toBe(40);
+  });
+
+  test('the last fret is 24 less the capo', () => {
+    expect(lastFret(standard)).toBe(24);
+    expect(lastFret({ ...standard, capo: 5 })).toBe(19);
+    expect(lastFret({ ...standard, capo: 11 })).toBe(13);
+  });
+
+  test('a capo is put on, changed and taken off without touching the strings, and none is no field', () => {
+    expect(withCapo(standard, 2)).toStrictEqual({ ...standard, capo: 2 });
+    expect(withCapo({ ...standard, capo: 2 }, 5)).toStrictEqual({ ...standard, capo: 5 });
+    expect(withCapo({ ...standard, capo: 2 }, 0)).toStrictEqual(standard);
+    expect(withCapo({ ...standard, capo: 2 }, undefined)).toStrictEqual(standard);
+    expect(standard).not.toHaveProperty('capo');
+  });
+
+  test('the shape root is the sounding root less the capo, spelled as in tunings', () => {
+    expect(shapeRoot('A', 2)).toBe('G');
+    expect(shapeRoot('C', 1)).toBe('B');
+    expect(shapeRoot('C', 2)).toBe('B♭');
+    expect(shapeRoot('D♯', 11)).toBe('E');
+    // A progression can pass a root that is not in `ROOTS`.
+    expect(shapeRoot('C♭', 2)).toBe('A');
+    expect(shapeRoot('E♯', 1)).toBe('E');
+    expect(shapeRoot('E𝄫', 2)).toBe('C');
+  });
+
+  test('a title names the capo after the tuning, and only when there is one', () => {
+    expect(tuningTitle({ ...standard, capo: 2 })).toBe('Standard — capo 2');
+    expect(tuningTitle({ strings: standard.strings, capo: 11 })).toBe('E A D G B E — capo 11');
+    expect(tuningTitle(standard)).toBe('Standard');
+    expect(tuningTitle({ name: '', strings: standard.strings })).toBe('E A D G B E');
+  });
+});
+
+describe('bass tunings (TICKET-043)', () => {
+  const GUITARS = [
+    'Standard', 'Drop D', 'Half-step down', 'DADGAD', 'Open G', 'Open D', 'All-fourths', '7-string standard',
+  ];
+  const BASSES: [string, number[]][] = [
+    ['Bass — standard', [28, 33, 38, 43]],
+    ['Bass — drop D', [26, 33, 38, 43]],
+    ['Bass — 5-string', [23, 28, 33, 38, 43]],
+    ['Bass — 6-string', [23, 28, 33, 38, 43, 48]],
+  ];
+
+  test('the bass presets come after the guitar ones, whose indices stay', () => {
+    expect(PRESET_TUNINGS.map((t) => t.name)).toEqual([...GUITARS, ...BASSES.map(([name]) => name)]);
+    expect(PRESET_TUNINGS.slice(GUITARS.length).map((t) => t.strings.map(midiOf))).toEqual(BASSES.map(([, midis]) => midis));
+  });
+
+  test('every bass preset is a bass and every other one a guitar, with any capo', () => {
+    PRESET_TUNINGS.forEach((t, i) => {
+      for (let capo = 0; capo <= 11; capo++) {
+        expect(instrumentFor(withCapo(t, capo)), `${t.name}, capo ${capo}`).toBe(i < GUITARS.length ? 'guitar' : 'bass');
+      }
+    });
+  });
+
+  test('G3 as the highest string by pitch, wherever it is, makes a guitar, and F♯3 a bass', () => {
+    const top = (midi: number) => [[28, 33, 38, midi], [midi, 28, 33, 38]].map((m) => instrumentFor({ strings: m.map(pitchFromMidi) }));
+    expect(top(54)).toEqual(['bass', 'bass']);
+    expect(top(55)).toEqual(['guitar', 'guitar']);
   });
 });

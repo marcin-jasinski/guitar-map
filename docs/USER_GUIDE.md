@@ -35,7 +35,7 @@ set yourself, in whatever tuning you play, and quizzes you on the notes and inte
   dominants like `V7/V`), step through it, and jump a chord over to the Chord tab to see its
   shape on the neck. Each chord gets an automatic voicing, read out below the neck; stepping to
   another one with **◄ / ►** pins it to that chord, and **Clear** goes back to automatic. A pinned
-  voicing that no longer fits, after a change of tuning, string count or major/minor, is ignored:
+  voicing that no longer fits, after a change of tuning, capo, string count or major/minor, is ignored:
   the chord gets an automatic voicing and a note below the neck names it. The pin is kept, so it
   comes back when you undo the change.
   You can also type a chord symbol, such as `Dm7`. Common spellings work too: `M7`, `Maj7` or `Δ` for
@@ -47,7 +47,8 @@ set yourself, in whatever tuning you play, and quizzes you on the notes and inte
   muted and `0` is open. **Play** strums the notes you set and is off while every string is muted;
   **Clear** mutes them all. The tab starts from an open C shape, `x-3-2-0-1-0`, in any tuning with six
   strings, and with every string muted in others. Another tuning with as many strings keeps your frets;
-  a change of the string count starts over. The notes always show their names, and clicking one does not
+  a change of the string count starts over. A capo mutes the strings set above its last fret (see
+  [Tuning](#tuning)). The notes always show their names, and clicking one does not
   play it.
   Under the neck, the chord name that fits best is shown large, and any others under **Also**. They are named
   by the notes that sound, so the same frets can have another name in another tuning. "(no 5th)" after a name
@@ -61,8 +62,8 @@ set yourself, in whatever tuning you play, and quizzes you on the notes and inte
   buttons below. Only your first answer counts. After a right one the next question comes by itself; after
   a wrong one the neck shows the right note until you press **Next**. The score shows right answers out of
   all, and the streak counts right answers in a row. **Fret range** sets where the questions come from
-  (frets 0–4, 0–12 or 0–24; 0–12 to begin with), and **Natural notes only** leaves out sharps and flats.
-  Changing the quiz or either setting starts the score over; changing the tuning only brings a new question.
+  (frets 0–4, 0–12 or the whole neck, which is 0–24 without a capo; 0–12 to begin with), and **Natural notes only** leaves out sharps and flats.
+  Changing the quiz or either setting starts the score over; changing the tuning or the capo only brings a new question.
   Clicking a dot plays nothing, since the sound could give the answer away.
   **Find the interval**: the neck shows a root, and you find, say, its ♭3. Click it on the neck, or choose its
   string (1 is the highest) and fret below and press **Check**. Any octave is right; after a wrong answer the
@@ -71,16 +72,17 @@ set yourself, in whatever tuning you play, and quizzes you on the notes and inte
   **Natural notes only**.
   **Hear the interval**: a root and then a higher note are played, with nothing on the neck, and you pick the
   interval from 12 buttons, `♭2` to `8`. **Replay** or the `R` key plays the two notes again, as often as you
-  like, also after your answer; press it too if the first question came while the guitar sounds were still
+  like, also after your answer; press it too if the first question came while the sounds were still
   loading. After your answer the neck shows both notes. **Fret range** sets where the notes come from, and
   there is no **Natural notes only** here either. Changing the quiz or leaving the tab stops the sound. Settings and score are not saved: they
   start over when you leave the tab. There are no favorites or links here.
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
-brings back the view you were on, tuning included; the other tabs start fresh. Practice leaves the
+brings back the view you were on, tuning and capo included; the other tabs start fresh. Practice leaves the
 other tabs as they were, and refreshing on it brings back the last view you had on another tab.
 A chord or scale opened from another tab starts at its first shape or root. A region you dragged on the neck
-stays in force, though, and can clip what opens until you clear it.
+stays in force, though, and can clip what opens until you clear it, change the capo or pick a tuning with
+another number of strings.
 
 ## How much of the neck to show ("Show")
 
@@ -92,9 +94,10 @@ stays in force, though, and can clip what opens until you clear it.
 - **Octaves** — 1–3 octaves up from a root, with faint "ghost" markers showing other places the
   same shape could start; click one to jump there. When no path within normal reach covers the chosen
   octaves, a string may take extra notes.
-- **Whole neck** — every occurrence of every note, all 24 frets, no window.
-- **← / →** (or the arrow keys) step through whichever of the above you're on: window position,
-  chord voicing, or octave-start root.
+- **Whole neck** — every occurrence of every note, up to the last fret (24 without a capo), no window.
+- **◄ / ►** (or the arrow keys) step through whichever of the above you're on: window position,
+  chord voicing, or octave-start root. The window moves the way the arrow points, so on a
+  left-handed neck **►** goes to the lower frets. In a list of voicings or roots, **►** is always the next one.
 
 You can also **drag a rectangle directly on the fretboard** to select a custom region — this is
 a session-only way of looking, not saved with favorites. The Identify tab has none of these
@@ -106,8 +109,8 @@ The same goes for the Practice tab, with its question.
 **SVG** and **PNG**, above the neck on every tab, download it as an image: SVG stays sharp at any
 size, and PNG opens everywhere. The image always holds the whole neck, even the part scrolled out of
 view, with the notes you see now: a dragged region, a voicing or the progression's layers stay as
-they are. Its colours follow your light or dark theme. A title above the neck names what is shown and
-the tuning; on the Progression tab it also names the current chord, and on the
+they are. Its colours follow your light or dark theme. A title above the neck names what is shown,
+the tuning and the capo; on the Progression tab it also names the current chord, and on the
 Identify tab the best chord name comes before the frets. On the Practice tab it names the quiz, never
 the answer. A very long title is cut to fit.
 
@@ -130,23 +133,62 @@ a bass note from outside the chord, the numbers are always the plain ones.
 
 ## Tuning
 
-Pick a preset (standard, drop D, DADGAD, open tunings, 7-string, all-fourths, …) or build a
-custom one: per string, choose a note and octave. Strings are numbered as on the neck: string 1
-is the highest. Any pitch set is accepted — odd tunings get a
+Pick a preset or build a custom tuning. The list has the groups **Guitar** (standard, drop D, DADGAD, open
+tunings, 7-string, all-fourths, …), **Bass** (standard, drop D, 5-string and 6-string) and, once you have
+saved a tuning of your own, **Yours**. In a custom tuning, choose a note and
+octave per string. Strings are numbered as on the neck: string 1 is the highest. Any pitch set is accepted — odd tunings get a
 non-blocking warning, never a block. String count follows the tuning (4–8 strings), so basses
 and 7/8-string guitars work the same way.
 
+On a bass with 4 or 5 strings, three octaves do not fit above every root, so the path may then stop early. A capo
+shortens the neck, so with one the path may stop early on a guitar too. The note range shown for **Octaves** still
+names the full span. Four
+strings cannot sound all five notes of a 6/9 chord: the text below the neck names what a shape leaves out.
+
+A bass sounds like a bass: it plays recordings of an electric bass, and a guitar those of an acoustic guitar. The
+tuning decides, custom ones included: it is a bass if its highest open string is below G3. The bass sounds load
+the first time you use such a tuning. Until "Loading bass sounds…" goes away, the notes you play are silent. If the sounds of an instrument fail to
+download, its loading line stays and it is silent until you refresh the page.
+
+**Capo**, under the tuning on every tab, puts a capo on fret 1 to 11, or none. It stays on when you choose
+or edit a tuning. With a capo:
+
+- Frets are counted from the capo, as in tabs: fret 0 is the capo, and an open string sounds as many
+  semitones higher as the capo's fret. The neck shows a bar labelled "Capo 2" there and the sounding notes of the
+  open strings. The inlays stay where they are on the guitar.
+- The root you pick is the one that sounds. With capo 2, an A major chord can be held as `3-2-0-0-0-3`, the
+  open G shape. The heading of the Scale, Chord and Arpeggio tabs names that shape too, as in
+  `A · G shape, capo 2`, and the chord list of the Progression tab shows it beside each chord: `Am7`, `Gm7 shape`.
+  Favorites and exported images are named by the sounding chord alone, with the capo.
+- The neck is shorter: it ends at fret 24 minus the capo, so at fret 19 with capo 5. Nothing is shown or
+  played beyond it.
+
+Changing the capo moves the position window back onto the neck if it reaches past the end, goes back to the first
+voicing or octave root, and clears a region you dragged. Some things depend on where the neck ends:
+
+- **Identify** mutes the strings set above the new last fret, also while another tab is open. The other frets stay.
+  Removing the capo does not bring the muted strings back.
+- A **pinned voicing** on the Progression tab that no longer fits is ignored but kept, so it comes back when you remove the capo.
+- **Practice** offers the shorter whole neck as its longest range, such as 0–19 with capo 5. If you were on the whole neck, you
+  stay on it, and the score is kept.
+
+**Left-handed neck**, under the capo on every tab, mirrors the neck: the nut is on the right and the
+frets run left, with the strings in the same order from top to bottom. On a screen too narrow for the
+whole neck, the neck starts at its nut. Frets written as text, such as `x-3-2-0-1-0`, still go from the
+lowest string to the highest. The setting is yours, not part of a view: this browser remembers it, and
+favorites, links and backups neither hold nor change it.
+
 ## Favorites
 
-**Save** captures the whole current view — tuning, what's selected, the window/label
+**Save** captures the whole current view — tuning, capo, what's selected, the window/label
 state — so **Load** restores it exactly. Loading also clears a custom region dragged on the neck
 and stops any playback. Rename or delete from the favorites panel. A view of
 the Identify tab is saved under its best chord name, frets and tuning, such as `C (x-3-2-0-1-0) — Standard`, or
 under the frets and tuning alone if no name fits. Custom
 tunings you build are also remembered on their own, so they reappear in the tuning picker even
-without saving a favorite.
+without saving a favorite. They are kept without the capo: a favorite or link brings back its own capo, or none.
 
-**Copy link**, beside **Save**, copies a link that holds the same view: tuning, what's selected, and
+**Copy link**, beside **Save**, copies a link that holds the same view: tuning, capo, what's selected, and
 the window/label state. The whole view is in the link itself, so nothing is uploaded, and copying
 changes neither your favorites nor your custom tunings. A custom region dragged on the neck is not
 part of the link. If the browser does not allow copying, the link appears selected in a box below
@@ -187,8 +229,11 @@ them, and they are not saved with favorites or links:
   number takes effect when you press Enter or leave the field; one outside the range becomes the nearest
   allowed tempo.
 
-A change made while a run repeats, whether to the tempo, **↑↓**, the notes shown or the tuning, is heard
+A change made while a run repeats, whether to the tempo, **↑↓**, the notes shown, the tuning or the capo, is heard
 from the next lap. If no notes are left to play, playback ends with the lap under way.
+
+A switch between a guitar and a bass tuning, here or in a progression, is also heard from the next lap. That lap is
+silent until the new sounds have loaded; the time and the highlighted chord go on, and the sound joins in.
 
 **Play progression** plays the chords in time, and the highlighted chord follows the sound. A chord
 longer than a bar is strummed again at every bar's length. With **⟳** on, the progression repeats
@@ -212,7 +257,7 @@ Three switches under Play make it a metronome. They are not saved with favorites
 For a plain metronome, switch **⟳** and **Click** on and **Chords** off, then press Play.
 
 **Click** and **Chords** act from the next beat or strum, and **Count-in** the next time you press Play.
-Changes to tempo, beats per bar, lengths, chords or voicings are heard from the next lap. Tempo, beats per
+Changes to tempo, beats per bar, lengths, chords, voicings, tuning or capo are heard from the next lap. Tempo, beats per
 bar and lengths are saved with favorites and links; loading a preset keeps the tempo and beats per bar.
 
 **Stop** cuts a scale, arpeggio or progression at once, including what is still sounding, and so
@@ -220,8 +265,9 @@ does switching tabs or loading a favorite. Notes and chords you click yourself r
 
 ## Keyboard
 
-- **← / →** — nudge the current position/voicing/octave-root, same as the on-screen arrows.
-  (Ignored on the Identify and Practice tabs, and while a text input, select, or textarea has focus.)
+- **← / →** — nudge the current position/voicing/octave-root, same as the on-screen arrows. The position
+  moves the way the arrow points, also on a left-handed neck.
+  (Ignored on the Identify and Practice tabs, and while an input (a checkbox too), a select or a textarea has focus.)
 - **Tab**, then **Enter** or **Space** — play the note you are on, or on the Identify tab mute its
   string, which moves you to that string's menu. On the Practice tab it plays nothing.
 - **Enter** — on the Practice tab, pick the answer you are on, and after a wrong answer go to the next

@@ -6,10 +6,10 @@
  */
 import {
   CHORDS,
-  LAST_FRET,
   chordNotes,
   chordSymbol,
   fretMidi,
+  lastFret,
   note,
   notePc,
   requiredTones,
@@ -460,7 +460,8 @@ const transition = (tuning: Tuning, aF: (number | null)[], aG: number[], bF: (nu
 export function pinFits(tuning: Tuning, key: Key, chord: Chord): boolean {
   const { pin } = chord;
   if (!pin || pin.length !== tuning.strings.length) return false;
-  if (!pin.every((f) => f === null || (Number.isInteger(f) && f >= 0 && f <= LAST_FRET))) return false;
+  const last = lastFret(tuning);
+  if (!pin.every((f) => f === null || (Number.isInteger(f) && f >= 0 && f <= last))) return false;
   const tones = new Set(chordNotesOf(key, chord).map((n) => n.pc));
   const sounded = pin.flatMap((f, s) => (f === null ? [] : [mod(fretMidi(tuning, s, f), 12)]));
   return sounded.every((pc) => tones.has(pc)) && sounded.includes(notePc(chordRoot(key, chord)));
@@ -527,7 +528,8 @@ export const keyShift = (oldRoot: string, newRoot: string) => wrap12(notePc(newR
  */
 export function shiftPins(prog: Progression, shift: number, tuning: Tuning): number[] {
   const dropped: number[] = [];
-  const fits = (frets: (number | null)[]) => frets.every((f) => f === null || (f >= 0 && f <= LAST_FRET));
+  const last = lastFret(tuning);
+  const fits = (frets: (number | null)[]) => frets.every((f) => f === null || (f >= 0 && f <= last));
   prog.chords.forEach((ch, i) => {
     if (!ch.pin) return;
     const pin = ch.pin;

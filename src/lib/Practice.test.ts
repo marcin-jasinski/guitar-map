@@ -96,3 +96,15 @@ test('the unanswered page of "Hear the interval" is the same whatever the questi
   expect(html).not.toContain('Natural notes only');
   expect(markup(() => 0)).not.toContain('>Replay<');
 });
+
+test('with a capo the third range is the whole shortened neck (TICKET-041)', () => {
+  const ranges = (capo?: number) => {
+    const tuning = { ...PRESET_TUNINGS[0], capo };
+    const html = render(Practice, { props: { tuning, rng: () => 0 } }).body.replace(/<!--.*?-->/g, '');
+    const group = html.match(/<div[^>]*aria-label="Fret range".*?<\/div>/s)![0];
+    return [...group.matchAll(/<button[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]);
+  };
+  expect(ranges()).toEqual(['0–4', '0–12', '0–24']);
+  expect(ranges(5)).toEqual(['0–4', '0–12', '0–19']);
+  expect(ranges(11)).toEqual(['0–4', '0–12', '0–13']);
+});

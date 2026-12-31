@@ -1,30 +1,39 @@
 /**
- * Guitar tone via Tone.js `Tone.Sampler` (TICKET-028): a handful of recorded notes
- * pitch-shifted across the whole range, so notes sound like a guitar, not a synth.
+ * Guitar and bass tone via Tone.js `Tone.Sampler` (TICKET-028, TICKET-043): a handful of recorded
+ * notes pitch-shifted across the whole range, so notes sound like the instrument, not a synth.
  *
  * The library and the samples are **dynamically imported on first sound**, so neither
- * lands in the initial bundle. The three exports stay synchronous-looking and
- * fire-and-forget — the load is awaited *inside*, off a module-level promise — so no
+ * lands in the initial bundle; each instrument's samples wait until it is first used.
+ * The exports stay synchronous-looking and fire-and-forget — the load is awaited *inside*, off a module-level promise — so no
  * call site changes. Notes triggered before the sampler is ready are **dropped, not
  * queued**: a scale that plays half a second late is worse than one that needs a
  * second click.
  */
-import { freq } from './theory';
+import { freq, type Instrument } from './theory';
 import type { Lap } from './transport';
 
 // One recorded note every few semitones; the Sampler pitch-shifts to fill the gaps —
 // a few samples per few octaves, not one per fret.
-const SAMPLES: Record<string, string> = {
-  D2: 'D2.mp3',
-  G2: 'G2.mp3',
-  C3: 'C3.mp3',
-  F3: 'F3.mp3',
-  A3: 'A3.mp3',
-  D4: 'D4.mp3',
-  G4: 'G4.mp3',
-  D5: 'D5.mp3',
+const SAMPLES: Record<Instrument, { baseUrl: string; urls: Record<string, string> }> = {
+  guitar: {
+    baseUrl: `${import.meta.env.BASE_URL}samples/guitar-acoustic/`,
+    urls: {
+      D2: 'D2.mp3',
+      G2: 'G2.mp3',
+      C3: 'C3.mp3',
+      F3: 'F3.mp3',
+      A3: 'A3.mp3',
+      D4: 'D4.mp3',
+      G4: 'G4.mp3',
+      D5: 'D5.mp3',
+    },
+  },
+  bass: {
+    baseUrl: `${import.meta.env.BASE_URL}samples/bass-electric/`,
+    // G3 is the long file, because it serves every higher note.
+    urls: { 'C#1': 'Cs1.mp3', G1: 'G1.mp3', 'C#2': 'Cs2.mp3', G2: 'G2.mp3', 'C#3': 'Cs3.mp3', G3: 'G3.mp3' },
+  },
 };
-const BASE_URL = `${import.meta.env.BASE_URL}samples/guitar-acoustic/`;
 
 // Timings tuned by ear in the Web Audio version — carried over unchanged, not
 // re-derived (§5): the strum staggers low→high, the sequence steps and rings.
@@ -64,8 +73,9 @@ type Transport = {
 type Draw = { schedule(cb: () => void, time: number): unknown };
 
 /** Where a run plays (TICKET-033). `cut` fades it out for good: notes already handed to
- *  Web Audio cannot be taken back, so an output is discarded, never faded back in. */
-type Output = { sampler: Sampler; click(time: number, accent: boolean): void; cut(): void };
+ *  Web Audio cannot be taken back, so an output is discarded, never faded back in.
+ *  `sampler` gives nothing until the samples of that instrument are ready. */
+type Output = { sampler(i: Instrument): Sampler | undefined; click(time: number, accent: boolean): void; cut(): void };
 
 const CUT_FADE = 0.04;
 /** Well after the fade, so nothing is disconnected while it can still be heard. */
@@ -80,8 +90,13 @@ const CLICK_ATTACK = 0.001;
 const CLICK_HOLD = 0.01;
 const CLICK_DECAY = 0.04;
 
-/** Notes and chords the player clicks: Stop leaves them ringing. */
-let sampler: Sampler | undefined;
+/** What the tuning asks for now; see `setInstrument`. */
+let instrument: Instrument = 'guitar';
+/** Notes and chords the player clicks: Stop leaves them ringing, and so does another instrument.
+ *  An instrument is here once its samples are ready. */
+const samplers: Partial<Record<Instrument, Sampler>> = {};
+/** Downloads an instrument's samples, once. Set when the library has started. */
+let loadSamples: ((i: Instrument) => void) | undefined;
 let newOutput: (() => Output) | undefined;
 /** The latest run's output. It outlives a run that ends by itself, whose last note rings out. */
 let output: Output | undefined;
@@ -90,7 +105,7 @@ let draw: Draw | undefined;
 let now: (() => number) | undefined;
 let loadingPromise: Promise<void> | undefined;
 
-/** Reactive flags: *why* the first click made no sound, and whether a run
+/** Reactive flags: *why* the first click made no sound (the current instrument is loading), and whether a run
  *  is still going (so its Play button can offer Stop). */
 export const audioStatus = $state({ loading: false, sequencing: false });
 
@@ -101,17 +116,26 @@ function ensureLoaded(): void {
   loadingPromise = (async () => {
     const Tone = await import('tone');
     await Tone.start(); // the audio context may only start on a user gesture
-    // Downloaded once, then shared by every sampler.
-    const buffers = new Tone.ToneAudioBuffers({ urls: SAMPLES, baseUrl: BASE_URL });
-    await Tone.loaded();
-    const newSampler = () =>
-      new Tone.Sampler({ urls: Object.fromEntries(Object.keys(SAMPLES).map((n) => [n, buffers.get(n)])) });
+    // Downloaded once per instrument, then shared by every sampler of it.
+    const buffers: Partial<Record<Instrument, InstanceType<typeof Tone.ToneAudioBuffers>>> = {};
+    const newSampler = (i: Instrument) =>
+      new Tone.Sampler({ urls: Object.fromEntries(Object.keys(SAMPLES[i].urls).map((n) => [n, buffers[i]!.get(n)])) });
+    loadSamples = (i) => {
+      // Its own `onload`, not `Tone.loaded()`: that waits for the other instrument too.
+      buffers[i] ??= new Tone.ToneAudioBuffers({
+        ...SAMPLES[i],
+        onload() {
+          samplers[i] = newSampler(i).toDestination();
+          if (i === instrument) audioStatus.loading = false;
+        },
+      });
+    };
     newOutput = () => {
       const gain = new Tone.Gain().toDestination();
-      const s = newSampler().connect(gain);
+      const made: Partial<Record<Instrument, InstanceType<typeof Tone.Sampler>>> = {};
       const clicks = new Tone.Gain(CLICK_LEVEL).connect(gain);
       return {
-        sampler: s,
+        sampler: (i) => samplers[i] && (made[i] ??= newSampler(i).connect(gain)),
         click(time, accent) {
           const blip = new Tone.ToneOscillatorNode({
             frequency: accent ? ACCENT_HZ : CLICK_HZ,
@@ -124,7 +148,7 @@ function ensureLoaded(): void {
         cut() {
           gain.gain.rampTo(0, CUT_FADE, Tone.immediate()); // now() would add the lookahead
           setTimeout(() => {
-            s.dispose();
+            for (const s of Object.values(made)) s.dispose();
             clicks.dispose();
             gain.dispose();
           }, DISPOSE_AFTER_MS);
@@ -134,18 +158,35 @@ function ensureLoaded(): void {
     now = () => Tone.now();
     transport = Tone.getTransport();
     draw = Tone.getDraw();
-    sampler = newSampler().toDestination();
-    audioStatus.loading = false;
+    loadSamples(instrument);
   })();
 }
 
 /** Start loading on the first gesture of any kind, so the first Play has a sampler. */
 export const preloadAudio = ensureLoaded;
 
-/** Kick the load, then run `fn` only if the sampler is ready — else drop the note. */
+/**
+ * Tells which instrument the tuning asks for (TICKET-043). Clicked notes change at once, a run from
+ * its next lap. Before the first gesture nothing is loaded: a link can change the tuning without one.
+ */
+export function setInstrument(next: Instrument): void {
+  instrument = next;
+  audioStatus.loading = !!loadingPromise && !samplers[next];
+  loadSamples?.(next);
+}
+
+/** Kick the load, then run `fn` only if the current instrument is ready — else drop the note. */
 function withSampler(fn: (s: Sampler, now: number) => void): void {
   ensureLoaded();
+  const sampler = samplers[instrument];
   if (sampler && now) fn(sampler, now());
+}
+
+/** What one lap of a run plays through: the instrument of the moment, kept for the whole lap. Asked
+ *  at each note, so notes are dropped until the samples are ready and then join in, in time. */
+function lapVoice(run: Output): Sampler {
+  const i = instrument;
+  return { triggerAttackRelease: (hz, dur, time) => run.sampler(i)?.triggerAttackRelease(hz, dur, time) };
 }
 
 export const playNote = (midi: number) => withSampler((s, t) => scheduleNote(s, t, midi));
@@ -182,9 +223,10 @@ export const playSequence = (lap: () => Run, loop: () => boolean) =>
     stopSequence();
     const first = lap();
     if (!first.midis.length) return;
-    const { sampler: s } = (output = newOutput!());
+    const run = (output = newOutput!());
     /** `start` is on the Transport's clock, `now` is the same moment on the audio clock. */
     const playLap = ({ midis, gap, closes }: Run, start: number, now: number) => {
+      const s = lapVoice(run);
       // The next lap's first note takes the closing note's place. A lone note closes nothing:
       // without it the lap would have no length.
       const shared = closes && midis.length > 1;
@@ -240,12 +282,13 @@ export const playProgression = (nextLap: () => PlannedLap, toggles: () => Toggle
         audioStatus.sequencing = false;
         return;
       }
+      const s = lapVoice(run);
       for (const { time, beat, accent, chord, ring } of events) {
         const play = (at: number) => {
           const { click, chords } = toggles();
           if (click || beat < 1) run.click(at, accent);
           if (chord === undefined) return;
-          if (chords) scheduleStrum(run.sampler, at, midis[chord], ring);
+          if (chords) scheduleStrum(s, at, midis[chord], ring);
           // After Stop the frame may still come, and the step is no longer this run's to move.
           draw!.schedule(() => output === run && onStep(chord), at);
         };
