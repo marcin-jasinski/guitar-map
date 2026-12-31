@@ -7,6 +7,7 @@
     midiOf,
     pitchFromMidi,
     tuningWarnings,
+    withCapo,
     type Pitch,
     type Tuning,
   } from './theory';
@@ -28,9 +29,10 @@
       .reverse(),
   );
 
+  // The capo stays on through every change of the strings (TICKET-041).
   const set = (strings: Pitch[]) => {
     saved = '';
-    tuning = { name: undefined, strings };
+    tuning = withCapo({ name: undefined, strings }, tuning.capo);
   };
 
   function edit(i: number, patch: Partial<Pitch>) {
@@ -60,7 +62,7 @@
   value={label}
   onchange={(e) => {
     const found = all.find((t) => (t.name || autoLabel(t)) === e.currentTarget.value);
-    if (found) tuning = structuredClone($state.snapshot(found));
+    if (found) tuning = withCapo(structuredClone($state.snapshot(found)), tuning.capo);
   }}
 >
   {#each all as t}
@@ -71,6 +73,18 @@
     <option value={label}>{label} (unsaved)</option>
   {/if}
 </select>
+
+<div class="row capo">
+  <label for="capo">Capo</label>
+  <select
+    id="capo"
+    value={String(tuning.capo ?? 0)}
+    onchange={(e) => (tuning = withCapo(tuning, Number(e.currentTarget.value)))}
+  >
+    <option value="0">None</option>
+    {#each { length: 11 } as _, i}<option value={String(i + 1)}>{i + 1}</option>{/each}
+  </select>
+</div>
 
 <label class="check">
   <input type="checkbox" checked={isLefty()} onchange={(e) => setLefty(e.currentTarget.checked)} />
@@ -146,5 +160,6 @@
   .note { color: var(--muted); font-size: 0.72rem; margin: 8px 0 0; line-height: 1.35; }
   .saved { color: var(--c-triad); font-size: 0.72rem; margin: 8px 0 0; line-height: 1.35; }
   .row input { flex: 1; min-width: 0; }
+  .capo { font-size: 0.82rem; }
   .check { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 0.82rem; }
 </style>

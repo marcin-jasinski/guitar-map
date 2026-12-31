@@ -51,7 +51,7 @@ interval formula and a tuning definition.
 | `src/lib/Practice.svelte` | The Practice tab, with the quizzes "Name the note", "Find the interval" and "Hear the interval": the quiz picker, the question on the neck or, for the last, played as a run that `stopSequence` cuts, the answer buttons or the string and fret selects, the settings, the score, and the timer and focus between questions. The rules are in `quiz.ts`. Its state lasts only while the tab is open, and it offers no favorites or links. |
 | `src/lib/ScalesThatFit.svelte` | The "Scales that fit" list of the Chord tab (one chord) and the Arpeggio tab: what `scalesFor` in `theory.ts` returns, the first 5 until "Show all". An entry opens its scale on the Scale tab, on the chord's root taken through `menuRoot`. |
 | `src/lib/ChordNames.svelte` | The chord matches of the Identify tab, under the neck: the best one large, the others as "also", each opening in the Chord tab; or what is missing for a name. On paper only the best name stays. |
-| `src/lib/TuningPicker.svelte` | Preset + custom tuning selection, the custom tuning builder, and the "Left-handed neck" checkbox, here because every tab shows this component. |
+| `src/lib/TuningPicker.svelte` | Preset + custom tuning selection, the custom tuning builder, the "Capo" select and the "Left-handed neck" checkbox, here because every tab shows this component. Every change of the strings keeps the capo, through `withCapo` in `theory.ts`. |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. Its Export and Import buttons save and merge a backup file. |
 
 Data flow is one-directional: `App.svelte` holds the selection state (`content`, `tuning`,
@@ -94,7 +94,9 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   saved view that embeds a tuning carries it. Frets are *relative to the capo*, as in tabs: fret 0 is the
   capo, `fretMidi` adds it to the open string, and `lastFret(tuning)`, `24 - capo`, is the last fret that
   shapes, paths and pins may use. The picked root is always the *sounding* one: with capo 2, an A major
-  chord is held as a G shape. `midiOf` and `Tuning.strings` are about the open strings and know no capo
+  chord is held as a G shape. `midiOf` and `Tuning.strings` are about the open strings and know no capo.
+  Changing it goes through `App.svelte`'s `setTuning` on every tab, which clamps the window to `lastFret(tuning)`,
+  resets the voicing or octave step and clears a dragged region; a plain tuning change does none of these
   ([TICKET-041](wayfinder/tickets/041-capo.md)).
 - **Voicing** — one playable fingering of a single chord, found by a pruned search over a
   5-fret window and scored by completeness, root-in-bass, and hand span/finger count. A single

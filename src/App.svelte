@@ -9,7 +9,6 @@
   import { audioStatus, playNote, playSequence, preloadAudio, stopSequence, strum } from './lib/audio.svelte';
   import {
     CHORD_GROUPS,
-    LAST_FRET,
     PRESET_TUNINGS,
     ROOTS,
     SCALE_GROUPS,
@@ -179,7 +178,7 @@
 
   // The window clamps to the neck; near an edge the clicked fret stays inside it
   // but may not be dead-centre (§4).
-  const clamp = (start: number) => Math.max(0, Math.min(LAST_FRET + 1 - win.width, start));
+  const clamp = (start: number) => Math.max(0, Math.min(lastFret(tuning) + 1 - win.width, start));
   const center = (fret: number) => (win.startFret = clamp(fret - Math.floor(win.width / 2)));
 
   // Whether ◄ ► step through a list; failing that, they move the window.
@@ -225,11 +224,20 @@
 
   /** Every change of the tuning comes through here. Identify holds one fret per string, so
    *  another string count takes it back to its default (TICKET-036), and a capo mutes the strings
-   *  set above the new last fret (TICKET-041), parked or not. In the same update, not in an
-   *  effect: a view that does not fit must never be drawn or saved. */
+   *  set above the new last fret (TICKET-041), parked or not. Another capo also moves the window
+   *  onto the neck that is left, whatever tab is open, starts the step over and clears a dragged
+   *  region, which may reach past the last fret. In the same update, not in an effect: a view
+   *  that does not fit must never be drawn or saved. */
   function setTuning(next: Tuning) {
     const recount = next.strings.length !== tuning.strings.length;
+    const recapo = next.capo !== tuning.capo;
     tuning = next;
+    if (recapo) {
+      win.startFret = clamp(win.startFret);
+      resetStep();
+      selection = null;
+      progressionTab?.reset();
+    }
     if (recount) {
       delete stash.identify;
       if (content.kind === 'identify') content = defaultContent('identify');

@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'vitest';
 import { render } from 'svelte/server';
 import TuningPicker from './TuningPicker.svelte';
 import { setLefty, store } from './store.svelte';
-import { PRESET_TUNINGS } from './theory';
+import { PRESET_TUNINGS, type Tuning } from './theory';
 
 afterEach(() => {
   delete store.settings;
@@ -63,4 +63,19 @@ test('the "Left-handed neck" checkbox is under the tuning select and shows the s
   expect(store).not.toHaveProperty('settings');
   setLefty(true);
   expect(checkbox()).toContain('checked');
+});
+
+test('the "Capo" select is under the tuning select, offers None and 1 to 11, and shows the capo (TICKET-041)', () => {
+  const capo = (tuning: Tuning) => {
+    const { body } = grid(tuning);
+    expect(body).toMatch(/<label for="capo"[^>]*>Capo<\/label>/);
+    const [select] = body.match(/<select id="capo"[^]*?<\/select>/)!;
+    expect(body.indexOf(select)).toBeGreaterThan(body.indexOf('aria-label="Tuning preset"'));
+    expect(body.indexOf(select)).toBeLessThan(body.indexOf('<details'));
+    const options = [...select.matchAll(/<option value="(\d+)"([^>]*)>([^<]*)/g)];
+    expect(options.map((m) => m[3])).toEqual(['None', ...Array.from({ length: 11 }, (_, i) => String(i + 1))]);
+    return options.filter((m) => m[2].includes('selected')).map((m) => m[3]);
+  };
+  expect(capo(PRESET_TUNINGS[0])).toEqual(['None']);
+  expect(capo({ ...PRESET_TUNINGS[0], capo: 11 })).toEqual(['11']);
 });

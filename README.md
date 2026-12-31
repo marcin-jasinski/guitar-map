@@ -2,8 +2,8 @@
 
 Find scale, chord and arpeggio shapes across arbitrary guitar tunings. Every shape is
 computed client-side from an interval formula plus a tuning definition, so standard,
-all-fourths, DADGAD and any custom tuning work from the same engine — no per-tuning
-authoring.
+all-fourths, DADGAD and any custom tuning, with or without a capo, work from the same engine — no
+per-tuning authoring.
 
 Six tabs — **Scale**, **Chord**, **Arpeggio**, **Progression**, **Identify**, **Practice** — share one fretboard:
 pick a root/key, or on Identify set the frets yourself and get the chord's name, see the shape drawn (with diatonic triad or seventh and multi-chord-overlay highlighting), hear
@@ -42,7 +42,7 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render with the position window in place |
 | `src/lib/Progression.svelte` | Progression tab UI |
 | `src/lib/Practice.svelte` | Practice tab UI |
-| `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and builder |
+| `src/lib/TuningPicker.svelte` | Preset + custom tuning selection and builder, the capo, and the left-handed setting |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, "Copy link" to the current view, and backup export and import |
 | `src/lib/ScalesThatFit.svelte` | The list of scales that fit a chord, on the Chord and Arpeggio tabs |
 | `src/lib/ChordNames.svelte` | The chord names that fit the frets, on the Identify tab |

@@ -248,4 +248,22 @@ test('a capo that arrives before Identify was ever left mutes too, and removing 
   await expect(shape(app)).toHaveText('19-3-2-0-1-x');
   await expect(fretOf(app, 1)).toHaveValue('');
   await expect(fretOf(app, 1).locator('option')).toHaveCount(26);
+
+  // The same with the "Capo" select, on the tab itself.
+  const capo = app.getByLabel('Capo', { exact: true });
+  await fretOf(app, 1).selectOption('22');
+  await expect(shape(app)).toHaveText('19-3-2-0-1-22');
+  await capo.selectOption('5');
+  await expect(fretOf(app, 1)).toHaveValue('');
+  await expect(fretOf(app, 5)).toHaveValue('3');
+  await expect(shape(app)).toHaveText('19-3-2-0-1-x');
+  await expect
+    .poll(() => app.evaluate(() => JSON.parse(localStorage.getItem('guitar-map/session') ?? 'null')))
+    .toMatchObject({ tuning: { capo: 5 }, content: { kind: 'identify', frets: [19, 3, 2, 0, 1, null] } });
+  await app.reload();
+  await expect(capo).toHaveValue('5');
+  await expect(shape(app)).toHaveText('19-3-2-0-1-x');
+  await capo.selectOption('None');
+  await expect(fretOf(app, 1).locator('option')).toHaveCount(26);
+  await expect(shape(app)).toHaveText('19-3-2-0-1-x');
 });

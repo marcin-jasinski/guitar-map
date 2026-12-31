@@ -1,7 +1,7 @@
 ---
 id: P6-07
 title: 'Add the "Capo" select on every tab'
-status: ready
+status: done
 plan_tasks: [6.3, 6.4]
 decisions: [D02]
 spec: []
@@ -55,16 +55,16 @@ Brief: `wayfinder/tickets/041-capo.md`. In place: `Tuning.capo?: number`, `lastF
 - A plain tuning change, without a capo change, keeps the window, step and region as today.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-041): the select is on all six tabs with None and 1–11. Choosing a preset, editing a string, adding or removing one and "Save tuning" keep the capo.
-- [ ] AC2 (TICKET-041, in the browser): standard tuning, capo 2: the A major chord reads `3-2-0-0-0-3`, and its open low E, set on Identify or drawn on the whole neck, sounds F♯2.
-- [ ] AC3 (TICKET-041): changing the capo re-clamps the window with `lastFret(tuning)` and resets the voicing or octave step, also when it is changed on Progression, Identify or Practice.
-- [ ] AC4 (Q07, in the browser): with the window at frets 20–24, a capo of 5 chosen on another tab leaves the window at 15–19, and a refresh brings that view back and not the default.
-- [ ] AC5 (TICKET-041, in the browser): saving a favorite with a capo and loading it restores the capo, and the tuning list gets no new entry.
-- [ ] AC6 (D02, in the browser): with 22 on one Identify string and a low fret on another, capo 5 gives `×` and leaves the other; a refresh keeps this; with None again the string still reads `×`.
-- [ ] AC7: a dragged region is cleared by a capo change on the sidebar tabs and on Progression.
-- [ ] AC8 (TICKET-041): with capo 5 nothing is drawn, searched or played above fret 19 on any tab. Without a capo all existing tests pass unmodified.
-- [ ] AC9 (brief, "Done when"): `docs/USER_GUIDE.md` describes the capo (relative frets, sounding roots, the shorter neck, what happens to Identify frets, pins and Practice ranges) and corrects "all 24 frets", "0–24" and similar. `CONTEXT.md` and, where it changes, `README.md` match. Task 6.3 is ticked in `docs/plan.md`.
-- [ ] AC10: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-041): the select is on all six tabs with None and 1–11. Choosing a preset, editing a string, adding or removing one and "Save tuning" keep the capo.
+- [x] AC2 (TICKET-041, in the browser): standard tuning, capo 2: the A major chord reads `3-2-0-0-0-3`, and its open low E, set on Identify or drawn on the whole neck, sounds F♯2.
+- [x] AC3 (TICKET-041): changing the capo re-clamps the window with `lastFret(tuning)` and resets the voicing or octave step, also when it is changed on Progression, Identify or Practice.
+- [x] AC4 (Q07, in the browser): with the window at frets 20–24, a capo of 5 chosen on another tab leaves the window at 15–19, and a refresh brings that view back and not the default.
+- [x] AC5 (TICKET-041, in the browser): saving a favorite with a capo and loading it restores the capo, and the tuning list gets no new entry.
+- [x] AC6 (D02, in the browser): with 22 on one Identify string and a low fret on another, capo 5 gives `×` and leaves the other; a refresh keeps this; with None again the string still reads `×`.
+- [x] AC7: a dragged region is cleared by a capo change on the sidebar tabs and on Progression.
+- [x] AC8 (TICKET-041): with capo 5 nothing is drawn, searched or played above fret 19 on any tab. Without a capo all existing tests pass unmodified.
+- [x] AC9 (brief, "Done when"): `docs/USER_GUIDE.md` describes the capo (relative frets, sounding roots, the shorter neck, what happens to Identify frets, pins and Practice ranges) and corrects "all 24 frets", "0–24" and similar. `CONTEXT.md` and, where it changes, `README.md` match. Task 6.3 is ticked in `docs/plan.md`.
+- [x] AC10: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1: server render in `src/lib/TuningPicker.test.ts` for the options and the selected value; keeping the capo in the browser test. If the rebuilding of a tuning is a pure function, test it in `src/lib/theory.test.ts`.
@@ -82,3 +82,16 @@ Brief: `wayfinder/tickets/041-capo.md`. In place: `Tuning.capo?: number`, `lastF
 - Partial capos, suggesting a capo position.
 
 ## Notes
+- Decided: the capo is set through a small pure `withCapo(tuning, capo)` in `theory.ts`, because the select, the preset choice and the string edits all need "none is no field".
+- Decided: `setTuning` calls the existing `progressionTab?.reset()` to clear the Progression tab's own region, because that method already does only this.
+- Changed existing test: `e2e/identify.spec.ts` "a capo that arrives before Identify was ever left…", steps appended for AC6 as the test plan names; no existing assertion changed.
+- AC → test (round 1, tester; gate 982 unit, 73 browser pass; capo and identify capo tests 20/20 with --repeat-each=5):
+  - AC1: `TuningPicker.test.ts` "the \"Capo\" select is under the tuning select…"; `e2e/capo.spec.ts` "a capo moves the sound…" (all six tabs, preset, edit, add, remove, save); `theory.test.ts` withCapo.
+  - AC2: `e2e/capo.spec.ts` "a capo moves the sound…" (3-2-0-0-0-3, F♯2 on Identify; tester ADDED the same from the open string on the whole neck).
+  - AC3, AC4: `e2e/capo.spec.ts` "another capo fits the window…" (tester ADDED: the window cannot be stepped past the last fret).
+  - AC5: `e2e/capo.spec.ts` "a capo moves the sound…" (favorite with and without a capo, tuning list unchanged).
+  - AC6: `e2e/identify.spec.ts` "a capo that arrives before Identify was ever left…".
+  - AC7: `e2e/capo.spec.ts` "another capo fits the window…" (sidebar and Progression regions).
+  - AC8: unit tests of P6-03, P6-05, P6-06; no `LAST_FRET` limit left in `src/` outside the allowed places (grep); existing tests unchanged apart from the named one.
+  - AC9: no automated test; `USER_GUIDE.md`, `CONTEXT.md`, `README.md`, `plan.md` read in the diff.
+  - AC10: gate.

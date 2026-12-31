@@ -170,7 +170,8 @@
 
   /** A progression loaded over a progression keeps this component mounted, so its
    *  own region has to be cleared here (TICKET-032 §2). `App` calls this for every
-   *  view it loads, favorite or link (TICKET-034), and stops playback itself. */
+   *  view it loads, favorite or link (TICKET-034), and stops playback itself. It also
+   *  calls it when the capo changes, and then playback goes on (TICKET-041). */
   export function reset() {
     selection = null;
   }
