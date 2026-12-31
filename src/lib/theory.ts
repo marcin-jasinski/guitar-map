@@ -325,6 +325,8 @@ export const pitchFromMidi = (midi: number): Pitch => ({
   note: TUNING_SPELLING[mod(midi, 12)],
   octave: Math.max(0, Math.floor(midi / 12) - 1),
 });
+/** The root of the open shape a capo turns into `root`: with capo 2 an A is held as a G (TICKET-041). */
+export const shapeRoot = (root: string, capo: number): string => pitchFromMidi(60 + notePc(root) - capo).note;
 export const freq = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 /** The sounding pitch, capo included. `string` is an index into `tuning.strings`, ordered low→high. */
 export const fretMidi = (tuning: Tuning, string: number, fret: number) =>

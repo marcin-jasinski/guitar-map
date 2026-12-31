@@ -13,6 +13,7 @@ import {
   autoLabel,
   chordSymbol,
   lastFret,
+  shapeRoot,
   tuningTitle,
   type FretWindow,
   type Pitch,
@@ -137,6 +138,18 @@ export const describeContent = (c: Content): string =>
     c.slots.map((s) => chordSymbol(s.root, s.type, c.slots.length === 1 ? s.bass : undefined)).join(' + ')
   : c.kind === 'identify' ? voicingReadout(c.frets)
   : describeProgression(c);
+
+/** What a capo adds to the heading, ` · G shape, capo 2`: the shape the player holds (TICKET-041). */
+export const describeShape = (c: Content, capo?: number): string => {
+  if (!capo || c.kind === 'progression' || c.kind === 'identify') return '';
+  const shape =
+    c.kind === 'scale' ? shapeRoot(c.root, capo)
+    : c.kind === 'arpeggio' ? chordSymbol(shapeRoot(c.root, capo), c.chord)
+    : c.slots
+        .map((s) => chordSymbol(shapeRoot(s.root, capo), s.type, c.slots.length === 1 ? s.bass : undefined))
+        .join(' + ');
+  return ` · ${shape} shape${c.kind === 'chord' && c.slots.length > 1 ? 's' : ''}, capo ${capo}`;
+};
 
 /** For a text with no chord name beside it: the best match goes in front of an Identify view's frets (TICKET-036). */
 export const describeView = (content: Content, tuning: Tuning): string => {

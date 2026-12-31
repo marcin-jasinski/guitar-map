@@ -5,6 +5,7 @@ import {
   capWarning,
   collectTuning,
   describeContent,
+  describeShape,
   describeView,
   favoriteName,
   isLefty,
@@ -14,6 +15,7 @@ import {
   setLefty,
   store,
   type ChordSlot,
+  type Content,
   type Snapshot,
 } from './store.svelte';
 import { PRESET_TUNINGS, SPELLED_ROOTS, type Tuning } from './theory';
@@ -450,6 +452,37 @@ test('a favorite name has the capo between the tuning and the frets', () => {
   expect(favoriteName(withCapo(view, 2))).toBe('A — Standard — capo 2 — frets 5–9');
   expect(favoriteName(view)).toBe('A — Standard — frets 5–9');
   expect(favoriteName(withCapo(progressionView(), 2))).toBe('A minor — 7-string standard — capo 2');
+});
+
+const chords = (...slots: ChordSlot[]): Content => ({ kind: 'chord', slots });
+const A: ChordSlot = { root: 'A', type: 'major' };
+
+/** Content, its heading without a capo, and what capo 2 adds. */
+const headings: [Content, string, string][] = [
+  [chords(A), 'A', ' · G shape, capo 2'],
+  [chords({ root: 'A', type: 'min7' }), 'Am7', ' · Gm7 shape, capo 2'],
+  [chords({ ...A, bass: 4 }), 'A/C♯', ' · G/B shape, capo 2'],
+  [chords(A, { root: 'E', type: 'major' }), 'A + E', ' · G + D shapes, capo 2'],
+  [chords({ ...A, bass: 4 }, { root: 'E', type: 'major' }), 'A + E', ' · G + D shapes, capo 2'],
+  [{ kind: 'scale', root: 'A', scale: 'Major (Ionian)', degree: null }, 'A Major (Ionian)', ' · G shape, capo 2'],
+  [{ kind: 'arpeggio', root: 'A', chord: 'maj7' }, 'Amaj7 arpeggio', ' · Gmaj7 shape, capo 2'],
+];
+
+test.each(headings)('%j is headed "%s", and with capo 2 also "%s"', (content, heading, shape) => {
+  expect(describeContent(content)).toBe(heading);
+  expect(describeShape(content, 2)).toBe(shape);
+  expect(describeShape(content)).toBe('');
+  expect(favoriteName(withCapo({ ...scaleView(), content }, 2))).not.toContain('shape');
+  expect(describeView(content, { ...STANDARD, capo: 2 })).toBe(heading);
+});
+
+test('C with capo 1 is a B shape', () => {
+  expect(describeShape(chords({ root: 'C', type: 'major' }), 1)).toBe(' · B shape, capo 1');
+});
+
+test('a progression and an Identify view have no shape name', () => {
+  expect(describeShape(progressionView().content, 2)).toBe('');
+  expect(describeShape({ kind: 'identify', frets: [null, 3, 2, 0, 1, 0] }, 2)).toBe('');
 });
 
 test('the session brings a capo back', () => {

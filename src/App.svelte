@@ -29,6 +29,7 @@
   import { takeLink } from './lib/share';
   import {
     describeContent,
+    describeShape,
     describeView,
     favoriteName,
     isLefty,
@@ -707,7 +708,7 @@
   </aside>
 
   <section>
-    <h2>{describeContent(content)}</h2>
+    <h2>{describeContent(content)}{describeShape(content, tuning.capo)}</h2>
     <Fretboard
       {tuning} {dots} {win} {cells} {ghosts} {muted} {lefty}
       bind:selection

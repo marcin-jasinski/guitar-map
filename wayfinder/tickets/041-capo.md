@@ -2,7 +2,7 @@
 id: TICKET-041
 title: Capo
 label: wayfinder:task
-status: open
+status: closed
 assignee: null
 blocked_by: [TICKET-032]
 map: null
@@ -38,13 +38,13 @@ Partial capos, suggesting the best capo position.
 
 ## Acceptance criteria
 
-- [ ] Standard tuning, capo 2: open low E sounds F♯2, and an A major chord offers `3-2-0-0-0-3`,
+- [x] Standard tuning, capo 2: open low E sounds F♯2, and an A major chord offers `3-2-0-0-0-3`,
       labelled "G shape"
-- [ ] With capo 5 nothing is drawn, searched or played above fret 19
-- [ ] Without a capo, output and all existing tests are unchanged
-- [ ] Saving a favorite with a capo restores it, and adds no duplicate tuning to the picker
-- [ ] Playback pitches include the capo
-- [ ] Window clamping, octave roots and pin transposition use `lastFret(tuning)`
+- [x] With capo 5 nothing is drawn, searched or played above fret 19
+- [x] Without a capo, output and all existing tests are unchanged
+- [x] Saving a favorite with a capo restores it, and adds no duplicate tuning to the picker
+- [x] Playback pitches include the capo
+- [x] Window clamping, octave roots and pin transposition use `lastFret(tuning)`
 
 ## Working rules (unattended run)
 
@@ -63,9 +63,47 @@ Partial capos, suggesting the best capo position.
 
 ## Done when
 
-- [ ] Every acceptance criterion above is met and proven by a test or a command
-- [ ] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
-- [ ] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
+- [x] Every acceptance criterion above is met and proven by a test or a command
+- [x] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
+- [x] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
       type or domain term changed
-- [ ] The last change that completes this brief appends `## Resolution` here (what changed,
+- [x] The last change that completes this brief appends `## Resolution` here (what changed,
       decisions taken, manual checks still open) and sets `status: closed`
+
+## Resolution
+
+A capo on fret 1 to 11 works on every tab, in six commits (factory run Phase 6, tickets P6-03 to P6-08).
+
+**What changed**
+
+- **Model** `src/lib/theory.ts`: `Tuning.capo`, `fretMidi` with the capo in it, `lastFret(tuning)` and `withCapo`. Every
+  search, window, path, pin and drawing stops at `lastFret(tuning)`.
+- **Stored views**: `parseSnapshot` accepts a capo of 1–11 only. Favorites, links and the session keep it, custom
+  tunings are saved without it, and favorite names and exported titles add "capo 2".
+- **Neck** `Fretboard.svelte`: a bar labelled "Capo 2" at fret 0, the sounding open strings, inlays at their physical
+  frets, and a neck that ends at `lastFret(tuning)`.
+- **Control**: a "Capo" select in `TuningPicker.svelte`, on all six tabs. A change fits the window, resets the voicing
+  or octave step and clears a dragged region; another tuning keeps the capo.
+- **Shape names**: `shapeRoot` and `describeShape` word the heading, and the progression rail shows the shape symbol.
+
+**Decisions taken**
+
+- D01 (`docs/factory/phase-6/decisions/`): the heading names the full chord symbol for chords and arpeggios, slash
+  bass included, and the root alone for scales. An overlay reads `A + E · G + D shapes, capo 2`.
+- D02 (same place): a new tuning or capo mutes only the Identify strings set above the new last fret, also while
+  another tab is open. Removing the capo does not bring them back.
+- Identify and Practice show no shape name; favorite names and exported titles hold none either.
+- Remembered voicings are kept apart by the last fret as well as the open pitches. `findVoicings` and `board` trust the
+  capo's range, because `parseSnapshot` has checked it.
+- `tuningTitle` words a tuning with its capo, so that the tuning list can still match by the name alone. A custom tuning
+  in a backup with an invalid capo is skipped and counted as unreadable.
+- A fret stays as wide with a capo, so the drawing gets narrower and stays at the left of its column, also when
+  left-handed. A neck wider than its column scrolls back to the nut when its length changes.
+- The Practice ranges come from `fretRanges(tuning)`, so the longest is the whole shortened neck.
+- Clearing a dragged region covers the Progression tab's own one too.
+
+**Known limits**
+
+- An overlay draws notes and not fingerings, so "shapes" is meant loosely there.
+
+**Manual checks still open:** none; this brief lists none.

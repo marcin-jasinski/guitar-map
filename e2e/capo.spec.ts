@@ -16,6 +16,7 @@ test('a capo moves the sound and the shapes, stays on through every tuning chang
   await app.getByLabel('Chord 1 root').selectOption('A');
   await capo(app).selectOption('2');
   await expect(bar(2)).toBeVisible();
+  await expect(app.getByRole('heading', { level: 2 })).toHaveText('A · G shape, capo 2');
   await expect(app.getByText('3-2-0-0-0-3', { exact: true })).toBeVisible();
 
   // The favorite brings the capo back, and the tuning list stays as it was.
@@ -123,7 +124,7 @@ test('another capo fits the window, starts the step over and clears a dragged re
     .poll(() => stored(app, 'guitar-map/session'))
     .toMatchObject({ tuning: { capo: 5 }, window: { startFret: 15, width: 5 } });
   await app.reload();
-  await expect(heading).toHaveText('C Major (Ionian)');
+  await expect(heading).toHaveText('C Major (Ionian) · G shape, capo 5');
   await expect(capo(app)).toHaveValue('5');
   await expect(frets('15–19')).toBeVisible();
   // The window can be stepped no higher than the last fret left.

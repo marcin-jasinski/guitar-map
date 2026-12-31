@@ -42,3 +42,9 @@
 2026-12-31T13:20:19+01:00 P6-07 implement DONE
 2026-12-31T13:23:56+01:00 P6-07 r1 tester@sonnet PASS 982/73; reviews correctness@opus standards@sonnet spec-security@opus; triage {"accepted":[],"deferred_count":0,"counts":{}}
 2026-12-31T13:23:57+01:00 P6-07 gate PASS, committing
+2026-12-31T13:23:57+01:00 P6-07 committed 181e4be
+2026-12-31T13:26:29+01:00 P6-08 implement DONE
+2026-12-31T13:28:39+01:00 P6-08 r1 tester@sonnet FAIL (stale assertion capo.spec.ts:127 against D01); correctness@opus changes, spec-security@opus changes, standards@sonnet approve; triage: accepted 3, deferred 1 minor. The question of the implementer is answered by D01, no panel
+2026-12-31T13:30:06+01:00 P6-08 fix round 1 @inherit: C1/S1 FIXED, S2 FIXED
+2026-12-31T13:31:32+01:00 P6-08 r2 tester@sonnet PASS 993/73; reviews correctness@opus standards@sonnet spec-security@opus; triage {"accepted":[],"deferred_count":0,"counts":{}}
+2026-12-31T13:31:32+01:00 P6-08 gate PASS, committing

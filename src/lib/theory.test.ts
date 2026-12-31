@@ -21,6 +21,7 @@ import {
   requiredTones,
   scaleNotes,
   scalesFor,
+  shapeRoot,
   spell,
   tuningTitle,
   withCapo,
@@ -443,6 +444,17 @@ describe('capo (TICKET-041)', () => {
     expect(withCapo({ ...standard, capo: 2 }, 0)).toStrictEqual(standard);
     expect(withCapo({ ...standard, capo: 2 }, undefined)).toStrictEqual(standard);
     expect(standard).not.toHaveProperty('capo');
+  });
+
+  test('the shape root is the sounding root less the capo, spelled as in tunings', () => {
+    expect(shapeRoot('A', 2)).toBe('G');
+    expect(shapeRoot('C', 1)).toBe('B');
+    expect(shapeRoot('C', 2)).toBe('B♭');
+    expect(shapeRoot('D♯', 11)).toBe('E');
+    // A progression can pass a root that is not in `ROOTS`.
+    expect(shapeRoot('C♭', 2)).toBe('A');
+    expect(shapeRoot('E♯', 1)).toBe('E');
+    expect(shapeRoot('E𝄫', 2)).toBe('C');
   });
 
   test('a title names the capo after the tuning, and only when there is one', () => {

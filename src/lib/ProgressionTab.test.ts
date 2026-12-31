@@ -82,3 +82,18 @@ test('the rail shows the length of a chord only when it is not 4 beats', () => {
   const entries = [...body.matchAll(/<button class="entry.*?<\/button>/gs)].map((m) => m[0].match(/\d+ beats?\b/)?.[0]);
   expect(entries).toEqual([undefined, '1 beat', undefined, '8 beats']);
 });
+
+test('with a capo the rail names the shape beside the sounding chord (TICKET-041)', () => {
+  const chords: Chord[] = [{ degree: 6, quality: 'min7' }, { degree: 7, alter: -1, quality: 'major' }];
+  const rail = (capo?: number) => {
+    const body = html(
+      { kind: 'progression', key: { root: 'C', tonality: 'major' }, chords, step: 0 },
+      { ...PRESET_TUNINGS[0], capo },
+    );
+    return [...body.matchAll(/<button class="entry.*?<\/button>/gs)].map((entry) =>
+      [...entry[0].matchAll(/<span[^>]*>([^<]*)</g)].map((m) => m[1]),
+    );
+  };
+  expect(rail(2)).toEqual([['Am7', 'Gm7 shape'], ['B♭', 'A♭ shape']]);
+  expect(rail()).toEqual([['Am7'], ['B♭']]);
+});

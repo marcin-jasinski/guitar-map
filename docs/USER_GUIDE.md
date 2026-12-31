@@ -145,7 +145,9 @@ or edit a tuning. With a capo:
   semitones higher as the capo's fret. The neck shows a bar labelled "Capo 2" there and the sounding notes of the
   open strings. The inlays stay where they are on the guitar.
 - The root you pick is the one that sounds. With capo 2, an A major chord can be held as `3-2-0-0-0-3`, the
-  open G shape.
+  open G shape. The heading of the Scale, Chord and Arpeggio tabs names that shape too, as in
+  `A · G shape, capo 2`, and the chord list of the Progression tab shows it beside each chord: `Am7`, `Gm7 shape`.
+  Favorites and exported images are named by the sounding chord alone, with the capo.
 - The neck is shorter: it ends at fret 24 minus the capo, so at fret 19 with capo 5. Nothing is shown or
   played beyond it.
 

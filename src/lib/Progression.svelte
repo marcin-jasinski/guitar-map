@@ -11,7 +11,7 @@
   import TuningPicker from './TuningPicker.svelte';
   import { audioStatus, playNote, playProgression, stopSequence, strum } from './audio.svelte';
   import { fileSlug } from './export';
-  import { CHORD_GROUPS, ROOTS, fretMidi, tuningTitle, type Tuning } from './theory';
+  import { CHORD_GROUPS, ROOTS, chordSymbol, fretMidi, shapeRoot, tuningTitle, type Tuning } from './theory';
   import {
     describeContent,
     favoriteName,
@@ -314,6 +314,7 @@
           <button class="entry" class:on={i === prog.step} onclick={() => (prog.step = i)}>
             <b>{numeralOf(prog.key, ch)}</b>
             <span>{chordSymbolOf(prog.key, ch)}</span>
+            {#if tuning.capo}<span>{chordSymbol(shapeRoot(chordRoot(prog.key, ch), tuning.capo), ch.quality)} shape</span>{/if}
             {#if ch.beats && ch.beats !== DEFAULT_BEATS}<span>{ch.beats} {ch.beats === 1 ? 'beat' : 'beats'}</span>{/if}
             {#if advice?.labels[i]}<em>{advice.labels[i]}</em>{/if}
           </button>

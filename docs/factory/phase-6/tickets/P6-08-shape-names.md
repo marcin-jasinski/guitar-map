@@ -1,7 +1,7 @@
 ---
 id: P6-08
 title: Show the shape name with a capo, and close TICKET-041
-status: ready
+status: done
 plan_tasks: [6.4]
 decisions: [D01]
 spec: []
@@ -10,7 +10,7 @@ depends_on: [P6-07]
 size: S
 issue:
 commit:
-fix_rounds: 0
+fix_rounds: 1
 ---
 ## Goal
 With a capo, the heading of the Scale, Chord and Arpeggio tabs also names the shape, as in `A · G shape, capo 2`, and the progression rail shows the shape symbol beside each sounding one. This ticket closes TICKET-041.
@@ -60,13 +60,13 @@ The heading is the unchanged `describeContent` text, then ` · `, the shape name
 **Q08** (answered by the brief): Identify and Practice show no shape name.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-041, D01): in standard tuning with capo 2 the A major chord is labelled "G shape", and each heading of the table reads as given.
-- [ ] AC2 (D01): an overlay whose slot keeps a bass shows no slash; C with capo 1 gives "B shape"; a root outside `ROOTS` gives the right shape root.
-- [ ] AC3 (TICKET-041): with capo 2 the rail shows `Gm7 shape` beside `Am7`; without a capo its markup is unchanged.
-- [ ] AC4 (TICKET-041): without a capo every heading is as before. Identify, Practice, favorite names and exported titles never hold a shape name.
-- [ ] AC5 (brief, "Done when"): `docs/USER_GUIDE.md` and `CONTEXT.md` (shape name in the glossary, the `store.svelte.ts` row) match.
-- [ ] AC6 (brief, "Done when"): every criterion of TICKET-041 is met. `wayfinder/tickets/041-capo.md` has its proven boxes ticked, ends with `## Resolution` (what changed; decisions taken, D01 and D02 and the local choices in the Notes of P6-03 to P6-08; manual checks still open: none) and has `status: closed`. Task 6.4 is ticked in `docs/plan.md`.
-- [ ] AC7: all existing tests pass unmodified; `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-041, D01): in standard tuning with capo 2 the A major chord is labelled "G shape", and each heading of the table reads as given.
+- [x] AC2 (D01): an overlay whose slot keeps a bass shows no slash; C with capo 1 gives "B shape"; a root outside `ROOTS` gives the right shape root.
+- [x] AC3 (TICKET-041): with capo 2 the rail shows `Gm7 shape` beside `Am7`; without a capo its markup is unchanged.
+- [x] AC4 (TICKET-041): without a capo every heading is as before. Identify, Practice, favorite names and exported titles never hold a shape name.
+- [x] AC5 (brief, "Done when"): `docs/USER_GUIDE.md` and `CONTEXT.md` (shape name in the glossary, the `store.svelte.ts` row) match.
+- [x] AC6 (brief, "Done when"): every criterion of TICKET-041 is met. `wayfinder/tickets/041-capo.md` has its proven boxes ticked, ends with `## Resolution` (what changed; decisions taken, D01 and D02 and the local choices in the Notes of P6-03 to P6-08; manual checks still open: none) and has `status: closed`. Task 6.4 is ticked in `docs/plan.md`.
+- [x] AC7: all existing tests pass unmodified; `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1, AC2, AC4: `src/lib/store.test.ts` (the headings; `''` without a capo, for `progression` and `identify`; `favoriteName` contains no "shape") and `src/lib/theory.test.ts` (`shapeRoot`).
@@ -84,3 +84,20 @@ The heading is the unchanged `describeContent` text, then ` · `, the shape name
 
 ## Notes
 Risk named in D01: an overlay draws pitch classes, not fingerings, so "shapes" is slightly loose there. Accepted.
+- Decided: with a capo the rail puts the shape name in its own `<span>`, because the entry's other parts are spans and get their style from that.
+- Open: `e2e/capo.spec.ts` "another capo fits the window…" expects the heading `C Major (Ionian)` after a reload with capo 5. D01 makes it `C Major (Ionian) · G shape, capo 5`. This ticket does not name that assertion, so it is unchanged and the browser gate fails on it alone.
+- Until that is settled, the gate box and `status: closed` in `041-capo.md` and the box of task 6.4 in `docs/plan.md` are left open.
+Test mapping (tester, round 1):
+- AC1: `store.test.ts` "…is headed…" table (every row of D01); `e2e/capo.spec.ts` "a capo moves the sound and the shapes…" (heading in the page).
+- AC2: the same table (overlay row with a bass), `store.test.ts` "C with capo 1 is a B shape", `theory.test.ts` "the shape root is the sounding root less the capo…".
+- AC3: `ProgressionTab.test.ts` "with a capo the rail names the shape beside the sounding chord".
+- AC4: `store.test.ts` table (`''` without a capo, `favoriteName`, `describeView`) and "a progression and an Identify view have no shape name"; existing no-capo heading assertions in `e2e/`. Practice has no App heading. The `exportTitle` expression in `App.svelte` is unchanged and checked by reading only.
+- AC5: diff read; met.
+- AC6: not met yet: the gate box, `status: closed` and task 6.4 are open (see Open above).
+- AC7: not met: `e2e/capo.spec.ts:127` still expects the heading without the shape name. With `C Major (Ionian) · G shape, capo 5` there (tried, then restored) both tests of that file pass.
+
+### Deferred findings
+- standards/S1 minor 0.85 CONTEXT.md:102: The "Shape name" glossary entry says chords get the full chord symbol "a slash bass included", which is not true of overlays; the entry does not mention their wording at all.
+
+- Orchestrator, after round 1: D01 settles the one open question of the implementer. The assertion at `e2e/capo.spec.ts:127` (written in P6-07, before this feature) is named here as an allowed change: it expects the full new heading, `C Major (Ionian) · G shape, capo 5`. AC7 is read with this one exception; nothing else in existing tests changes.
+- Fixer, round 1: changed one existing assertion, `e2e/capo.spec.ts:127` in "another capo fits the window…", from `C Major (Ionian)` to the exact full text `C Major (Ionian) · G shape, capo 5`. Reason: D01 adds the shape name to the heading while a capo is on. The full gate then passed (993 unit, 73 browser), so TICKET-041 is closed and task 6.4 is ticked; the "Open" and "Until that is settled" notes and the "not met" lines for AC6 and AC7 above no longer apply.
