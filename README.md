@@ -48,7 +48,7 @@ npm run build    # static bundle in dist/, no backend; the host maps /scale to s
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, "Copy link" to the current view, and backup export and import |
 | `src/lib/ScalesThatFit.svelte` | The list of scales that fit a chord, on the Chord and Arpeggio tabs |
 | `src/lib/ChordNames.svelte` | The chord names that fit the frets, on the Identify tab |
-| `src/lib/pages.ts` | The address, title and text of each page of the site |
+| `src/lib/pages.ts` | The address, title and heading of each page of the app |
 | `src/App.svelte` | Tabs, sidebar controls and view state |
 | `seo/html.ts` | The HTML file of each page and the sitemap, written at build time |
 | `pwa/precache.ts` | Which files the service worker stores and under which cache name, worked out at build time |

@@ -43,7 +43,9 @@ test('Copy link copies the current view on every tab and leaves favorites alone'
     await expect(app.getByRole('status').filter({ hasText: 'Link copied' })).toBeVisible();
 
     const link = await app.evaluate(() => (window as unknown as Copied).__copied.at(-1)!);
-    expect(link.split('#')[0]).toBe(await app.evaluate(() => `${location.origin}/`));
+    // The address of the tab, once it was changed (TICKET-046).
+    const address = i === 0 ? '' : name === 'identify' ? 'identify-chords' : name;
+    expect(link.split('#')[0]).toBe(await app.evaluate((a) => `${location.origin}/${a}`, address));
     const view = viewIn(link);
     expect(view).toMatchObject({ content });
     expect(view.tuning.strings).toContainEqual({ note: 'E♭', octave: 4 });
@@ -249,7 +251,7 @@ test('an unreadable link says so and changes nothing, at startup and in a runnin
   await openInTab(app, hashOf(ARPEGGIO));
   await expect(title(app)).toHaveText('F♯m7 arpeggio');
   await expect(unreadable(app)).toBeHidden();
-  await expect(app).toHaveURL(/\/\?from=test$/);
+  await expect(app).toHaveURL(/\/arpeggio\?from=test$/);
   // Like a favorite load: the region goes, the view is saved as the session, favorites stay.
   await expect(app.getByText(/^Showing strings/)).toBeHidden();
   await expect.poll(() => session(app)).toEqual(ARPEGGIO);

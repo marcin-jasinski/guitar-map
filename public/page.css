@@ -1,0 +1,61 @@
+/* The plain pages, privacy.html and how-to-use.html. The app's stylesheet has a new name in every
+   build, so they have their own. Colours as in src/app.css. */
+:root {
+  --bg: #edeae3;
+  --ink: #26221c;
+  --muted: #736c60;
+  --accent: #c08a2d;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16130f;
+    --ink: #ece7dd;
+    --muted: #9a9184;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    1rem/1.6 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+main {
+  max-width: 68ch;
+  margin: 0 auto;
+  padding: 28px 24px 60px;
+}
+h1 {
+  font-size: 1.6rem;
+  line-height: 1.3;
+  margin: 20px 0 8px;
+}
+h2 {
+  font-size: 1.1rem;
+  margin: 28px 0 6px;
+}
+p,
+ul,
+ol {
+  margin: 6px 0 0;
+}
+ul,
+ol {
+  padding-left: 1.4em;
+}
+a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+h3 { font-size: 1rem; margin: 16px 0 0; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; }

@@ -4,7 +4,7 @@ import App from './App.svelte'
 import { inject } from '@vercel/analytics'
 
 const target = document.getElementById('app')!
-// The page's text for search engines (TICKET-046), which the app draws again itself.
+// The served heading (TICKET-046), which the app draws again itself.
 target.replaceChildren()
 const app = mount(App, { target })
 
