@@ -1,6 +1,7 @@
 ---
 id: Q04
-status: open
+status: decided
+decision: D04
 impact: medium
 blocks: [W09]
 ---

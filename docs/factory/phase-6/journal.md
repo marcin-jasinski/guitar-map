@@ -9,3 +9,8 @@
 2026-12-28T23:49:28+01:00 Q02 decided unanimous votes=A/A/A judge@opus -> only Identify strings above lastFret are muted, for good
 2026-12-28T23:49:28+01:00 Q03 decided unanimous votes=A/A/A judge@opus -> the next lap takes the new instrument; notes are dropped until its samples are ready
 2026-12-28T23:49:44+01:00 - halted: paused by the user; judge for Q04 stopped before it wrote a tally or decision. Next: judge Q04 again (three ballots exist), then ticket-writer
+2026-12-31T12:32:33+01:00 - resumed by the user
+2026-12-31T12:34:19+01:00 Q04 round 1 judge@opus: no majority, NEEDS_ROUND_2 (B, E1, E2)
+2026-12-31T12:35:20+01:00 Q04 round 2 solvers@sonnet: E2/E2/E2
+2026-12-31T12:37:36+01:00 Q04 decided unanimous in round 2 votes=E2/E2/E2 changes=pragmatist,architect judge@opus -> six notes cut on MP3 frames and faded through global_gain, G3 kept long, 965,918 B
+2026-12-31T12:44:42+01:00 - ticket-writer@opus 11 tickets
