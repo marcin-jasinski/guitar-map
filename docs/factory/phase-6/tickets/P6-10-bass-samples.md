@@ -1,7 +1,7 @@
 ---
 id: P6-10
 title: Check the licence of the bass samples and add them in under 1 MB
-status: ready
+status: done
 plan_tasks: [6.6]
 decisions: [D04]
 spec: []
@@ -96,13 +96,13 @@ If a hash differs, the source file has changed or the script was altered: find o
 
 ## Acceptance criteria
 AC1 always applies; AC2–AC5 on the licensed path, AC6 on the fallback.
-- [ ] AC1 (Q05): Notes record the licence evidence as read again at the source, with addresses and the date, and which path follows.
-- [ ] AC2 (TICKET-043, D04): `public/samples/bass-electric/` holds exactly the six MP3s of the table and `LICENSE.md`. The hashes match, and the folder is at most 1,000,000 bytes.
-- [ ] AC3 (D04): each file decodes in the repo's Chromium (`decodeAudioData`) to 6.01 s, and G3 to 10.27 s. The peak of the last 100 ms is below 0.005.
-- [ ] AC4 (TICKET-043, Q05): `LICENSE.md` names Karoryfer Samples, tonejs-instruments, CC-BY 3.0 with its link, and the changes. It does not name VCSL.
-- [ ] AC5 (D04): the script and the source files are not in the repository.
-- [ ] AC6 (TICKET-043): on the fallback no sample is in the repository, and Notes say why.
-- [ ] AC7: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (Q05): Notes record the licence evidence as read again at the source, with addresses and the date, and which path follows.
+- [x] AC2 (TICKET-043, D04): `public/samples/bass-electric/` holds exactly the six MP3s of the table and `LICENSE.md`. The hashes match, and the folder is at most 1,000,000 bytes.
+- [x] AC3 (D04): each file decodes in the repo's Chromium (`decodeAudioData`) to 6.01 s, and G3 to 10.27 s. The peak of the last 100 ms is below 0.005.
+- [x] AC4 (TICKET-043, Q05): `LICENSE.md` names Karoryfer Samples, tonejs-instruments, CC-BY 3.0 with its link, and the changes. It does not name VCSL.
+- [x] AC5 (D04): the script and the source files are not in the repository.
+- [x] AC6 (TICKET-043): on the fallback no sample is in the repository, and Notes say why.
+- [x] AC7: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC2, AC3: by command, with the output recorded in Notes; TICKET-043 accepts proof by a command, so add no automated test. For AC3 use a throwaway script outside the repository that starts the Chromium of the repo's Playwright. Check the last **100 ms**: the source's G3 has a loud click about 28 ms before its end, which a check of the last 5 ms would miss.
@@ -122,3 +122,24 @@ AC1 always applies; AC2–AC5 on the licensed path, AC6 on the fallback.
 - A human listens to one note from each file. Nobody has listened to them yet. If they sound wrong, option B of D04 (encoding again from WAV) is the way back.
 
 **To name in `REPORT.md`**: `public/samples/guitar-acoustic/LICENSE.md` credits VCSL, but the source's `sample-source-info.txt` says "guitar ac - Iowa". This is older than the phase and is not changed here.
+
+**Licence evidence, read again on 2026-12-31 (AC1). Path taken: licensed.**
+- `https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/master/LICENSE.md`: MIT text, then "SAMPLES RELEASED UNDER [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)".
+- `README.md` there: "Code: MIT License (see LICENSE.md)", "Samples: [CC-by 3.0](https://creativecommons.org/licenses/by/3.0/)".
+- `sample-source-info.txt` there: "bass        - Karoryfer", link `https://www.karoryfer.com/karoryfer-samples` (it now redirects to `https://shop.karoryfer.com/`).
+- `https://karoryfer-samples.myshopify.com/pages/free-samples` (now redirects to `https://shop.karoryfer.com/pages/free-samples`): "All our free sample libraries are under a Creative Commons Zero license. Older downloads may include a less permissive license, but we changed that and now they are all CC0. Only Marie Ork has a different license, as she uses a different technology which uses monolithic voice bank files which cannot be open sourced." The last sentence is not in Q05; it is about a voice bank, not a bass.
+- Extra check, which library it is: very likely Karoryfer's free **Pastabass**, "spaghetti" set. All 17 notes of the source are there, labelled one octave higher, and all 17 WAV sizes differ by the same 6,808–6,810 bytes; the sample counts of the two notes opened (C♯1, G3) are equal. This is an inference: none of the 9 "spaghetti" takes compared for each of those two notes was the same recording. `https://github.com/sfzinstruments/karoryfer.pastabass`: `LICENSE` is "CC0 1.0 Universal"; `readme.txt` says "Free download, open source and royalty-free for all commercial and non-commercial use, including conversion into other sampler formats and redistribution as part of larger sample libraries."
+
+**Proof by command (AC2, AC3), 2026-12-31**
+- All six SHA-256 hashes match the ticket. Seven files, 967,071 bytes with `LICENSE.md`.
+- Playwright's Chromium, `decodeAudioData`, length / peak of the last 100 ms: Cs1 6.008 s / 0.000145; G1 6.008 / 0.000119; Cs2 6.008 / 0.000102; G2 6.008 / 0.000110; Cs3 6.008 / 0.000075; G3 10.266 / 0.000003.
+- Decided: `LICENSE.md` does not name Pastabass, because the source project does not name it and the match is inferred.
+
+**AC mapping, tester round 1 (2026-12-31).** No automated test, as the test plan says; no test code added. All proved by command.
+- AC1: the three source files and the Karoryfer free-samples page fetched again; the quoted wording is there. The Pastabass check was not repeated.
+- AC2: folder listing (six MP3s and `LICENSE.md`), `sha256sum` matches, 967,071 bytes; the ticket's script on freshly downloaded sources gives byte-identical files.
+- AC3: Chromium `decodeAudioData`: 6.008 s (G3 10.266 s), last 100 ms peak at most 0.000145; the samples equal the source's up to the fade.
+- AC4: read of `LICENSE.md`: both credits, CC-BY 3.0 link and changes present, no VCSL.
+- AC5: no `.py` or `.wav` file outside `node_modules`; the committed MP3s are the shortened ones, not the sources.
+- AC6: not applicable (licensed path).
+- AC7: gate exit 0, 1147 unit and 73 browser tests (`.tmp/P6-10.r1.*.log`).
