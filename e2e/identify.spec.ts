@@ -194,3 +194,58 @@ test('the whole tab works from the keyboard: name a shape, strum it, open it in 
   await expect(app.getByText('Add at least three different notes')).toBeVisible();
   await expect(best).toHaveCount(0);
 });
+
+test('a capo mutes the strings set above the new last fret, parked or on screen, and shortens the selects', async ({ app }) => {
+  const openWithCapo = async (capo: number) => {
+    await openInTab(app, hashOf({
+      tuning: { ...STANDARD, capo },
+      content: { kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: null },
+    }));
+    await expect(neck(app).getByText(`Capo ${capo}`, { exact: true })).toBeVisible();
+  };
+
+  await tab(app, 'identify').click();
+  await fretOf(app, 1).selectOption('22');
+  await expect(shape(app)).toHaveText('x-3-2-0-1-22');
+  await tab(app, 'scale').click();
+  await openWithCapo(5);
+  await tab(app, 'identify').click();
+  await expect(shape(app)).toHaveText('x-3-2-0-1-x');
+  await expect(fretOf(app, 1)).toHaveValue('');
+  await expect(fretOf(app, 5)).toHaveValue('3');
+  await expect(fretOf(app, 1).locator('option')).toHaveText(['×', ...Array.from({ length: 20 }, (_, f) => String(f))]);
+
+  // The link comes while Identify is on screen.
+  await fretOf(app, 1).selectOption('19');
+  await openWithCapo(11);
+  await expect(tab(app, 'scale')).toHaveAttribute('aria-selected', 'true');
+  await tab(app, 'identify').click();
+  await expect(shape(app)).toHaveText('x-3-2-0-1-x');
+  await expect(fretOf(app, 1)).toHaveValue('');
+});
+
+test('a capo that arrives before Identify was ever left mutes too, and removing it brings no string back', async ({ app }) => {
+  const openScale = async (capo?: number) => {
+    await openInTab(app, hashOf({
+      tuning: { ...STANDARD, capo },
+      content: { kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: null },
+    }));
+    await expect(tab(app, 'scale')).toHaveAttribute('aria-selected', 'true');
+    await expect(neck(app).getByText(/^Capo \d+$/)).toHaveCount(capo ? 1 : 0);
+  };
+
+  await tab(app, 'identify').click();
+  await fretOf(app, 1).selectOption('22');
+  // 19 is the last fret with capo 5, so it stays.
+  await fretOf(app, 6).selectOption('19');
+  await openScale(5);
+  await tab(app, 'identify').click();
+  await expect(shape(app)).toHaveText('19-3-2-0-1-x');
+
+  await tab(app, 'scale').click();
+  await openScale();
+  await tab(app, 'identify').click();
+  await expect(shape(app)).toHaveText('19-3-2-0-1-x');
+  await expect(fretOf(app, 1)).toHaveValue('');
+  await expect(fretOf(app, 1).locator('option')).toHaveCount(26);
+});

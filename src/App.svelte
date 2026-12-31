@@ -17,6 +17,7 @@
     chordSymbol,
     defaultBass,
     diatonicChords,
+    lastFret,
     menuRoot,
     notePc,
     requiredTones,
@@ -24,7 +25,7 @@
     type Tuning,
   } from './lib/theory';
   import { fileSlug } from './lib/export';
-  import { defaultFrets, identifyFrets } from './lib/identify';
+  import { defaultFrets, fitFrets, identifyFrets } from './lib/identify';
   import { DEFAULT_BPM, MAX_BPM, MIN_BPM, voicingReadout } from './lib/progression';
   import { takeLink } from './lib/share';
   import {
@@ -223,14 +224,20 @@
       : structuredClone(DEFAULT_CONTENT[t]);
 
   /** Every change of the tuning comes through here. Identify holds one fret per string, so
-   *  another string count takes it back to its default, parked or not (TICKET-036). In the
-   *  same update, not in an effect: a view that does not fit must never be drawn or saved. */
+   *  another string count takes it back to its default (TICKET-036), and a capo mutes the strings
+   *  set above the new last fret (TICKET-041), parked or not. In the same update, not in an
+   *  effect: a view that does not fit must never be drawn or saved. */
   function setTuning(next: Tuning) {
     const recount = next.strings.length !== tuning.strings.length;
     tuning = next;
-    if (!recount) return;
-    delete stash.identify;
-    if (content.kind === 'identify') content = defaultContent('identify');
+    if (recount) {
+      delete stash.identify;
+      if (content.kind === 'identify') content = defaultContent('identify');
+      return;
+    }
+    for (const c of [content, stash.identify]) {
+      if (c?.kind === 'identify') c.frets = fitFrets(c.frets, lastFret(next));
+    }
   }
 
   /** Each tab remembers its own content; a plain switch never carries the root
@@ -447,7 +454,7 @@
         <label for="fret-{s}">String {i + 1} fret</label>
         <select id="fret-{s}" bind:this={fretSelects[s]} bind:value={content.frets[s]}>
           <option value={null}>×</option>
-          {#each { length: LAST_FRET + 1 } as _, f}<option value={f}>{f}</option>{/each}
+          {#each { length: lastFret(tuning) + 1 } as _, f}<option value={f}>{f}</option>{/each}
         </select>
       {/each}
     </div>

@@ -4,6 +4,7 @@ import {
   answerRound,
   checkAnswer,
   FRET_RANGES,
+  fretRanges,
   INTERVAL_LABELS,
   intervalsFrom,
   newRound,
@@ -255,5 +256,48 @@ describe('what the check accepts (TICKET-039)', () => {
     const first = newRound(setup('hear'), () => 0);
     const next = nextRound(first, () => 0, changed);
     expect(identity(next.question)).not.toBe(identity(first.question));
+  });
+});
+
+describe('the ranges with a capo (TICKET-041)', () => {
+  const capo = (n: number): Tuning => ({ ...standard, capo: n });
+  const QUIZZES: Quiz[] = ['name', 'find', 'hear'];
+  /** The highest fret a question shows, plays or takes as an answer. */
+  const highest = (q: Question, { tuning, lastFret }: Setup) => {
+    const cells =
+      q.quiz === 'name' ? [q.cell]
+      : q.quiz === 'hear' ? [q.low, q.high]
+      : [q.root, ...answerCells(tuning, q.root, q.semitones, lastFret)];
+    return Math.max(...cells.map((c) => c.fret));
+  };
+
+  test('the third range is the whole neck', () => {
+    expect(fretRanges(standard)).toEqual([4, 12, 24]);
+    expect(fretRanges(capo(5))).toEqual([4, 12, 19]);
+    expect(fretRanges(capo(11))).toEqual([4, 12, 13]);
+  });
+
+  test.each(QUIZZES)('%s stays on the whole neck when the capo changes, and keeps the score', (quiz) => {
+    let round = answerRound(newRound(setup(quiz, { lastFret: 24 }), seeded(41)), -1);
+    const { score } = round;
+    expect(score.total).toBe(1);
+    for (const [tuning, last] of [[capo(5), 19], [capo(11), 13], [capo(5), 19], [standard, 24]] as const) {
+      round = nextRound(round, seeded(41), tuning);
+      expect(round).toMatchObject({ setup: { tuning, lastFret: last }, result: null, score });
+    }
+  });
+
+  test.each([4, 12])('the range 0–%i stays as it is', (lastFret) => {
+    const round = nextRound(newRound(setup('name', { lastFret }), seeded(41)), seeded(41), capo(11));
+    expect(round.setup.lastFret).toBe(lastFret);
+    expect(nextRound(round, seeded(41), standard).setup.lastFret).toBe(lastFret);
+  });
+
+  test.each(QUIZZES)('%s asks up to the last fret and never beyond it, from the first question after the change', (quiz) => {
+    const before = newRound(setup(quiz, { lastFret: 24 }), () => 1 - Number.EPSILON / 2);
+    const rng = seeded(41);
+    const firsts = Array.from({ length: 300 }, () => nextRound(before, rng, capo(5)));
+    const asked = [...firsts.map((r) => r.question), ...questions(firsts[0].setup, rng)];
+    expect(Math.max(...asked.map((q) => highest(q, firsts[0].setup)))).toBe(19);
   });
 });

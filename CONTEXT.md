@@ -35,8 +35,8 @@ interval formula and a tuning definition.
 |---|---|
 | `src/lib/theory.ts` | Pure music theory: scales, chords, the diatonic chords (triads or sevenths) of a 7-note scale, the scales that fit a chord, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
-| `src/lib/identify.ts` | Names a set of notes: `identifyChord` gives the chords that fit, best first, and `identifyFrets` does the same for one fret per string in a tuning, whose notes `fretMidis` gives. `defaultFrets` gives the frets the Identify tab starts from. Pure; imports only `theory.ts`. |
-| `src/lib/quiz.ts` | The three practice quizzes, in any tuning: `newRound` and `nextRound` make a question from an injected `rng`, never the last one again; `checkAnswer` judges an answer and `answerRound` scores the first one. `answerCells` gives the right cells of "Find the interval", never the shown root. Also the labels of the note and interval buttons. Pure; imports only `theory.ts`. |
+| `src/lib/identify.ts` | Names a set of notes: `identifyChord` gives the chords that fit, best first, and `identifyFrets` does the same for one fret per string in a tuning, whose notes `fretMidis` gives. `defaultFrets` gives the frets the Identify tab starts from, and `fitFrets` mutes the strings set above a given last fret. Pure; imports only `theory.ts`. |
+| `src/lib/quiz.ts` | The three practice quizzes, in any tuning: `newRound` and `nextRound` make a question from an injected `rng`, never the last one again; `fretRanges` gives the ranges on offer, 0–4, 0–12 and the whole neck up to `lastFret(tuning)`, and `nextRound` keeps a player on the whole neck there when a capo changes its length; `checkAnswer` judges an answer and `answerRound` scores the first one. `answerCells` gives the right cells of "Find the interval", never the shown root. Also the labels of the note and interval buttons. Pure; imports only `theory.ts`. |
 | `src/lib/transport.ts` | The timing of one lap of a progression: `planLap` gives every beat, accent and strum, how long each strum rings, and the lap duration; `commitBpm` makes a typed tempo valid. Pure; no sound. |
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. `identifyDots` gives an Identify view the dots of its best chord match, or neutral ones. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
 | `src/lib/neck.ts` | Where a fret lies across the drawn neck: `fretX` gives the centre of its cell, `fretAt` is the inverse, and `neckWidth` the width of the drawing. A left-handed neck is mirrored here, in the geometry. Takes the last fret as an argument. Pure. |
@@ -73,6 +73,9 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   string from the lowest, `null` for a muted one. Their number always equals the tuning's string
   count: `App.svelte`'s `setTuning` resets them to `defaultFrets` when the count changes, and
   `parseSnapshot` refuses a view where they differ ([TICKET-036](wayfinder/tickets/036-chord-identifier.md)).
+  With the same count, `setTuning` mutes through `fitFrets` each string set above the new `lastFret(tuning)`, on screen
+  or parked, and the other frets stay. A longer neck does not bring a muted string back
+  ([TICKET-041](wayfinder/tickets/041-capo.md)).
 - **Practice** — a tab, but not a `Content` kind. While it is open, the view of the last content tab stays
   the active `content`, which is what the session holds, so `tab` and `content.kind` differ. That is why
   `App.svelte` stashes by `content.kind`, never by `tab`. The tuning is shared: changing it on Practice makes

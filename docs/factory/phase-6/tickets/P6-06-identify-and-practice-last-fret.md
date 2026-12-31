@@ -1,7 +1,7 @@
 ---
 id: P6-06
 title: Fit the Identify frets and the Practice ranges to the last fret
-status: ready
+status: done
 plan_tasks: [6.3]
 decisions: [D02]
 spec: []
@@ -53,13 +53,13 @@ When the tuning changes, mute (set to `null`) only the Identify strings whose fr
 **Trap**: in `nextRound`, "on the whole neck" means `setup.lastFret === lastFret(setup.tuning)` for the *old* tuning.
 
 ## Acceptance criteria
-- [ ] AC1 (D02): `fitFrets` with last 19 keeps 19, turns 20 into `null`, and leaves `null` and lower frets alone.
-- [ ] AC2 (D02, in the browser): a parked Identify view with 22 on one string and a low fret on another, after a capo of 5 arrives by a share link to a scale, shows `×` for the first and the low fret unchanged for the second.
-- [ ] AC3 (TICKET-041): with capo 5 the Identify selects offer `×` and 0–19.
-- [ ] AC4 (Q06): Practice offers 0–4, 0–12 and 0–19 with capo 5. `nextRound` takes the whole-neck range from 24 to 19 and back to 24, keeps 4 and 12, keeps the score, and never asks beyond the range in any of the three quizzes.
-- [ ] AC5 (TICKET-041): without a capo nothing changes, and all existing tests pass unmodified.
-- [ ] AC6: `CONTEXT.md` matches: `fitFrets` in the `identify.ts` row, the ranges in the `quiz.ts` row, and what `setTuning` does to `identify` frets in the glossary.
-- [ ] AC7: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (D02): `fitFrets` with last 19 keeps 19, turns 20 into `null`, and leaves `null` and lower frets alone.
+- [x] AC2 (D02, in the browser): a parked Identify view with 22 on one string and a low fret on another, after a capo of 5 arrives by a share link to a scale, shows `×` for the first and the low fret unchanged for the second.
+- [x] AC3 (TICKET-041): with capo 5 the Identify selects offer `×` and 0–19.
+- [x] AC4 (Q06): Practice offers 0–4, 0–12 and 0–19 with capo 5. `nextRound` takes the whole-neck range from 24 to 19 and back to 24, keeps 4 and 12, keeps the score, and never asks beyond the range in any of the three quizzes.
+- [x] AC5 (TICKET-041): without a capo nothing changes, and all existing tests pass unmodified.
+- [x] AC6: `CONTEXT.md` matches: `fitFrets` in the `identify.ts` row, the ranges in the `quiz.ts` row, and what `setTuning` does to `identify` frets in the glossary.
+- [x] AC7: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1: `src/lib/identify.test.ts`. AC4: `src/lib/quiz.test.ts`, with an injected `rng`; the range buttons in `src/lib/Practice.test.ts` (server render).
@@ -73,3 +73,11 @@ When the tuning changes, mute (set to `null`) only the Identify strings whose fr
 - Remembering muted frets, moving a fret to the last one, or lowering fret numbers to keep the pitch: D02 rejected these.
 
 ## Notes
+- Decided: the offered ranges are an exported `fretRanges(tuning)` in `quiz.ts`, because the unit test and `Practice.svelte` both need them.
+- Tester r1, AC1: `src/lib/identify.test.ts` "only the strings set above the last fret are muted".
+- AC2: `e2e/identify.spec.ts` "a capo mutes the strings set above the new last fret, parked or on screen, and shortens the selects"; the added "a capo that arrives before Identify was ever left…" covers the active view and removing the capo.
+- AC3: the first of those two tests (options `×` and 0–19 with capo 5).
+- AC4: `src/lib/quiz.test.ts` "the ranges with a capo (TICKET-041)"; `src/lib/Practice.test.ts` "with a capo the third range is the whole shortened neck".
+- AC5: all existing tests pass with no existing assertion changed (only imports extended and tests appended).
+- AC6: no test; checked by reading the `CONTEXT.md` diff (module rows and glossary).
+- AC7: gate at prefix `.tmp/P6-06.r1`: check clean, 980 unit and 71 browser tests pass.
