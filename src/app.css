@@ -36,7 +36,8 @@
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
+/* On screen only: paper always gets the light colours (TICKET-035). */
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --bg: #16130f;
     --panel: #1e1a15;
@@ -101,6 +102,21 @@ select { width: 100%; margin-top: 6px; }
 /* Shared sidebar control shapes, used by App, TuningPicker and Favorites. */
 .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
 .row select { flex: 1; min-width: 0; }
+/* A root is two characters at most; the names beside it need the room. */
+.row select.root { flex: 0 0 76px; }
 .x { padding: 4px 8px; }
 .muted { color: var(--muted); font-size: 0.76rem; margin: 8px 0 0; }
 .warn { color: var(--warn); font-size: 0.76rem; margin: 8px 0 0; line-height: 1.35; }
+
+/* The printed page (TICKET-035): only the heading, neck, legend and progression notes.
+   Each component hides its own controls in its own print rules. */
+@page { size: landscape; }
+@media print {
+  :root {
+    color-scheme: light;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body { background: #fff; }
+  #app { display: block; min-height: 0; }
+}

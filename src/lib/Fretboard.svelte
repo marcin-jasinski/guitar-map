@@ -5,7 +5,9 @@
    *
    * Dumb by design: it draws whatever pitch classes `dots` hands it.
    */
-  import { LAST_FRET, fretMidi, type FretWindow, type Tuning } from './theory';
+  import { downloadBlob, pngBlob, standaloneSvg, svgBlob } from './export';
+  import { FRET_W, fretAt, fretX, neckWidth } from './neck';
+  import { LAST_FRET, fretMidi, fretNumber, lastFret, pitchFromMidi, type FretWindow, type Tuning } from './theory';
   import { cellKey, type Barre, type Dot, type NeckSelection } from './view';
 
   let {
@@ -18,19 +20,24 @@
     win,
     lines = [],
     muted = [],
+    lefty = false,
+    follow = true,
     selection = $bindable(null),
+    exportTitle = '',
+    exportName = 'guitar-map',
     onCenter,
     onPlayNote,
     onPickRoot,
+    onPickCell,
   }: {
     tuning: Tuning;
     dots: Map<number, Dot>;
     /** Which `(string, fret)` positions get a dot — see `board`. */
-    cells: Set<string>;
+    cells: ReadonlySet<string>;
     /** Set when the shape can be held with one finger across a run of strings. */
     barre: Barre | null;
     /** Other roots this shape could start from, as cell → anchor index. */
-    ghosts: Map<string, number>;
+    ghosts: ReadonlyMap<string, number>;
     /** The window is only meaningful in position mode; elsewhere nothing is emphasised. */
     showWindow: boolean;
     win: FretWindow;
@@ -38,27 +45,47 @@
     lines?: { from: string; to: string }[];
     /** Strings drawn with a × at the nut — not played (0 = lowest). */
     muted?: number[];
+    /** Mirrors the neck for a left-handed player: the nut on the right (TICKET-040). */
+    lefty?: boolean;
+    /** Scrolls a neck wider than its column to the shape whenever that changes. */
+    follow?: boolean;
     /** Dragged-out region of neck. The parent owns it — it filters `cells` — but
      *  the gesture and the Clear control live here, where the neck is. */
     selection?: NeckSelection | null;
+    /** Drawn above the neck in an exported image (TICKET-035). */
+    exportTitle?: string;
+    /** File name of an exported image, without the extension. */
+    exportName?: string;
     onCenter: (fret: number) => void;
     onPlayNote: (midi: number) => void;
     /** Re-anchor the octave view on one of the faint roots. */
     onPickRoot: (anchor: number) => void;
+    /** When set, a click anywhere on the neck reports its cell and does nothing else, and
+     *  so do Enter and Space on a dot; dragging is off (TICKET-036). 0 = lowest string. */
+    onPickCell?: (string: number, fret: number) => void;
   } = $props();
 
-  const FRET_W = 46;
   const STRING_H = 34;
-  const PAD_L = 46;
   const PAD_T = 22;
+  /** Physical frets, counted from the nut and not from a capo. */
   const INLAYS = [3, 5, 7, 9, 15, 17, 19, 21];
   const DOUBLE_INLAYS = [12, 24];
 
   let count = $derived(tuning.strings.length);
-  let width = $derived(PAD_L + (LAST_FRET + 1) * FRET_W + 18);
+  let capo = $derived(tuning.capo ?? 0);
+  let last = $derived(lastFret(tuning));
+  let width = $derived(neckWidth(last));
+  /** With a capo the neck is shorter, not stretched: a fret stays as wide as without one (TICKET-041). */
+  let scale = $derived(capo ? `--neck-scale: ${width / neckWidth(LAST_FRET)}` : undefined);
+  /** Inlays stay at their physical frets; those on or behind the capo are not drawn (TICKET-041). */
+  let fromCapo = $derived((frets: number[]) => frets.map((f) => f - capo).filter((f) => f > 0));
   let height = $derived(PAD_T + count * STRING_H + 26);
 
-  const x = (fret: number) => PAD_L + fret * FRET_W;
+  let x = $derived((fret: number) => fretX(fret, last, lefty));
+  /** The left edge of a run of cells, which is at its highest fret when mirrored. */
+  let leftEdge = $derived((from: number, to: number) => Math.min(x(from), x(to)) - FRET_W / 2);
+  /** Which way along x the frets run from the nut. */
+  let dir = $derived(lefty ? -1 : 1);
   // String 0 is the lowest pitch and sits at the bottom, as on a chart.
   let y = $derived((s: number) => PAD_T + (count - 1 - s) * STRING_H + STRING_H / 2);
 
@@ -75,6 +102,37 @@
   const barred = (s: number, f: number) =>
     !!barre && barre.fret === f && s >= barre.from && s <= barre.to;
 
+  let scroller: HTMLDivElement;
+
+  // A neck wider than its column starts at the nut, on either side (TICKET-040),
+  // and again when a capo changes its length.
+  $effect(() => {
+    void width;
+    scroller.scrollLeft = lefty ? scroller.scrollWidth : 0;
+  });
+
+  /** The positions of the shape as text, so that only another shape scrolls the neck, not a new but equal set. */
+  let shape = $derived(follow ? [...cells].join(' ') : '');
+
+  // Then the neck scrolls just far enough to show the shape, and again when the shape changes.
+  $effect(() => {
+    if (!shape) return;
+    const frets = shape.split(' ').map((cell) => Number(cell.split(':')[1]));
+    const [lo, hi] = [Math.min(...frets), Math.max(...frets)];
+    const px = scroller.scrollWidth / width;
+    let from = leftEdge(lo, hi) * px;
+    let to = from + (hi - lo + 1) * FRET_W * px;
+    // Fret 0 brings the names of the strings along, at the nut end of the drawing.
+    if (lo === 0 && lefty) to = scroller.scrollWidth;
+    else if (lo === 0) from = 0;
+    const view = scroller.clientWidth;
+    const now = scroller.scrollLeft;
+    // Too long to fit, and it fills at least half of the view: the player is looking at it already.
+    if (to - from > view && Math.min(to, now + view) - Math.max(from, now) >= view / 2) return;
+    const [least, most] = [from, to - view].sort((a, b) => a - b);
+    scroller.scrollLeft = Math.max(least, Math.min(most, now));
+  });
+
   // ---- drag to isolate a region of neck -----------------------------------------
 
   let svg: SVGSVGElement;
@@ -86,18 +144,19 @@
 
   /** Which cell a pointer is over. The viewBox scales with the column, so client
    *  pixels are converted through the rendered size rather than assumed 1:1. */
-  function cellAt(e: PointerEvent) {
+  function cellAt(e: MouseEvent) {
     const r = svg.getBoundingClientRect();
     const ux = ((e.clientX - r.left) * width) / r.width;
     const uy = ((e.clientY - r.top) * height) / r.height;
     return {
       s: clamp(count - 1 - Math.round((uy - PAD_T - STRING_H / 2) / STRING_H), count - 1),
-      f: clamp(Math.round((ux - PAD_L) / FRET_W), LAST_FRET),
+      f: fretAt(ux, last, lefty),
     };
   }
 
   let marquee = $derived.by(() => {
-    if (drag) {
+    // A drag on a pickable neck is still followed, so that the click ending it picks nothing.
+    if (drag && !onPickCell) {
       return {
         fromString: Math.min(drag.s0, drag.s1), toString: Math.max(drag.s0, drag.s1),
         fromFret: Math.min(drag.f0, drag.f1), toFret: Math.max(drag.f0, drag.f1),
@@ -134,6 +193,28 @@
     if (dragged && marquee) selection = marquee;
     drag = null;
   }
+
+  function pick(e: MouseEvent) {
+    if (!onPickCell) return;
+    const { s, f } = cellAt(e);
+    onPickCell(s, f);
+  }
+
+  // ---- export (TICKET-035) --------------------------------------------------------
+
+  let exportFailed = $state(false);
+
+  async function save(kind: 'svg' | 'png') {
+    exportFailed = false;
+    // Read before the wait below, during which the view can change.
+    const filename = `${exportName}.${kind}`;
+    try {
+      const image = standaloneSvg(svg, exportTitle);
+      downloadBlob(kind === 'svg' ? svgBlob(image) : await pngBlob(image), filename);
+    } catch {
+      exportFailed = true;
+    }
+  }
 </script>
 
 <!-- Escape is the gesture people already try; the button is the one a keyboard
@@ -146,20 +227,31 @@
     <span>
       <!-- Guitarists count from the high string down, so the higher index is the lower number. -->
       Showing strings {count - selection.toString}–{count - selection.fromString}, frets
-      {selection.fromFret}–{selection.toFret}.
+      {fretNumber(tuning, selection.fromFret)}–{fretNumber(tuning, selection.toFret)}.
     </span>
     <button onclick={() => (selection = null)}>Clear selection</button>
-  {:else}
+  {:else if !onPickCell}
     <span>Drag across the neck to show only that part of it.</span>
   {/if}
+  <div class="export" role="group" aria-label="Download or print the neck">
+    <button onclick={() => save('svg')} title="Download the neck as an SVG image">SVG</button>
+    <button onclick={() => save('png')} title="Download the neck as a PNG image">PNG</button>
+    <button onclick={() => window.print()} title="Print the neck">Print</button>
+  </div>
 </div>
+{#if exportFailed}
+  <p class="warn" role="status">The image could not be saved.</p>
+{/if}
 
-<div class="scroll">
+<div class="scroll" bind:this={scroller}>
+  <!-- The click is the pointer route only: the dots take keys, and `onPickCell` comes with controls beside the neck. -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <svg
     bind:this={svg}
-    viewBox="0 0 {width} {height}" role="group" aria-label="Fretboard"
+    viewBox="0 0 {width} {height}" role="group" aria-label="Fretboard" style={scale}
     onpointerdown={down} onpointermove={moved} onpointerup={up} onpointercancel={up}
     onclickcapture={(e) => { if (dragged) { e.stopPropagation(); dragged = false; } }}
+    onclick={pick}
   >
     <defs>
       <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
@@ -172,8 +264,8 @@
     </defs>
 
     <rect
-      x={PAD_L - FRET_W * 0.5} y={PAD_T - 8}
-      width={(LAST_FRET + 1) * FRET_W} height={count * STRING_H + 16}
+      x={leftEdge(0, last)} y={PAD_T - 8}
+      width={(last + 1) * FRET_W} height={count * STRING_H + 16}
       rx="6" fill="url(#wood)"
     />
 
@@ -182,45 +274,55 @@
          nothing to emphasise and the band would only mislead. -->
     {#if showWindow}
       <rect
-        x={x(win.startFret) - FRET_W * 0.5} y={PAD_T - 8}
+        x={leftEdge(win.startFret, win.startFret + win.width - 1)} y={PAD_T - 8}
         width={win.width * FRET_W} height={count * STRING_H + 16}
         fill="var(--accent)" opacity=".14" stroke="var(--accent)" stroke-width="2" rx="4"
       />
     {/if}
 
-    {#each INLAYS as f}
+    {#each fromCapo(INLAYS) as f}
       <circle cx={x(f)} cy={PAD_T + (count * STRING_H) / 2} r="5" fill="var(--inlay)" opacity=".4" />
     {/each}
-    {#each DOUBLE_INLAYS as f}
+    {#each fromCapo(DOUBLE_INLAYS) as f}
       <circle cx={x(f)} cy={PAD_T + count * STRING_H * 0.3} r="5" fill="var(--inlay)" opacity=".4" />
       <circle cx={x(f)} cy={PAD_T + count * STRING_H * 0.7} r="5" fill="var(--inlay)" opacity=".4" />
     {/each}
 
-    {#each { length: LAST_FRET } as _, i}
+    {#each { length: last } as _, i}
+      {@const wire = x(i + 1) - (dir * FRET_W) / 2}
       <line
-        x1={x(i + 1) - FRET_W / 2} y1={PAD_T - 4} x2={x(i + 1) - FRET_W / 2} y2={PAD_T + count * STRING_H + 4}
+        x1={wire} y1={PAD_T - 4} x2={wire} y2={PAD_T + count * STRING_H + 4}
         stroke="var(--wire)" stroke-width={i === 0 ? 4 : 2}
       />
     {/each}
 
     {#each tuning.strings as pitch, s}
       <line
-        x1={PAD_L - FRET_W * 0.42} y1={y(s)} x2={x(LAST_FRET) + 12} y2={y(s)}
+        x1={x(0) - dir * FRET_W * 0.42} y1={y(s)} x2={x(last) + dir * 12} y2={y(s)}
         stroke="var(--string)" stroke-width={1 + (count - 1 - s) * 0.3}
       />
-      <text x={PAD_L - FRET_W * 0.55} y={y(s) + 4} class="edge" text-anchor="end">{pitch.note}</text>
+      <text x={x(0) - dir * FRET_W * 0.55} y={y(s) + 4} class="edge" text-anchor={lefty ? 'start' : 'end'}>{capo ? pitchFromMidi(fretMidi(tuning, s, 0)).note : pitch.note}</text>
     {/each}
+
+    <!-- Under the click zones and the dots, so that open notes stay readable and clickable (TICKET-041). -->
+    {#if capo}
+      <rect
+        x={x(0) - 8} y={PAD_T - 6} width="16" height={count * STRING_H + 12}
+        rx="8" fill="#26221c" stroke="var(--wire)" stroke-width="2"
+      />
+      <text x={x(0)} y="10" class="capo" text-anchor="middle">Capo {capo}</text>
+    {/if}
 
     <!-- Click any fret to centre the window on it (§4). Deliberately not a tab
          stop: 25 of these would bury the note dots, and ← → already move the
          window from the keyboard. -->
-    {#each { length: LAST_FRET + 1 } as _, f}
-      <g role="presentation" onclick={() => onCenter(f)}>
+    {#each { length: last + 1 } as _, f}
+      <g role="presentation" onclick={() => { if (!onPickCell) onCenter(f); }}>
         <rect
           x={x(f) - FRET_W / 2} y={PAD_T - 8} width={FRET_W} height={count * STRING_H + 16}
           fill="transparent" class="fretzone"
         />
-        <text x={x(f)} y={height - 8} class="fretnum" class:on={showWindow && inWindow(f)} text-anchor="middle">{f}</text>
+        <text x={x(f)} y={height - 8} class="fretnum" class:on={showWindow && inWindow(f)} text-anchor="middle">{fretNumber(tuning, f)}</text>
       </g>
     {/each}
 
@@ -233,7 +335,7 @@
     {/if}
 
     {#each tuning.strings as _, s}
-      {#each { length: LAST_FRET + 1 } as _, f}
+      {#each { length: last + 1 } as _, f}
         {@const midi = fretMidi(tuning, s, f)}
         {@const key = cellKey(s, f)}
         {@const played = cells.has(key)}
@@ -248,16 +350,20 @@
                sounded by the nut is never mistaken for one you have to fret. -->
           {@const open = played && f === 0 && !outline}
           {@const r = dashed ? 11 : dot.faded ? 10 : 13}
+          {@const activate = () =>
+            onPickCell ? onPickCell(s, f) : ghost ? onPickRoot(ghosts.get(key)!) : onPlayNote(midi)}
           <g
             role="button" tabindex="0"
             class="dot" class:faded={dot.faded && played && !outline} class:ghost class:outline
             aria-label={ghost
-              ? `Start the shape from ${dot.name}, string ${count - s} fret ${f}`
-              : `${dot.name}, ${dot.role}, ${open ? `open string ${count - s}` : `string ${count - s} fret ${f}`}${outline ? ', next chord' : ''}${dot.cutRing ? ', held into the next chord' : ''}${barred(s, f) ? ', barred' : ''}`}
-            onclick={() => (ghost ? onPickRoot(ghosts.get(key)!) : onPlayNote(midi))}
-            onkeydown={(e) =>
-              (e.key === 'Enter' || e.key === ' ') &&
-              (e.preventDefault(), ghost ? onPickRoot(ghosts.get(key)!) : onPlayNote(midi))}
+              ? `Start the shape from ${dot.name}, string ${count - s} fret ${fretNumber(tuning, f)}`
+              : `${dot.name}, ${dot.role}, ${open ? `open string ${count - s}` : `string ${count - s} fret ${fretNumber(tuning, f)}`}${outline ? ', next chord' : ''}${dot.cutRing ? ', held into the next chord' : ''}${barred(s, f) ? ', barred' : ''}`}
+            onclick={(e) => {
+              // Not left to `pick`: a screen reader's click may come without a position.
+              if (onPickCell) e.stopPropagation();
+              activate();
+            }}
+            onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), activate())}
           >
             {#if dashed}
               <circle
@@ -310,7 +416,7 @@
          with notes in it, so there is nothing outside to dim. -->
     {#if marquee}
       <rect
-        x={x(marquee.fromFret) - FRET_W / 2} y={y(marquee.toString) - STRING_H / 2}
+        x={leftEdge(marquee.fromFret, marquee.toFret)} y={y(marquee.toString) - STRING_H / 2}
         width={(marquee.toFret - marquee.fromFret + 1) * FRET_W}
         height={(marquee.toString - marquee.fromString + 1) * STRING_H}
         class="marquee" rx="4"
@@ -335,19 +441,21 @@
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     color: var(--muted); font-size: 0.78rem; margin-bottom: 6px;
   }
+  .export { display: flex; gap: 6px; margin-left: auto; }
   .selbar button { font-size: 0.72rem; padding: 3px 9px; }
   .marquee { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
   /* Grows to fill the column; below min-width the neck scrolls rather than
      shrinking the dots into illegibility. */
-  svg { display: block; width: 100%; min-width: 1040px; font-family: var(--font-mono); user-select: none; }
-  .edge, .fretnum { fill: var(--muted); font-size: 11px; }
+  svg { display: block; width: calc(100% * var(--neck-scale, 1)); min-width: calc(1040px * var(--neck-scale, 1)); font-family: var(--font-mono); user-select: none; }
+  .edge, .fretnum, .capo { fill: var(--muted); font-size: 11px; }
   .fretnum.on { fill: var(--accent); font-weight: 700; }
   .fretzone { cursor: pointer; }
   .fretzone:hover { fill: var(--accent); opacity: 0.07; }
   .dot { cursor: pointer; }
   .dot.faded { opacity: 0.8; }
-  /* Dark, not var(--ink): ink flips in dark mode but the wood behind it doesn't. */
-  .dot.faded .lbl { fill: #26221c; }
+  /* Dark, not var(--ink): ink flips in dark mode but the wood behind it doesn't.
+     An open or dashed dot is filled with the panel colour, which flips too, so it keeps the ink. */
+  .dot.faded .lbl:not(.ink) { fill: #26221c; }
   .dot.ghost { opacity: 0.4; }
   .dot.ghost:hover { opacity: 0.95; }
   .dot.outline { opacity: 0.7; }
@@ -358,4 +466,11 @@
   .lbl.ink { fill: var(--ink); font-size: 10px; }
   .mute { fill: var(--inlay); font-size: 18px; font-weight: 700; pointer-events: none; }
   .badge { fill: var(--ink); font-size: 8px; font-weight: 700; }
+
+  /* On paper the whole neck shrinks to the page width: nothing can scroll there (TICKET-035). */
+  @media print {
+    .selbar, .warn, .marquee { display: none; }
+    .scroll { overflow: visible; }
+    svg { min-width: 0; }
+  }
 </style>

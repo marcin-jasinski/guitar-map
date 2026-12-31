@@ -1,7 +1,10 @@
 import { expect, test } from 'vitest';
-import { CHORDS, PRESET_TUNINGS, notePc } from './theory';
+import { CHORDS, PRESET_TUNINGS, ROOTS, SPELLED_ROOTS, fretMidi, instrumentFor, midiOf, notePc, pitchFromMidi, requiredTones, type Tuning } from './theory';
 import {
+  PARENT_SCALES,
   PRESET_PROGRESSIONS,
+  chordCandidates,
+  chordNotesOf,
   chordRoot,
   chordSymbolOf,
   guideCells,
@@ -12,13 +15,16 @@ import {
   ALL_LAYERS,
   numeralOf,
   parseChord,
+  pinFits,
   progressionDots,
   scaleKeyOf,
   shiftPins,
   solveChain,
   type Chord,
+  type Deg,
   type Key,
   type Progression,
+  type Voicing,
 } from './progression';
 
 const C_MAJ: Key = { root: 'C', tonality: 'major' };
@@ -38,6 +44,24 @@ test('symbol derivation — a ♭-altered degree spells against the key', () => 
   expect(chordRoot(C_MAJ, flat7)).toBe('B♭');
   expect(chordSymbolOf(C_MAJ, flat7)).toBe('B♭');
   expect(numeralOf(C_MAJ, flat7)).toBe('♭VII');
+});
+
+test('every chord root a progression can reach is a known spelled root', () => {
+  const degs: Deg[] = [1, 2, 3, 4, 5, 6, 7].flatMap((degree) => [
+    { degree },
+    { degree, alter: -1 as const },
+    { degree, alter: 1 as const },
+  ]);
+  const missing = new Set<string>();
+  for (const root of ROOTS)
+    for (const tonality of ['major', 'minor'] as const)
+      for (const deg of degs)
+        for (const of of [undefined, ...degs]) {
+          const name = chordRoot({ root, tonality }, { ...deg, quality: 'major', of });
+          if (!SPELLED_ROOTS.has(name)) missing.add(name);
+        }
+  expect([...missing]).toEqual([]);
+  expect(SPELLED_ROOTS.size).toBe(84); // 7 letters × alterations -6..5, nothing looser
 });
 
 test('minor keys use natural-minor degrees — VII/VI carry no flat', () => {
@@ -107,9 +131,37 @@ test('I V7/V V7 I → C Ionian, F♯ for F, labelled secondary dominant — Ioni
   expect(a.labels[1]).toBe('secondary dominant of V');
 });
 
+test('only a chord with both ♭3 and ♭5 is a secondary leading-tone chord (TICKET-037)', () => {
+  const label = (degree: number, quality: Chord['quality']) =>
+    inferParent(prog(C_MAJ, [maj(1), { degree, quality, of: { degree: 5 } }, dom7(5), maj(1)]))!.labels[1];
+  expect(label(5, '7♭5')).toBe('secondary dominant of V');
+  for (const quality of ['dim', 'dim7', 'm7♭5']) {
+    expect(label(7, quality), quality).toBe('secondary leading-tone chord of V');
+  }
+});
+
 test('12-bar blues → Mixolydian, not Ionian', () => {
   const blues = [dom7(1), dom7(1), dom7(1), dom7(1), dom7(4), dom7(4), dom7(1), dom7(1), dom7(5), dom7(4), dom7(1), dom7(5)];
   expect(inferParent(prog(C_MAJ, blues))!.name).toBe('C Mixolydian');
+});
+
+test('the parent scale comes from a fixed list of nine, in tie-break order (TICKET-042)', () => {
+  expect(PARENT_SCALES).toEqual([
+    'Major (Ionian)',
+    'Dorian',
+    'Phrygian',
+    'Lydian',
+    'Mixolydian',
+    'Natural minor (Aeolian)',
+    'Locrian',
+    'Harmonic minor',
+    'Melodic minor (asc.)',
+  ]);
+});
+
+test('I ♭II → C Ionian, though Phrygian dominant would hold every note (TICKET-042)', () => {
+  // Ionian, Phrygian and others tie at 6 of 8; Phrygian dominant would score all 8.
+  expect(inferParent(prog(C_MAJ, [maj(1), maj(2, -1)]))!.scaleKey).toBe('Major (Ionian)');
 });
 
 test('empty progression runs no inference', () => {
@@ -155,23 +207,97 @@ test('back-analysis round-trips through the symbol', () => {
   }
 });
 
+test('every chord type round-trips through its symbol, so it can be typed (TICKET-037)', () => {
+  for (const quality of Object.keys(CHORDS) as Chord['quality'][]) {
+    const ch: Chord = { degree: 5, quality };
+    expect(parseChord(C_MAJ, chordSymbolOf(C_MAJ, ch)), quality).toEqual(ch);
+  }
+});
+
 test('an unsupported suffix parses to null (the caller warns, stores nothing)', () => {
-  expect(parseChord(C_MAJ, 'C13')).toBeNull();
-  expect(parseChord(C_MAJ, 'G7♯9')).toBeNull();
+  expect(parseChord(C_MAJ, 'Cmaj13')).toBeNull();
+  expect(parseChord(C_MAJ, 'G7♭9♯5')).toBeNull();
   expect(parseChord(C_MAJ, 'Fm6/9')).toBeNull();
 });
+
+test('every chord type round-trips on a flat root too (TICKET-037)', () => {
+  for (const quality of Object.keys(CHORDS) as Chord['quality'][]) {
+    const ch: Chord = { degree: 7, quality, alter: -1 };
+    expect(parseChord(C_MAJ, chordSymbolOf(C_MAJ, ch)), quality).toEqual(ch);
+  }
+});
+
+test.each<[string, Chord['quality']]>([
+  ['CM7', 'maj7'],
+  ['CMaj7', 'maj7'],
+  ['CΔ', 'maj7'],
+  ['CΔ7', 'maj7'],
+  ['Cmin', 'minor'],
+  ['C-', 'minor'],
+  ['Cmin7', 'min7'],
+  ['C-7', 'min7'],
+  ['Cø', 'm7♭5'],
+  ['Cø7', 'm7♭5'],
+  ['C69', '6/9'],
+  ['C7alt', '7♯9'],
+  ['C7(b9)', '7♭9'],
+  ['C7(♭9)', '7♭9'],
+  ['C7(#9)', '7♯9'],
+  ['Cm(maj7)', 'mMaj7'],
+  // The prefixes combine with the other suffixes.
+  ['C-9', 'm9'],
+  ['Cmin9', 'm9'],
+  ['CM9', 'maj9'],
+  ['Cm7(b5)', 'm7♭5'],
+  ['C-(maj7)', 'mMaj7'],
+])('the common spelling %s is read as %s (TICKET-037)', (symbol, quality) => {
+  expect(parseChord(C_MAJ, symbol)).toEqual({ degree: 1, quality });
+});
+
+// The spellings of the ticket's goal, where the root is not C.
+test.each<[string, Chord]>([
+  ['A-7', { degree: 6, quality: 'min7' }],
+  ['Bø', { degree: 7, quality: 'm7♭5' }],
+  ['G7(b9)', { degree: 5, quality: '7♭9' }],
+  ['Bbm7(b5)', { degree: 7, quality: 'm7♭5', alter: -1 }],
+  [' f#-(maj7) ', { degree: 4, quality: 'mMaj7', alter: 1 }],
+])('%s is read with its own root (TICKET-037)', (symbol, chord) => {
+  expect(parseChord(C_MAJ, symbol)).toEqual(chord);
+});
+
+test.each<[string, Chord['quality']]>([
+  ['Cdim7', 'dim7'],
+  ['Cdim', 'dim'],
+  ['Caug', 'aug'],
+  ['Cm7b5', 'm7♭5'],
+  ['C7#9', '7♯9'],
+  ['cm7', 'min7'],
+  ['Cmaj7 (shell)', 'maj7 shell'],
+  ['C7 (shell)', 'dom7 shell'],
+  ['Cm7 (shell)', 'min7 shell'],
+])('%s is still read as %s', (symbol, quality) => {
+  expect(parseChord(C_MAJ, symbol)).toEqual({ degree: 1, quality });
+});
+
+test.each(['Fm6/9', 'Cmaj13', 'G7♭9♯5', 'C7(b9', 'C(shell)', 'CM', 'Cmaj'])(
+  '%s stays outside the vocabulary (TICKET-037)',
+  (symbol) => {
+    expect(parseChord(C_MAJ, symbol)).toBeNull();
+  },
+);
 
 // ---- voicing chain (spec §5, TICKET-024) ----------------------------------------
 
 const STD = PRESET_TUNINGS[0];
 
-test('guide voices resolve for all 16 qualities by the priority rule', () => {
+test('guide voices resolve for all 33 qualities by the priority rule', () => {
   const g = (q: Chord['quality']) => guideVoices(C_MAJ, { degree: 1, quality: q });
   expect(g('major')).toHaveLength(2); // 3rd, then 5th (no 7th)
   expect(g('maj7')).toEqual([notePc('E'), notePc('B')]); // 3rd, 7th
   // sus4 has no 3rd at all → 5th + root, never nothing.
   expect(g('sus4')).toEqual([notePc('G'), notePc('C')]);
   expect(g('sus2')).toEqual([notePc('G'), notePc('C')]);
+  expect(Object.keys(CHORDS)).toHaveLength(33);
   for (const q of Object.keys(CHORDS) as Chord['quality'][]) {
     expect(guideVoices(C_MAJ, { degree: 1, quality: q }).length).toBeGreaterThanOrEqual(2);
   }
@@ -197,7 +323,7 @@ test('the chain resolves ii–V–I smoothly — every guide voice sounds, movem
 });
 
 test('a pin is a fixed column — the chain honours it and echoes pinned', () => {
-  const pin = [null, null, 10, 9, 8, 8] as (number | null)[];
+  const pin = [null, null, 9, 10, 8, 10] as (number | null)[];
   const prog: Progression = {
     key: C_MAJ,
     chords: [{ degree: 2, quality: 'min7' }, { degree: 5, quality: 'dom7', pin }, { degree: 1, quality: 'maj7' }],
@@ -205,6 +331,77 @@ test('a pin is a fixed column — the chain honours it and echoes pinned', () =>
   const v = solveChain(prog, STD);
   expect(v[1].frets).toEqual(pin);
   expect(v.map((x) => x.pinned)).toEqual([false, true, false]);
+});
+
+test('every candidate voicing sounds all required tones (TICKET-037)', () => {
+  // On a bass the guide voices alone would let through a Cm7♭5 without its ♭5.
+  const bass: Tuning = { strings: [28, 33, 38, 43].map(pitchFromMidi) };
+  const cases: [Tuning, Chord['quality']][] = [[STD, 'maj7 shell'], [STD, 'dom7'], [bass, 'm7♭5']];
+  for (const [tuning, quality] of cases) {
+    const candidates = chordCandidates(tuning, C_MAJ, { degree: 1, quality });
+    expect(candidates.length, quality).toBeGreaterThan(0);
+    for (const frets of candidates) {
+      const pcs = frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f) % 12]));
+      expect(pcs, `${quality} ${frets.join('-')}`).toEqual(expect.arrayContaining(requiredTones('C', quality)));
+    }
+  }
+});
+
+// Pins that stop fitting (TICKET-032 §5).
+const DADGAD = PRESET_TUNINGS.find((t) => t.name === 'DADGAD')!;
+const SEVEN = PRESET_TUNINGS.find((t) => t.name === '7-string standard')!;
+const C_MIN: Key = { root: 'C', tonality: 'minor' };
+const G7_PIN = [null, null, 9, 10, 8, 10]; // B F G D in standard tuning
+const EM_PIN = [0, 2, 2, 0, 0, 0];
+const pinnedG7 = (pin: (number | null)[]): Progression =>
+  prog(C_MAJ, [{ degree: 2, quality: 'min7' }, { ...dom7(5), pin }, { degree: 1, quality: 'maj7' }]);
+const pinnedIii = (key: Key): Progression =>
+  prog(key, [maj(1), { degree: 3, quality: 'minor', pin: EM_PIN }, maj(4)]);
+
+/** An automatic voicing: right width, the root sounds, nothing foreign does. */
+function expectAuto(v: Voicing, p: Progression, i: number, tuning: Tuning) {
+  expect(v.pinned).toBe(false);
+  expect(v.frets).toHaveLength(tuning.strings.length);
+  const sounded = v.frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f) % 12]));
+  const tones = chordNotesOf(p.key, p.chords[i]).map((n) => n.pc);
+  expect(sounded).toContain(notePc(chordRoot(p.key, p.chords[i])));
+  expect(sounded.filter((pc) => !tones.includes(pc))).toEqual([]);
+}
+
+test.each([
+  ['tuning', pinnedG7(G7_PIN), pinnedG7(G7_PIN), DADGAD],
+  ['string-count', pinnedG7(G7_PIN), pinnedG7(G7_PIN), SEVEN],
+  ['tonality', pinnedIii(C_MAJ), pinnedIii(C_MIN), STD],
+])('a pin gone stale after a %s change is ignored, and works again once reverted', (_, before, after, tuning) => {
+  const pin = before.chords[1].pin;
+  expect(solveChain(before, STD)[1]).toEqual({ frets: pin, pinned: true });
+
+  const untouched = structuredClone(after);
+  expectAuto(solveChain(after, tuning)[1], after, 1, tuning);
+  expect(after).toEqual(untouched); // the pin stays on the chord
+
+  after.key = before.key;
+  expect(solveChain(after, STD)[1]).toEqual({ frets: pin, pinned: true });
+});
+
+test.each([
+  ['a fret above the neck', [null, null, 9, 10, 8, 34]],
+  ['a fret below the nut', [null, null, 9, 10, 8, -2]],
+  ['a fractional fret', [null, null, 9, 10, 8, 10.5]],
+  ['a note foreign to the chord', [null, null, 10, 9, 8, 8]], // C E G C
+  ['no root', [null, null, 9, 10, null, 10]], // B F D
+  ['every string muted', [null, null, null, null, null, null]],
+  ['a fret one past the last', [25, null, null, 0, null, null]], // F G, chord tones
+  ['one string too many', [null, null, 9, 10, 8, 10, null]],
+])('a pin with %s is ignored', (_, pin) => {
+  const p = pinnedG7(pin);
+  expectAuto(solveChain(p, STD)[1], p, 1, STD);
+});
+
+test('a pin need not hold every chord tone, and the last fret is still on the neck', () => {
+  for (const pin of [[3, null, 3, 4, null, null], [null, null, null, 24, null, null]]) {
+    expect(solveChain(pinnedG7(pin), STD)[1]).toEqual({ frets: pin, pinned: true });
+  }
 });
 
 test('pins transpose by the nearest signed interval, rescued by ±12', () => {
@@ -222,6 +419,56 @@ test('a pin too wide to octave-shift drops to auto with its index reported', () 
   expect(shiftPins(prog, -2, STD)).toEqual([0]);
   expect(prog.chords[0].pin).toBeUndefined();
 });
+
+// Frets count from the capo, so the neck ends earlier (TICKET-041).
+const CAPO_5: Tuning = { ...STD, capo: 5 };
+const RAISED_5: Tuning = { strings: STD.strings.map((p) => pitchFromMidi(midiOf(p) + 5)) };
+const lowString = (fret: number) => [fret, null, null, null, null, null];
+
+test('with capo 5 a pin may use fret 19 and not 20', () => {
+  // The low string sounds E at fret 19 and F at fret 20: the roots of these chords.
+  const em: Chord = { degree: 3, quality: 'minor', pin: lowString(19) };
+  const f: Chord = { degree: 4, quality: 'major', pin: lowString(20) };
+  expect(pinFits(CAPO_5, C_MAJ, em)).toBe(true);
+  expect(pinFits(CAPO_5, C_MAJ, f)).toBe(false);
+  expect(pinFits(RAISED_5, C_MAJ, f)).toBe(true);
+});
+
+test('with capo 5 a transposed pin stays at or below fret 19, or is dropped', () => {
+  const shifted = (pin: (number | null)[], shift: number, tuning: Tuning) => {
+    const p: Progression = { key: C_MAJ, chords: [{ degree: 1, quality: 'major', pin }] };
+    return { dropped: shiftPins(p, shift, tuning), pin: p.chords[0].pin };
+  };
+  expect(shifted(lowString(18), 1, CAPO_5)).toEqual({ dropped: [], pin: lowString(19) });
+  expect(shifted(lowString(18), 2, CAPO_5)).toEqual({ dropped: [], pin: lowString(8) });
+  expect(shifted(lowString(18), 2, STD)).toEqual({ dropped: [], pin: lowString(20) });
+  const wide = [7, null, null, null, null, 19];
+  expect(shifted(wide, 1, CAPO_5)).toEqual({ dropped: [0], pin: undefined });
+  expect(shifted(wide, 1, STD)).toEqual({ dropped: [], pin: [8, null, null, null, null, 20] });
+});
+
+test('with capo 5 the chain has no candidate above fret 19 and sounds the chords of the key', () => {
+  const p = prog(C_MAJ, [{ degree: 2, quality: 'min7' }, dom7(5), { degree: 1, quality: 'maj7' }]);
+  const top = (tuning: Tuning) =>
+    Math.max(...p.chords.flatMap((c) => chordCandidates(tuning, C_MAJ, c).flat()).map((f) => f ?? 0));
+  expect(top(CAPO_5)).toBeLessThanOrEqual(19);
+  expect(top(RAISED_5)).toBeGreaterThan(19);
+  solveChain(p, CAPO_5).forEach((v, i) => expectAuto(v, p, i, CAPO_5));
+});
+
+test.each(PRESET_TUNINGS.filter((t) => instrumentFor(t) === 'bass').map((t) => [t.name, t] as const))(
+  'the chain gives one fret per string for each chord on %s (TICKET-043)',
+  (_, tuning) => {
+    for (const root of ['C', 'E', 'F♯', 'B♭']) {
+      const p = prog({ root, tonality: 'major' }, [
+        { degree: 2, quality: 'min7' }, dom7(5), { degree: 1, quality: 'maj7' }, maj(4), { degree: 1, quality: '6/9' },
+      ]);
+      const chain = solveChain(p, tuning);
+      expect(chain).toHaveLength(p.chords.length);
+      chain.forEach((v, i) => expectAuto(v, p, i, tuning));
+    }
+  },
+);
 
 // ---- connection layers (spec §4.5, §6, TICKET-025) ------------------------------
 

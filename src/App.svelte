@@ -1,37 +1,58 @@
 <script lang="ts">
+  import ChordNames from './lib/ChordNames.svelte';
   import Favorites from './lib/Favorites.svelte';
   import Fretboard from './lib/Fretboard.svelte';
+  import Practice from './lib/Practice.svelte';
   import Progression from './lib/Progression.svelte';
+  import ScalesThatFit from './lib/ScalesThatFit.svelte';
   import TuningPicker from './lib/TuningPicker.svelte';
-  import { audioStatus, playNote, playSequence, preloadAudio, stopSequence, strum } from './lib/audio.svelte';
+  import { audioStatus, playNote, playSequence, preloadAudio, setInstrument, stopSequence, strum } from './lib/audio.svelte';
   import {
-    CHORDS,
-    LAST_FRET,
+    CHORD_GROUPS,
     PRESET_TUNINGS,
     ROOTS,
-    SCALES,
+    SCALE_GROUPS,
     bassOptions,
     chordSymbol,
     defaultBass,
-    diatonicTriads,
+    diatonicChords,
+    instrumentFor,
+    fretNumber,
+    lastFret,
+    menuRoot,
     notePc,
+    requiredTones,
+    tuningTitle,
     type Tuning,
   } from './lib/theory';
-  import { voicingReadout } from './lib/progression';
+  import { fileSlug } from './lib/export';
+  import { defaultFrets, fitFrets, identifyFrets } from './lib/identify';
+  import { DEFAULT_BPM, MAX_BPM, MIN_BPM, voicingReadout } from './lib/progression';
+  import { takeLink } from './lib/share';
   import {
     describeContent,
+    describeShape,
+    describeView,
+    favoriteName,
+    isLefty,
+    loadSession,
+    saveSession,
+    type ChordSlot,
     type Content,
     type Display,
-    type Favorite,
     type LabelMode,
+    type Snapshot,
   } from './lib/store.svelte';
+  import { commitBpm } from './lib/transport';
   import {
     CHORD_COLORS,
     board,
+    cellMidis,
     chordVoicing,
     chordVoicings,
     contentRoot,
     effectiveLabelMode,
+    identifyDots,
     inSelection,
     noteMap,
     parseCell,
@@ -40,8 +61,10 @@
     type NeckSelection,
   } from './lib/view';
 
-  type Tab = Content['kind'];
-  const DEFAULT_CONTENT: Record<Tab, Content> = {
+  type Kind = Content['kind'];
+  /** Practice shows no `Content`: the last content tab's view stays in `content` meanwhile (TICKET-039). */
+  type Tab = Kind | 'practice';
+  const DEFAULT_CONTENT: Record<Exclude<Kind, 'identify'>, Content> = {
     scale: { kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: null },
     chord: { kind: 'chord', slots: [{ root: 'C', type: 'major' }] },
     arpeggio: { kind: 'arpeggio', root: 'C', chord: 'maj7' },
@@ -58,34 +81,46 @@
       step: 0,
     },
   };
-  const TABS: Tab[] = ['scale', 'chord', 'arpeggio', 'progression'];
+  const TABS: Tab[] = ['scale', 'chord', 'arpeggio', 'progression', 'identify', 'practice'];
 
-  let tuning = $state<Tuning>(structuredClone(PRESET_TUNINGS[0]));
-  let tab = $state<Tab>('scale');
-  let content = $state<Content>(structuredClone(DEFAULT_CONTENT.scale));
-  // Inactive tabs park their content here; the active tab's lives in `content`.
-  const stash: Partial<Record<Tab, Content>> = {};
-  let win = $state({ startFret: 5, width: 5 });
-  let labelMode = $state<LabelMode>('names');
+  // Read before any state, so the first render is already the linked or restored view. A link
+  // wins over the session (TICKET-034), and is out of the address bar before analytics starts.
+  const link = takeLink();
+  const initial = link ?? loadSession();
+  let linkUnreadable = $state(link === null);
+  let tuning = $state<Tuning>(initial?.tuning ?? structuredClone(PRESET_TUNINGS[0]));
+  setInstrument(instrumentFor(initial?.tuning ?? PRESET_TUNINGS[0]));
+  let tab = $state<Tab>(initial?.content.kind ?? 'scale');
+  let content = $state<Content>(initial?.content ?? structuredClone(DEFAULT_CONTENT.scale));
+  // Inactive tabs park their content here; the active tab's lives in `content`. Parked by
+  // `content.kind`, never by `tab`: the two differ on Practice.
+  const stash = $state<Partial<Record<Kind, Content>>>({});
+  let win = $state(initial?.window ?? { startFret: 5, width: 5 });
+  let labelMode = $state<LabelMode>(initial?.labelMode ?? 'names');
   // Default to the position: the whole neck at once is the reference view, not
   // the working one.
-  let display = $state<Display>({ mode: 'position', octaves: 1, anchor: 0 });
+  let display = $state<Display>(initial?.display ?? { mode: 'position', octaves: 1, anchor: 0 });
 
   // A dragged region of neck, session-only: a way of looking, like the layer
   // toggles, so it is never saved and never travels with a favorite.
   let selection = $state<NeckSelection | null>(null);
 
-  let dots = $derived(noteMap(content, labelMode));
+  // The region belongs to the tabs that can drag one: Identify ignores it, and keeps it for them.
+  let region = $derived(content.kind === 'identify' ? null : selection);
+
+  let dots = $derived(
+    content.kind === 'identify' ? identifyDots(tuning, content.frets) : noteMap(content, labelMode),
+  );
   // A selection is its own way of looking: it draws from the whole neck and then
   // clips to the box, so it isn't trapped inside whatever window Show was on —
   // that window would otherwise leave only its handful of cells to select from.
   let neck = $derived(
-    board(tuning, win, content, dots, selection ? { mode: 'whole', octaves: 1, anchor: 0 } : display),
+    board(tuning, win, content, dots, region ? { mode: 'whole', octaves: 1, anchor: 0 } : display),
   );
   // Everything downstream — what is drawn *and* what is played — reads the
   // clipped set, so the selection can never show one thing and sound another.
-  let cells = $derived(new Set([...neck.cells].filter((k) => inSelection(selection, k))));
-  let ghosts = $derived(new Map([...neck.ghosts].filter(([k]) => inSelection(selection, k))));
+  let cells = $derived(new Set([...neck.cells].filter((k) => inSelection(region, k))));
+  let ghosts = $derived(new Map([...neck.ghosts].filter(([k]) => inSelection(region, k))));
 
   // A single chord steps through shapes; everything else steps through roots.
   let oneChord = $derived(content.kind === 'chord' && content.slots.length === 1);
@@ -96,7 +131,9 @@
       : undefined,
   );
   let voicings = $derived(
-    oneChord ? chordVoicings(tuning, dots, notePc(contentRoot(content)), bassPc) : [],
+    oneChord && slot1
+      ? chordVoicings(tuning, dots, notePc(slot1.root), requiredTones(slot1.root, slot1.type), bassPc)
+      : [],
   );
   // A bass the neck cannot put underneath the chord: there is nothing to step
   // through, so the stepper goes away and the hint says why (TICKET-029).
@@ -118,28 +155,50 @@
     for (const [s, f] of [...(voicings[step]?.cells ?? [])].map(parseCell)) frets[s] = f;
     return frets;
   });
+  const mutedIn = (frets: (number | null)[]) => frets.flatMap((f, s) => (f === null ? [s] : []));
   let muted = $derived(
-    oneChord && !selection && display.mode !== 'whole'
-      ? voicingShape.flatMap((f, s) => (f === null ? [s] : []))
-      : [],
+    content.kind === 'identify' ? mutedIn(content.frets)
+    : oneChord && !selection && display.mode !== 'whole' ? mutedIn(voicingShape)
+    : [],
   );
   let activeLabel = $derived(effectiveLabelMode(content, labelMode));
-  let triads = $derived(content.kind === 'scale' ? diatonicTriads(content.root, content.scale) : []);
+  let sevenths = $derived(content.kind === 'scale' && content.sevenths === true);
+  let degreeChords = $derived(
+    content.kind === 'scale' ? diatonicChords(content.root, content.scale, sevenths ? 4 : 3) : [],
+  );
+  // The selected degree's chord, under a root the Chord tab's menu offers (TICKET-038).
+  let degreeSlot = $derived.by((): ChordSlot | null => {
+    const picked = content.kind === 'scale' ? degreeChords[(content.degree ?? 0) - 1] : undefined;
+    return picked ? { root: menuRoot(picked.root), type: picked.type } : null;
+  });
+  // Empty until the Chord tab has been open: its default C major was never the player's choice.
+  let parkedSlots = $derived(stash.chord?.kind === 'chord' ? stash.chord.slots : []);
   let root = $derived(contentRoot(content));
   let slots = $derived(content.kind === 'chord' ? content.slots : []);
+  // The one chord on show, whose scales are listed (TICKET-038).
+  let fitChord = $derived(
+    content.kind === 'arpeggio' ? { root: content.root, type: content.chord } : oneChord ? slot1 : null,
+  );
 
   // The window clamps to the neck; near an edge the clicked fret stays inside it
   // but may not be dead-centre (§4).
-  const clamp = (start: number) => Math.max(0, Math.min(LAST_FRET + 1 - win.width, start));
+  const clamp = (start: number) => Math.max(0, Math.min(lastFret(tuning) + 1 - win.width, start));
   const center = (fret: number) => (win.startFret = clamp(fret - Math.floor(win.width / 2)));
 
+  // Whether ◄ ► step through a list; failing that, they move the window.
+  let listed = $derived(oneChord || display.mode === 'octaves');
+  let lefty = $derived(isLefty());
+
   /** ◄ ► steps whatever the current view is a list of: chord shapes, roots, or
-   *  failing both, the window itself. */
+   *  failing both, the window itself, which moves the way the arrow points: on a
+   *  left-handed neck, ► goes to the lower frets (TICKET-040). */
   function nudge(d: number) {
-    if (oneChord || display.mode === 'octaves') {
+    // Nothing here to step through, and the window belongs to the other tabs.
+    if (tab === 'practice' || content.kind === 'identify') return;
+    if (listed) {
       display.anchor = Math.max(0, Math.min(steps - 1, step + d));
     } else {
-      win.startFret = clamp(win.startFret + d);
+      win.startFret = clamp(win.startFret + (lefty ? -d : d));
     }
   }
 
@@ -162,24 +221,70 @@
   /** Changing what is shown invalidates which shape or root you were on. */
   const resetStep = () => (display.anchor = 0);
 
+  const defaultContent = (t: Kind): Content =>
+    t === 'identify'
+      ? { kind: 'identify', frets: defaultFrets(tuning.strings.length) }
+      : structuredClone(DEFAULT_CONTENT[t]);
+
+  /** Every change of the tuning comes through here. Identify holds one fret per string, so
+   *  another string count takes it back to its default (TICKET-036), and a capo mutes the strings
+   *  set above the new last fret (TICKET-041), parked or not. Another capo leaves the window
+   *  on the same frets of the guitar, or moves it just clear of the capo, whatever tab is open, and starts the step over. Either one clears
+   *  a dragged region, which may reach past the last fret or the last string. The instrument is
+   *  told here too: Practice plays its next question straight after (TICKET-043). In the same
+   *  update, not in an effect: a view that does not fit must never be drawn or saved. */
+  function setTuning(next: Tuning) {
+    const recount = next.strings.length !== tuning.strings.length;
+    const recapo = next.capo !== tuning.capo;
+    const start = fretNumber(tuning, win.startFret);
+    tuning = next;
+    setInstrument(instrumentFor(next));
+    if (recapo) {
+      win.startFret = clamp(start - fretNumber(next, 0));
+      resetStep();
+    }
+    if (recapo || recount) {
+      selection = null;
+      progressionTab?.reset();
+    }
+    if (recount) {
+      delete stash.identify;
+      if (content.kind === 'identify') content = defaultContent('identify');
+      return;
+    }
+    for (const c of [content, stash.identify]) {
+      if (c?.kind === 'identify') c.frets = fitFrets(c.frets, lastFret(next));
+    }
+  }
+
   /** Each tab remembers its own content; a plain switch never carries the root
    *  across (the bridges do that, TICKET-027). Tuning and the display controls
    *  stay app-global. */
   function switchTab(next: Tab) {
     if (next === tab) return;
     stopSequence();
-    stash[tab] = content;
-    content = stash[next] ?? structuredClone(DEFAULT_CONTENT[next]);
     tab = next;
+    // To Practice, or back from it to the view that stayed active.
+    if (next === 'practice' || next === content.kind) return;
+    stash[content.kind] = content;
+    content = stash[next] ?? defaultContent(next);
   }
 
   /** A bridge (TICKET-027): set a target tab's content, then switch to it. Because
    *  content is per-tab, the progression survives the excursion — the tab bar is the
-   *  way back. */
+   *  way back. Playback belongs to the tab it was started on, so it stops (TICKET-033).
+   *  The step belongs to what was shown before, so it starts over. */
   function openContent(c: Content) {
-    stash[tab] = content;
+    stopSequence();
+    resetStep();
+    stash[content.kind] = content;
     tab = c.kind;
     content = c;
+  }
+
+  /** Adds a chord to those the Chord tab holds, up to three, and goes there (TICKET-038). */
+  function addToOverlay(slot: ChordSlot) {
+    if (parkedSlots.length < 3) openContent({ kind: 'chord', slots: [...parkedSlots, slot] });
   }
 
   /** Selecting the same degree again clears it, back to the plain scale (§7). */
@@ -188,41 +293,99 @@
     content = { ...content, degree: content.degree === degree ? null : degree };
   }
 
+  /** Triads are stored as no field at all, so a view switched there and back equals
+   *  the one it started as (TICKET-038). */
+  function setSevenths(on: boolean) {
+    if (content.kind !== 'scale') return;
+    if (on) content.sevenths = true;
+    else delete content.sevenths;
+  }
+
   /** Run back down too, the way a scale is practised. Session-only, like the layers. */
   let upDown = $state(false);
+  let loop = $state(false);
+  let bpm = $state(DEFAULT_BPM);
+
+  /** Read afresh for each lap, so a change made while playing is heard from the next one (TICKET-033). */
+  function lap() {
+    const playable = content.kind === 'scale' || content.kind === 'arpeggio';
+    const run = playable ? playedPitches(tuning, cells, notePc(root), !selection && display.mode === 'whole') : [];
+    // Notes are eighths, two to a beat.
+    return { midis: upDown ? [...run, ...run.slice(0, -1).reverse()] : run, gap: 30 / bpm, closes: upDown };
+  }
 
   /** One button both starts a run and, while it sounds, stops it. */
   function play() {
     if (audioStatus.sequencing) return stopSequence();
-    if (content.kind !== 'scale' && content.kind !== 'arpeggio') return;
-    const run = playedPitches(tuning, cells, notePc(root), !selection && display.mode === 'whole');
-    playSequence(upDown ? [...run, ...run.slice(0, -1).reverse()] : run);
+    playSequence(lap, () => loop);
   }
+
+  /** One per string, by string index. */
+  let fretSelects = $state<HTMLSelectElement[]>([]);
+
+  /** Sets a string's fret from the neck; picking the fret it already has mutes it (TICKET-036). */
+  function pickFret(string: number, fret: number) {
+    if (content.kind !== 'identify') return;
+    // Asked before the dot goes away, and a keyboard user's place on the page with it.
+    const byKeyboard = document.activeElement?.matches('svg :focus-visible');
+    content.frets[string] = content.frets[string] === fret ? null : fret;
+    if (byKeyboard) fretSelects[string].focus();
+  }
+
+  // Its own region lives inside the tab, out of reach of the state here.
+  let progressionTab = $state<ReturnType<typeof Progression>>();
 
   const snapshot = () => {
     const base = {
       tuning: structuredClone($state.snapshot(tuning)),
       content: structuredClone($state.snapshot(content)),
     };
-    // The progression tab uses none of window/labelMode/display, so its favorite
-    // omits them and recomputes everything else on load (§7).
-    return content.kind === 'progression'
+    // The progression and Identify tabs use none of window/labelMode/display, so their
+    // favorites omit them and recompute everything else on load (§7, TICKET-036).
+    return content.kind === 'progression' || content.kind === 'identify'
       ? base
       : { ...base, window: { ...win }, labelMode, display: { ...display } };
   };
 
-  function loadFavorite(f: Favorite) {
-    tuning = structuredClone($state.snapshot(f.tuning));
-    const c = structuredClone($state.snapshot(f.content)) as Content;
-    // A favorite loads into the tab that owns its kind, so it lands somewhere the
+  let unsaved: ReturnType<typeof snapshot>;
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // Saved at most every 300 ms. The snapshot is taken here, not in the timer, because an
+  // effect only tracks what it reads synchronously (TICKET-032 §3). A change never restarts
+  // the timer: a fast progression moves the step every 250 ms, and nothing would be saved.
+  $effect(() => {
+    unsaved = snapshot();
+    saveTimer ??= setTimeout(() => {
+      saveTimer = undefined;
+      saveSession(unsaved);
+    }, 300);
+  });
+
+  /** Replaces the active view with a favorite's or a link's. */
+  function loadView(view: Snapshot) {
+    // Neither a region nor a run from the old view belongs to the loaded one (TICKET-032 §2).
+    stopSequence();
+    selection = null;
+    progressionTab?.reset();
+    setTuning(structuredClone($state.snapshot(view.tuning)));
+    const c = structuredClone($state.snapshot(view.content)) as Content;
+    // A view loads into the tab that owns its kind, so it lands somewhere the
     // player can see rather than writing into a hidden tab (spec §7).
-    stash[tab] = content;
+    stash[content.kind] = content;
     tab = c.kind;
     content = c;
-    // window and labelMode are optional now — progression favorites omit them (§7).
-    win = { ...(f.window ?? { startFret: 5, width: 5 }) };
-    labelMode = f.labelMode ?? 'names';
-    display = { ...(f.display ?? { mode: 'position', octaves: 1, anchor: 0 }) };
+    // window and labelMode are optional now — progression and Identify favorites omit them (§7).
+    win = { ...(view.window ?? { startFret: 5, width: 5 }) };
+    labelMode = view.labelMode ?? 'names';
+    display = { ...(view.display ?? { mode: 'position', octaves: 1, anchor: 0 }) };
+  }
+
+  /** A link opened in a running tab (TICKET-034); an unreadable one leaves the view alone. */
+  function openLink() {
+    const view = takeLink();
+    if (view === undefined) return;
+    linkUnreadable = view === null;
+    if (view) loadView(view);
   }
 
   const LABEL_MODES: LabelMode[] = ['names', 'degrees', 'intervals'];
@@ -233,6 +396,7 @@
 </script>
 
 <svelte:window
+  onhashchange={openLink}
   onpointerdown={preloadAudio}
   onkeydown={(e) => {
     preloadAudio();
@@ -247,8 +411,15 @@
   <p>Scale, chord and arpeggio shapes in any tuning — computed, never authored.</p>
   <!-- Always laid out: the preload fires on pointerdown, and a line appearing
        mid-click would shift the page and make that click miss its target. -->
-  <p class="loading-note" style:visibility={audioStatus.loading ? 'visible' : 'hidden'}>Loading guitar sounds…</p>
+  <p class="loading-note" style:visibility={audioStatus.loading ? 'visible' : 'hidden'}>Loading {instrumentFor(tuning)} sounds…</p>
 </header>
+
+{#if linkUnreadable}
+  <div class="link-error" role="status">
+    <span>This link could not be read.</span>
+    <button onclick={() => (linkUnreadable = false)}>Dismiss</button>
+  </div>
+{/if}
 
 <div class="tabs" role="tablist" aria-label="View">
   {#each TABS as t}
@@ -260,30 +431,111 @@
   <div class="row">
     <button class="grow" onclick={play}>{audioStatus.sequencing ? '■ Stop' : `▶ Play ${what}`}</button>
     <button class="x" aria-pressed={upDown} onclick={() => (upDown = !upDown)} aria-label="Up and back down" title="Up and back down">↑↓</button>
+    <button class="x" aria-pressed={loop} onclick={() => (loop = !loop)} aria-label="Loop" title="Loop">⟳</button>
+  </div>
+  <!-- Rewritten by hand: 300 typed at 240 changes no state. -->
+  <div class="row tempo">
+    <label for="bpm">BPM</label>
+    <input
+      id="bpm"
+      type="number"
+      min={MIN_BPM}
+      max={MAX_BPM}
+      value={bpm}
+      onchange={(e) => {
+        bpm = commitBpm(e.currentTarget.value, bpm);
+        e.currentTarget.value = String(bpm);
+      }}
+    />
   </div>
 {/snippet}
 
+{#snippet triadLegend()}
+  <li><i style="background:var(--c-root)"></i>root</li>
+  <li><i style="background:var(--c-triad)"></i>3rd</li>
+  <li><i style="background:var(--c-fifth)"></i>5th</li>
+{/snippet}
+
 <main>
-  {#if content.kind === 'progression'}
-    <Progression bind:content bind:tuning {snapshot} onLoad={loadFavorite} onBridge={openContent} />
+  {#if tab === 'practice'}
+    <Practice bind:tuning={() => tuning, setTuning} />
+  {:else if content.kind === 'progression'}
+    <Progression bind:this={progressionTab} bind:content bind:tuning={() => tuning, setTuning} {snapshot} onLoad={loadView} onBridge={openContent} />
+  {:else if content.kind === 'identify'}
+  <aside>
+    <h3>Frets</h3>
+    <!-- The keyboard and touch route. The highest string first, as on the neck. -->
+    <div class="frets">
+      {#each content.frets as _, i}
+        {@const s = content.frets.length - 1 - i}
+        <label for="fret-{s}">String {i + 1} fret</label>
+        <select id="fret-{s}" bind:this={fretSelects[s]} bind:value={content.frets[s]}>
+          <option value={null}>×</option>
+          {#each { length: lastFret(tuning) + 1 } as _, f}<option value={f}>{fretNumber(tuning, f)}</option>{/each}
+        </select>
+      {/each}
+    </div>
+    <div class="row">
+      <button class="grow" disabled={!cells.size} onclick={() => strum(cellMidis(tuning, cells))}>▶ Play</button>
+      <button class="grow" onclick={() => (content = { kind: 'identify', frets: tuning.strings.map(() => null) })}>Clear</button>
+    </div>
+
+    <TuningPicker bind:tuning={() => tuning, setTuning} />
+    <Favorites {snapshot} onLoad={loadView} />
+  </aside>
+
+  <section>
+    <h2>{describeContent(content, tuning.capo)}</h2>
+    <Fretboard
+      {tuning} {dots} {win} {cells} {ghosts} {muted} {lefty}
+      exportTitle={`${describeView(content, tuning)} — ${tuningTitle(tuning)}`}
+      exportName={fileSlug(favoriteName(snapshot()))}
+      barre={null}
+      showWindow={false}
+      onCenter={center}
+      onPlayNote={playNote}
+      onPickRoot={() => {}}
+      onPickCell={pickFret}
+      follow={false /* the neck must not move from under the pointer */}
+    />
+    <!-- Under the neck, so that a longer list never moves it from under the pointer. -->
+    <ChordNames {tuning} frets={content.frets} onOpen={openContent} />
+    <p class="hint">Click a position to set its string's fret. Click a note to mute its string.</p>
+    <ul class="legend">
+      {#if identifyFrets(tuning, content.frets).length}
+        {@render triadLegend()}
+        <li><i style="background:var(--c-seventh)"></i>7th</li>
+        <li><i style="background:var(--c-ext)"></i>other chord tone</li>
+      {/if}
+      <li><i class="open"></i>open string</li>
+    </ul>
+  </section>
   {:else}
   <aside>
     {#if content.kind === 'scale'}
       <div class="row">
-        <select bind:value={content.root} aria-label="Root note" onchange={resetStep}>
+        <select class="root" bind:value={content.root} aria-label="Root note" onchange={resetStep}>
           {#each ROOTS as r}<option value={r}>{r}</option>{/each}
         </select>
         <select bind:value={content.scale} aria-label="Scale" onchange={() => (selectDegree(null), resetStep())}>
-          {#each Object.keys(SCALES) as s}<option value={s}>{s}</option>{/each}
+          {#each SCALE_GROUPS as { label, types }}
+            <optgroup {label}>
+              {#each types as s}<option value={s}>{s}</option>{/each}
+            </optgroup>
+          {/each}
         </select>
       </div>
       {@render playRow('scale')}
 
-      <!-- Seven-note scales only; for pentatonic/blues the selector is hidden, not disabled (§7). -->
-      {#if triads.length}
-        <h3>Diatonic triads</h3>
+      <!-- Seven-note scales only; for the others the selector is hidden, not disabled (§7). -->
+      {#if degreeChords.length}
+        <h3>Diatonic {sevenths ? '7ths' : 'triads'}</h3>
+        <div class="seg" role="group" aria-label="Diatonic chord size">
+          <button aria-pressed={!sevenths} onclick={() => setSevenths(false)}>Triads</button>
+          <button aria-pressed={sevenths} onclick={() => setSevenths(true)}>7ths</button>
+        </div>
         <div class="chips">
-          {#each triads as t}
+          {#each degreeChords as t}
             <button
               aria-pressed={content.degree === t.degree}
               onclick={() => selectDegree(t.degree)}
@@ -292,17 +544,29 @@
             </button>
           {/each}
         </div>
-        {#if content.degree}
-          <button class="wide" onclick={() => selectDegree(null)}>Clear triad</button>
+        {#if degreeSlot}
+          {@const slot = degreeSlot}
+          <div class="row">
+            <button class="grow" onclick={() => openContent({ kind: 'chord', slots: [slot] })}>Open in Chord tab</button>
+            <button class="grow" disabled={parkedSlots.length >= 3} onclick={() => addToOverlay(slot)}>Add to overlay</button>
+          </div>
+          {#if parkedSlots.length >= 3}
+            <p class="muted">The Chord tab already has three chords, the most an overlay can hold.</p>
+          {/if}
+          <button class="wide" onclick={() => selectDegree(null)}>Clear {sevenths ? '7th' : 'triad'}</button>
         {/if}
       {/if}
     {:else if content.kind === 'arpeggio'}
       <div class="row">
-        <select bind:value={content.root} aria-label="Root note" onchange={resetStep}>
+        <select class="root" bind:value={content.root} aria-label="Root note" onchange={resetStep}>
           {#each ROOTS as r}<option value={r}>{r}</option>{/each}
         </select>
         <select bind:value={content.chord} aria-label="Chord type" onchange={resetStep}>
-          {#each Object.keys(CHORDS) as c}<option value={c}>{c}</option>{/each}
+          {#each CHORD_GROUPS as { label, types }}
+            <optgroup {label}>
+              {#each types as c}<option value={c}>{c}</option>{/each}
+            </optgroup>
+          {/each}
         </select>
       </div>
       {@render playRow('arpeggio')}
@@ -312,11 +576,15 @@
           {#if slots.length > 1}
             <span class="swatch" style="background:{CHORD_COLORS[i]}" aria-hidden="true">{i + 1}</span>
           {/if}
-          <select bind:value={slot.root} aria-label="Chord {i + 1} root" onchange={resetStep}>
+          <select class="root" bind:value={slot.root} aria-label="Chord {i + 1} root" onchange={resetStep}>
             {#each ROOTS as r}<option value={r}>{r}</option>{/each}
           </select>
           <select bind:value={slot.type} aria-label="Chord {i + 1} type" onchange={resetStep}>
-            {#each Object.keys(CHORDS) as c}<option value={c}>{c}</option>{/each}
+            {#each CHORD_GROUPS as { label, types }}
+              <optgroup {label}>
+                {#each types as c}<option value={c}>{c}</option>{/each}
+              </optgroup>
+            {/each}
           </select>
           <button
             class="x" aria-label="Play {chordSymbol(slot.root, slot.type, oneChord ? slot.bass : undefined)}"
@@ -358,6 +626,13 @@
           + Add chord
         </button>
       {/if}
+    {/if}
+
+    {#if fitChord}
+      <!-- Keyed, so another chord closes "Show all" again. -->
+      {#key `${fitChord.root} ${fitChord.type}`}
+        <ScalesThatFit root={fitChord.root} type={fitChord.type} onOpen={openContent} />
+      {/key}
     {/if}
 
     <h3>Show</h3>
@@ -406,17 +681,17 @@
 
     {#if !selection && display.mode !== 'whole' && !noShapes}
       <div class="row">
-        <button class="x" aria-label="Previous" onclick={() => nudge(-1)}>◄</button>
+        <button class="x" aria-label={listed ? 'Previous' : lefty ? 'higher frets' : 'lower frets'} onclick={() => nudge(-1)}>◄</button>
         <span class="readout">
           {#if oneChord}
-            {voicingReadout(voicingShape)}
+            {voicingReadout(voicingShape, tuning.capo)}
           {:else if display.mode === 'octaves'}
             {rootLabel} → {topLabel} · str {tuning.strings.length - anchor.string}, fr {anchor.fret}
           {:else}
-            frets {win.startFret}–{win.startFret + win.width - 1}
+            frets {fretNumber(tuning, win.startFret)}–{fretNumber(tuning, win.startFret + win.width - 1)}
           {/if}
         </span>
-        <button class="x" aria-label="Next" onclick={() => nudge(1)}>►</button>
+        <button class="x" aria-label={listed ? 'Next' : lefty ? 'lower frets' : 'higher frets'} onclick={() => nudge(1)}>►</button>
       </div>
       {#if oneChord}
         <p class="muted">Shape {step + 1} of {steps}, low to high.</p>
@@ -437,15 +712,17 @@
       <p class="muted">Locked to note names while more than one chord is shown.</p>
     {/if}
 
-    <TuningPicker bind:tuning />
-    <Favorites {snapshot} onLoad={loadFavorite} />
+    <TuningPicker bind:tuning={() => tuning, setTuning} />
+    <Favorites {snapshot} onLoad={loadView} />
   </aside>
 
   <section>
-    <h2>{describeContent(content)}</h2>
+    <h2>{describeContent(content)}{describeShape(content, tuning.capo)}</h2>
     <Fretboard
-      {tuning} {dots} {win} {cells} {ghosts} {muted}
+      {tuning} {dots} {win} {cells} {ghosts} {muted} {lefty}
       bind:selection
+      exportTitle={`${describeContent(content)} — ${tuningTitle(tuning)}`}
+      exportName={fileSlug(favoriteName(snapshot()))}
       barre={neck.barre}
       showWindow={!selection && display.mode === 'position' && !oneChord}
       onCenter={center}
@@ -466,13 +743,13 @@
         A shape you can hold: root included{slot1?.bass !== undefined
           ? `, ${bassOptions(slot1.root, slot1.type)[slot1.bass].name} in the bass (badged B)`
           : ''}{neck.barre
-          ? `, barred at fret ${neck.barre.fret}`
+          ? `, barred at fret ${fretNumber(tuning, neck.barre.fret)}`
           : ''}. ← → step through the {steps} shapes up the neck.
       {:else}
         Notes in the position. Click a fret to move it; ← → nudge it. Click any note to hear it.
       {/if}
       {#if neck.omits.length}
-        <span class="omit">Nothing complete fits here — omits {neck.omits.join(', ')}.</span>
+        <span class="omit">This shape omits {neck.omits.join(', ')}.</span>
       {/if}
     </p>
     <ul class="legend">
@@ -482,15 +759,15 @@
         {/each}
         <li><i class="split"></i>split fill = shared note</li>
       {:else}
-        <li><i style="background:var(--c-root)"></i>root</li>
-        <li><i style="background:var(--c-triad)"></i>3rd</li>
-        <li><i style="background:var(--c-fifth)"></i>5th</li>
-        <!-- A selected triad fades the rest of the scale back, so 7th and the
-             extensions only exist as colours when no triad is selected. -->
+        {@render triadLegend()}
+        <!-- A selected degree fades the rest of the scale back, so the extensions
+             only exist as colours when none is selected, and 7th only without a triad. -->
+        {#if !(content.kind === 'scale' && content.degree) || sevenths}
+          <li><i style="background:var(--c-seventh)"></i>7th</li>
+        {/if}
         {#if content.kind === 'scale' && content.degree}
           <li><i style="background:var(--c-scale)"></i>scale tone</li>
         {:else}
-          <li><i style="background:var(--c-seventh)"></i>7th</li>
           <li><i style="background:var(--c-ext)"></i>other {content.kind === 'scale' ? 'scale' : 'chord'} tone</li>
         {/if}
       {/if}
@@ -515,14 +792,16 @@
      #app is a flex column (footer, §sticky-footer), and a flex item with auto
      cross-axis margins shrinks to content instead of stretching unless it has
      an explicit width. */
-  header, .tabs, main { width: 100%; max-width: 1920px; margin: 0 auto; }
+  header, .link-error, .tabs, main { width: 100%; max-width: 1920px; margin: 0 auto; }
 
-  .tabs { display: flex; gap: 4px; padding: 8px 24px 0; }
+  .link-error { display: flex; align-items: center; gap: 10px; padding: 8px 24px 0; color: var(--warn); font-size: 0.84rem; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 24px 0; }
   .tabs button { text-transform: capitalize; padding: 7px 16px; }
   .tabs button[aria-selected='true'] {
     background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700;
   }
-  main { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 20px; padding: 16px 24px 60px; align-items: start; flex: 1; }
+  main { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; padding: 16px 24px 60px; align-items: start; flex: 1; }
   /* Narrow screens stack: the neck first, the controls under it. */
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } section { order: -1; } }
 
@@ -534,7 +813,10 @@
   .seg button { flex: 1; text-transform: capitalize; }
   .wide { width: 100%; margin-top: 6px; }
   .grow { flex: 1; }
+  .tempo { font-size: 0.82rem; }
+  .tempo input { width: 5em; }
   .check { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 0.82rem; }
+  .frets { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; margin-top: 6px; font-size: 0.82rem; }
   .readout { flex: 1; text-align: center; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
 
   .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
@@ -562,4 +844,9 @@
   }
   footer .button { color: var(--muted); text-decoration: none; }
   footer .button:hover { text-decoration: underline; }
+
+  @media print {
+    header, .link-error, .tabs, aside, .hint, footer { display: none; }
+    main { display: block; padding: 0; }
+  }
 </style>

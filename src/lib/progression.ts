@@ -2,17 +2,17 @@
  * The chord-progression model (spec §1) and everything computed from it. A
  * progression is a key plus an ordered list of Roman-numeral chords; the numeral
  * is stored, the chord symbol is always derived. No new music data — degrees map
- * to `theory.ts`'s `spell()` and the 16 shipped `CHORDS`.
+ * to `theory.ts`'s `spell()` and the 33 shipped `CHORDS`.
  */
 import {
   CHORDS,
-  LAST_FRET,
-  SCALES,
   chordNotes,
   chordSymbol,
   fretMidi,
+  lastFret,
   note,
   notePc,
+  requiredTones,
   scaleNotes,
   spell,
   type Note,
@@ -29,13 +29,26 @@ export type Chord = Deg & {
   quality: keyof typeof CHORDS;
   /** Secondary-function target, e.g. the `V` in `V7/V`. */
   of?: Deg;
-  /** §5's pinned voicing, one fret per string. Absent = auto. Unused until TICKET-024. */
+  /** §5's pinned voicing, one fret per string. Absent = auto; ignored
+   *  while it doesn't fit the tuning and key (`pinFits`). */
   pin?: (number | null)[];
+  /** Length in beats, 1–`MAX_BEATS`. Absent = `DEFAULT_BEATS`, in every meter (TICKET-033). */
+  beats?: number;
 };
 export type Progression = { key: Key; chords: Chord[] };
 
 /** The rail stays usable; nothing is invalid below this (§1). */
 export const PROG_CAP = 32;
+
+/** Tempo, meter and chord length: the limits, and what an absent field means (TICKET-033). */
+export const MIN_BPM = 40;
+export const MAX_BPM = 240;
+export const DEFAULT_BPM = 100;
+export const BEATS_PER_BAR = [2, 3, 4, 6] as const;
+export type BeatsPerBar = (typeof BEATS_PER_BAR)[number];
+export const DEFAULT_BEATS_PER_BAR: BeatsPerBar = 4;
+export const MAX_BEATS = 16;
+export const DEFAULT_BEATS = 4;
 
 /** A curated progression, key-agnostic — its numerals are written against a
  *  tonality, not a root (§2). */
@@ -100,7 +113,7 @@ export const chordNotesOf = (key: Key, ch: Chord): Note[] => chordNotes(chordRoo
 export const chordSymbolOf = (key: Key, ch: Chord): string => chordSymbol(chordRoot(key, ch), ch.quality);
 
 /** Lower-case numeral iff the quality contains a minor 3rd (interval 3 at
- *  letter-step 2) — the same test `diatonicTriads()` uses, over all 16 qualities. */
+ *  letter-step 2) — the same test `diatonicTriads()` uses, over all 33 qualities. */
 const minorish = (q: keyof typeof CHORDS) =>
   CHORDS[q].intervals.some((iv, i) => CHORDS[q].letterSteps[i] === 2 && iv === 3);
 
@@ -156,7 +169,9 @@ export type ParentAdvice = {
   strained: boolean;
 };
 
-const isDiminished = (q: keyof typeof CHORDS) => CHORDS[q].intervals.includes(6);
+/** A ♭5 alone is not enough: `7♭5` has a major 3rd and stays a dominant (TICKET-037). */
+const isDiminished = (q: keyof typeof CHORDS) =>
+  CHORDS[q].intervals.includes(3) && CHORDS[q].intervals.includes(6);
 
 /** Every non-diatonic chord's function, from its numeral (§3). */
 function functionLabel(key: Key, ch: Chord): string {
@@ -174,10 +189,26 @@ function functionLabel(key: Key, ch: Chord): string {
 }
 
 /**
+ * The scales `inferParent` chooses from, in the order that breaks its ties. A fixed
+ * list, so a scale added to `SCALES` never changes the advice (TICKET-042).
+ */
+export const PARENT_SCALES = [
+  'Major (Ionian)',
+  'Dorian',
+  'Phrygian',
+  'Lydian',
+  'Mixolydian',
+  'Natural minor (Aeolian)',
+  'Locrian',
+  'Harmonic minor',
+  'Melodic minor (asc.)',
+];
+
+/**
  * The parent scale to solo with, plus per-chord exceptions (§3). Score the nine
- * shipped 7-note scales rooted on the tonic by role-weighted chord-tone coverage
+ * `PARENT_SCALES` rooted on the tonic by role-weighted chord-tone coverage
  * (3rd/7th count 2, root/5th/other count 1), walking the chords as stored so a
- * repeat counts as prominence. Ties break by declaration order in `SCALES`.
+ * repeat counts as prominence. Ties break by their order in the list.
  * Returns null for an empty progression — no chords means every scale scores 0
  * and the tie-break would confidently name the wrong thing (§4.6).
  */
@@ -186,14 +217,13 @@ export function inferParent(prog: Progression): ParentAdvice | null {
   const tonic = prog.key.root;
 
   let best: { scaleKey: string; score: number; pcs: Set<number> } | null = null;
-  for (const [scaleKey, f] of Object.entries(SCALES)) {
-    if (f.intervals.length !== 7) continue; // pentatonics/blues can only lose to their parents
+  for (const scaleKey of PARENT_SCALES) {
     const pcs = new Set(scaleNotes(tonic, scaleKey).map((n) => n.pc));
     let score = 0;
     for (const ch of prog.chords)
       for (const n of chordNotesOf(prog.key, ch))
         if (pcs.has(n.pc)) score += n.role === '3rd' || n.role === '7th' ? 2 : 1;
-    // Strictly greater, so the first-declared scale wins an exact tie.
+    // Strictly greater, so the first-listed scale wins an exact tie.
     if (!best || score > best.score) best = { scaleKey, score, pcs };
   }
   const { scaleKey, pcs } = best!;
@@ -230,16 +260,35 @@ export const SUPPORTED_SUFFIXES = Object.values(CHORDS)
   .join(', ');
 
 /**
+ * A typed suffix, accidentals normalised, in the spelling `CHORDS` uses (TICKET-037).
+ * Case matters: `M7` is maj7, `m7` is minor. Parentheses go only around alterations
+ * and `maj7`, so `maj7 (shell)` stays whole. Anything else passes through unchanged.
+ */
+const shippedSuffix = (typed: string) =>
+  typed
+    .replace(/^dim7$/, '°7')
+    .replace(/^dim$/, '°')
+    .replace(/^aug$/, '+')
+    .replace(/^ø7?$/, 'm7♭5')
+    .replace(/^69$/, '6/9')
+    .replace(/^7alt$/, '7♯9')
+    .replace(/^Δ$/, 'maj7')
+    .replace(/^(Maj|M|Δ)/, 'maj')
+    .replace(/^(min|-)/, 'm')
+    .replace(/\(([♭♯]\d+)\)/g, '$1')
+    .replace(/\(maj7\)/, 'Maj7');
+
+/**
  * Back-analyse a typed chord symbol to a numeral (§1): the typed letter picks the
  * degree (so in C major `C♯` is ♯I and `D♭` is ♭II), the accidental sets `alter`,
- * and the suffix must match a shipped `CHORDS` suffix. Returns null for anything
+ * and the suffix, once in its shipped spelling, must match one in `CHORDS`. Returns null for anything
  * outside the vocabulary — the caller warns softly and stores nothing.
  */
 export function parseChord(key: Key, text: string): Chord | null {
   const m = text.trim().match(/^([A-Ga-g])([#♯b♭𝄪𝄫]*)(.*)$/);
   if (!m) return null;
   const rootName = m[1].toUpperCase() + norm(m[2]);
-  const suffix = norm(m[3]).trim().replace(/^dim7$/, '°7').replace(/^dim$/, '°').replace(/^aug$/, '+');
+  const suffix = shippedSuffix(norm(m[3]).trim());
   const entry = Object.entries(CHORDS).find(([, f]) => f.suffix === suffix);
   if (!entry) return null;
 
@@ -363,7 +412,7 @@ export const guideCells = (tuning: Tuning, frets: (number | null)[], guides: num
 export function chordCandidates(tuning: Tuning, key: Key, chord: Chord): (number | null)[][] {
   const root = chordRoot(key, chord);
   const dots = noteMap({ kind: 'chord', slots: [{ root, type: chord.quality }] }, 'names');
-  const all = chordVoicings(tuning, dots, notePc(root)).map((b) => {
+  const all = chordVoicings(tuning, dots, notePc(root), requiredTones(root, chord.quality)).map((b) => {
     const frets: (number | null)[] = new Array(tuning.strings.length).fill(null);
     for (const cell of b.cells) {
       const [s, f] = cell.split(':').map(Number);
@@ -404,17 +453,35 @@ const transition = (tuning: Tuning, aF: (number | null)[], aG: number[], bF: (nu
   guideMove(tuning, aF, aG, bF, bG) * 100 + Math.abs(avgFret(aF) - avgFret(bF));
 
 /**
+ * Whether a chord's pin still plays the chord: one fret per string, each muted or
+ * on the neck, sounding only chord tones and among them the root. A change of
+ * tuning or tonality can break this (TICKET-032 §5). False without a pin.
+ */
+export function pinFits(tuning: Tuning, key: Key, chord: Chord): boolean {
+  const { pin } = chord;
+  if (!pin || pin.length !== tuning.strings.length) return false;
+  const last = lastFret(tuning);
+  if (!pin.every((f) => f === null || (Number.isInteger(f) && f >= 0 && f <= last))) return false;
+  const tones = new Set(chordNotesOf(key, chord).map((n) => n.pc));
+  const sounded = pin.flatMap((f, s) => (f === null ? [] : [mod(fretMidi(tuning, s, f), 12)]));
+  return sounded.every((pc) => tones.has(pc)) && sounded.includes(notePc(chordRoot(key, chord)));
+}
+
+/**
  * One voicing per chord, picked for smoothness by a single global Viterbi pass
  * (§5). A pinned chord (`Chord.pin`) is a fixed column and the whole chain
  * re-solves, so nothing "re-flows". The pass is linear; the last→first wrap line
- * (§6) is drawn but never scored. `Voicing.pinned` echoes `chords[i].pin`.
+ * (§6) is drawn but never scored. A pin that doesn't fit is treated as absent but
+ * kept on the chord, so undoing the change revives it; `Voicing.pinned` says
+ * whether the pin was used (TICKET-032 §5).
  */
 export function solveChain(prog: Progression, tuning: Tuning): Voicing[] {
   const n = prog.chords.length;
   if (!n) return [];
   const strings = tuning.strings.length;
-  const cands = prog.chords.map((ch) => {
-    const c = ch.pin ? [ch.pin] : chordCandidates(tuning, prog.key, ch);
+  const pinned = prog.chords.map((ch) => pinFits(tuning, prog.key, ch));
+  const cands = prog.chords.map((ch, i) => {
+    const c = pinned[i] ? [ch.pin!] : chordCandidates(tuning, prog.key, ch);
     return c.length ? c : [new Array<number | null>(strings).fill(null)];
   });
   const guides = prog.chords.map((ch) => guideVoices(prog.key, ch));
@@ -444,12 +511,13 @@ export function solveChain(prog: Progression, tuning: Tuning): Voicing[] {
   idx[n - 1] = last;
   for (let i = n - 1; i > 0; i--) idx[i - 1] = back[i][idx[i]];
 
-  return prog.chords.map((ch, i) => ({ frets: cands[i][idx[i]], pinned: ch.pin !== undefined }));
+  return cands.map((c, i) => ({ frets: c[idx[i]], pinned: pinned[i] }));
 }
 
-/** `x-3-5-5-4-3`, low string to high — the voicing readout under the neck (§5). */
-export const voicingReadout = (frets: (number | null)[]) =>
-  frets.map((f) => (f === null ? 'x' : String(f))).join('-');
+/** `x-3-5-5-4-3`, low string to high — the voicing readout under the neck (§5).
+ *  With a capo the frets are numbered from the nut, so a string open at capo 2 reads `2`. */
+export const voicingReadout = (frets: (number | null)[], capo = 0) =>
+  frets.map((f) => (f === null ? 'x' : String(f + capo))).join('-');
 
 /** Nearest signed fret shift for a key-root change — C→B is −1, not +11 (§5). */
 export const keyShift = (oldRoot: string, newRoot: string) => wrap12(notePc(newRoot) - notePc(oldRoot));
@@ -461,7 +529,8 @@ export const keyShift = (oldRoot: string, newRoot: string) => wrap12(notePc(newR
  */
 export function shiftPins(prog: Progression, shift: number, tuning: Tuning): number[] {
   const dropped: number[] = [];
-  const fits = (frets: (number | null)[]) => frets.every((f) => f === null || (f >= 0 && f <= LAST_FRET));
+  const last = lastFret(tuning);
+  const fits = (frets: (number | null)[]) => frets.every((f) => f === null || (f >= 0 && f <= last));
   prog.chords.forEach((ch, i) => {
     if (!ch.pin) return;
     const pin = ch.pin;

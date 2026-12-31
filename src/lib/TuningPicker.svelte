@@ -4,29 +4,44 @@
     PRESET_TUNINGS,
     ROOTS,
     autoLabel,
+    instrumentFor,
     midiOf,
     pitchFromMidi,
     tuningWarnings,
+    withCapo,
     type Pitch,
     type Tuning,
   } from './theory';
-  import { collectTuning, store } from './store.svelte';
+  import { collectTuning, isLefty, setLefty, store } from './store.svelte';
 
   let { tuning = $bindable() }: { tuning: Tuning } = $props();
 
   let name = $state('');
   let saved = $state('');
   let all = $derived([...PRESET_TUNINGS, ...store.customTunings]);
+  // An empty group is left out (TICKET-043).
+  let groups = $derived(
+    [
+      { label: 'Guitar', tunings: PRESET_TUNINGS.filter((t) => instrumentFor(t) === 'guitar') },
+      { label: 'Bass', tunings: PRESET_TUNINGS.filter((t) => instrumentFor(t) === 'bass') },
+      { label: 'Yours', tunings: store.customTunings },
+    ].filter((g) => g.tunings.length),
+  );
   let warnings = $derived(tuningWarnings(tuning));
   let label = $derived(tuning.name || autoLabel(tuning));
 
   // Highest string first, so the list reads the same way round as the neck.
-  // The number still counts up from the lowest string, matching the fretboard.
-  let rows = $derived(tuning.strings.map((pitch, index) => ({ pitch, index })).reverse());
+  // Numbered from the high string down, matching the fretboard (TICKET-032 §1).
+  let rows = $derived(
+    tuning.strings
+      .map((pitch, index) => ({ pitch, index, number: tuning.strings.length - index }))
+      .reverse(),
+  );
 
+  // The capo stays on through every change of the strings (TICKET-041).
   const set = (strings: Pitch[]) => {
     saved = '';
-    tuning = { name: undefined, strings };
+    tuning = withCapo({ name: undefined, strings }, tuning.capo);
   };
 
   function edit(i: number, patch: Partial<Pitch>) {
@@ -56,17 +71,38 @@
   value={label}
   onchange={(e) => {
     const found = all.find((t) => (t.name || autoLabel(t)) === e.currentTarget.value);
-    if (found) tuning = structuredClone($state.snapshot(found));
+    if (found) tuning = withCapo(structuredClone($state.snapshot(found)), tuning.capo);
   }}
 >
-  {#each all as t}
-    {@const n = t.name || autoLabel(t)}
-    <option value={n}>{n} — {autoLabel(t)}</option>
+  {#each groups as { label, tunings }}
+    <optgroup {label}>
+      {#each tunings as t}
+        {@const n = t.name || autoLabel(t)}
+        <option value={n}>{n} — {autoLabel(t)}</option>
+      {/each}
+    </optgroup>
   {/each}
   {#if !all.some((t) => (t.name || autoLabel(t)) === label)}
     <option value={label}>{label} (unsaved)</option>
   {/if}
 </select>
+
+<div class="row capo">
+  <label for="capo">Capo</label>
+  <select
+    id="capo"
+    value={String(tuning.capo ?? 0)}
+    onchange={(e) => (tuning = withCapo(tuning, Number(e.currentTarget.value)))}
+  >
+    <option value="0">None</option>
+    {#each { length: 11 } as _, i}<option value={String(i + 1)}>{i + 1}</option>{/each}
+  </select>
+</div>
+
+<label class="check">
+  <input type="checkbox" checked={isLefty()} onchange={(e) => setLefty(e.currentTarget.checked)} />
+  Left-handed neck
+</label>
 
 <details>
   <summary>Customise strings ({tuning.strings.length})</summary>
@@ -77,24 +113,24 @@
     <span class="head">octave</span>
     <span></span>
 
-    {#each rows as { pitch, index } (index)}
-      <span class="num">{index + 1}</span>
+    {#each rows as { pitch, index, number } (index)}
+      <span class="num">{number}</span>
       <select
-        aria-label="String {index + 1} note"
+        aria-label="String {number} note"
         value={pitch.note}
         onchange={(e) => edit(index, { note: e.currentTarget.value })}
       >
         {#each ROOTS as n}<option value={n}>{n}</option>{/each}
       </select>
       <select
-        aria-label="String {index + 1} octave"
+        aria-label="String {number} octave"
         value={String(pitch.octave)}
         onchange={(e) => edit(index, { octave: Number(e.currentTarget.value) })}
       >
         {#each { length: 9 } as _, o}<option value={String(o)}>{o}</option>{/each}
       </select>
       <button
-        class="x" aria-label="Remove string {index + 1}"
+        class="x" aria-label="Remove string {number}"
         disabled={tuning.strings.length <= 4}
         onclick={() => set(tuning.strings.filter((_, k) => k !== index))}>×</button
       >
@@ -136,5 +172,7 @@
   }
   .note { color: var(--muted); font-size: 0.72rem; margin: 8px 0 0; line-height: 1.35; }
   .saved { color: var(--c-triad); font-size: 0.72rem; margin: 8px 0 0; line-height: 1.35; }
-  input { flex: 1; min-width: 0; }
+  .row input { flex: 1; min-width: 0; }
+  .capo { font-size: 0.82rem; }
+  .check { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 0.82rem; }
 </style>

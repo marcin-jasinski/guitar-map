@@ -1,0 +1,27 @@
+{
+  "run_id": "phase-7",
+  "unit": "Phase 7",
+  "mode": "unit",
+  "status": "done",
+  "stage": "done",
+  "current": {
+    "ticket": null,
+    "step": "done",
+    "round": 0
+  },
+  "base_commit": "ccc9d8f33afe15a391f5daad810f1e9d3a67a653",
+  "phase_branch": "factory/phase-7",
+  "integration_branch": "develop",
+  "protected_branches": [
+    "master",
+    "main"
+  ],
+  "baseline_failures": [],
+  "tracking_issue": null,
+  "max_continuations": 40,
+  "max_stalled_continuations": 5,
+  "max_agent_calls": 300,
+  "started": "2026-12-31T14:07:43.684Z",
+  "halt_reason": null,
+  "project": null
+}

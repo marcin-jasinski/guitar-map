@@ -9,12 +9,27 @@
   import Favorites from './Favorites.svelte';
   import Fretboard from './Fretboard.svelte';
   import TuningPicker from './TuningPicker.svelte';
-  import { onDestroy } from 'svelte';
-  import { playNote, strum } from './audio.svelte';
-  import { ROOTS, fretMidi, type Tuning } from './theory';
-  import { store, type Content, type Favorite, type ProgressionContent } from './store.svelte';
+  import { audioStatus, playNote, playProgression, stopSequence, strum } from './audio.svelte';
+  import { fileSlug } from './export';
+  import { CHORD_GROUPS, ROOTS, chordSymbol, fretMidi, shapeRoot, tuningTitle, type Tuning } from './theory';
+  import {
+    describeContent,
+    favoriteName,
+    isLefty,
+    store,
+    type Content,
+    type Favorite,
+    type ProgressionContent,
+  } from './store.svelte';
   import {
     ALL_LAYERS,
+    BEATS_PER_BAR,
+    DEFAULT_BEATS,
+    DEFAULT_BEATS_PER_BAR,
+    DEFAULT_BPM,
+    MAX_BEATS,
+    MAX_BPM,
+    MIN_BPM,
     PRESET_PROGRESSIONS,
     PROG_CAP,
     SUPPORTED_SUFFIXES,
@@ -32,12 +47,14 @@
     shiftPins,
     solveChain,
     voicingReadout,
+    type BeatsPerBar,
     type Chord,
     type Layers,
     type Preset,
     type Tonality,
   } from './progression';
-  import { board, chordTypes, inSelection, type NeckSelection } from './view';
+  import { commitBpm, planLap } from './transport';
+  import { board, inSelection, type NeckSelection } from './view';
 
   let {
     content = $bindable(),
@@ -71,6 +88,13 @@
   // forward layers draw nothing (§4.3, §4.6).
   let nextChord = $derived(prog.chords.length > 1 ? prog.chords[(prog.step + 1) % prog.chords.length] : undefined);
   let advice = $derived(inferParent(prog));
+  // The exported image and the printed page show one chord, so their title names that chord, unlike the heading.
+  let exportTitle = $derived.by(() => {
+    const tuningPart = tuningTitle(tuning);
+    return advice && current
+      ? `${chordSymbolOf(prog.key, current)} (${numeralOf(prog.key, current)}) — parent: ${advice.name} — ${tuningPart}`
+      : `${describeContent(content)} — ${tuningPart}`;
+  });
   let swaps = $derived(advice?.exceptions.get(prog.step) ?? []);
   let dots = $derived(progressionDots(prog.key, current, nextChord, advice, prog.step, layers));
 
@@ -82,6 +106,8 @@
   const sameFrets = (a: (number | null)[], b: (number | null)[]) => a.length === b.length && a.every((x, i) => x === b[i]);
   let shapeIndex = $derived(currentVoicing ? cands.findIndex((c) => sameFrets(c, currentVoicing.frets)) : -1);
   let awkward = $derived(awkwardTransitions(prog, tuning, voicings));
+  // Kept on the chord but not used: the pin no longer plays it (TICKET-032 §5).
+  let ignoredPins = $derived(prog.chords.filter((ch, i) => ch.pin && !voicings[i].pinned));
 
   // Two guide-tone lines from this voicing's guide voices to the next's (§6). None
   // on a one-chord progression, and none when the line layer is off.
@@ -105,36 +131,50 @@
   let selection = $state<NeckSelection | null>(null);
   let cells = $derived(new Set([...neck.cells].filter((k) => inSelection(selection, k))));
 
-  const strumFrets = (frets: (number | null)[]) =>
-    strum(frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f)])));
+  const midisOf = (frets: (number | null)[]) => frets.flatMap((f, s) => (f === null ? [] : [fretMidi(tuning, s, f)]));
 
-  // ponytail: setTimeout per chord, no Tone.Transport — drifts a few ms, fine for a run-through.
-  let timers: ReturnType<typeof setTimeout>[] = [];
-  let playing = $state(false);
   let loop = $state(false);
-  function stopProgression() {
-    timers.forEach(clearTimeout);
-    timers = [];
-    playing = false;
-  }
-  /** One pass. The chain is re-read each lap, so an edit made while looping is
-   *  heard on the next time round rather than never. */
-  function lap() {
-    const chain = voicings;
-    timers = chain.map((v, i) =>
-      setTimeout(() => {
-        prog.step = i;
-        strumFrets(v.frets);
-      }, i * 1200),
+  // Ways of practising, so session-only like `loop` (TICKET-033).
+  let click = $state(false);
+  let countIn = $state(false);
+  let chordsOn = $state(true);
+  let bpm = $derived(prog.bpm ?? DEFAULT_BPM);
+  let beatsPerBar = $derived(prog.beatsPerBar ?? DEFAULT_BEATS_PER_BAR);
+  /** Read afresh for each lap, so an edit made while playing is heard from the next one (TICKET-033). */
+  const nextLap = (countIn: boolean) => ({
+    ...planLap({
+      chords: prog.chords,
+      bpm,
+      beatsPerBar,
+      countIn,
+    }),
+    midis: voicings.map((v) => midisOf(v.frets)),
+  });
+  /** One button both starts playback and, while it sounds, stops it. */
+  function play() {
+    if (audioStatus.sequencing) return stopSequence();
+    let first = countIn;
+    playProgression(
+      () => {
+        const lap = nextLap(first);
+        first = false;
+        return lap;
+      },
+      () => ({ loop, click, chords: chordsOn }),
+      (i) => {
+        // The progression may have been shortened since this lap was planned.
+        if (i < prog.chords.length) prog.step = i;
+      },
     );
-    timers.push(setTimeout(() => (loop && voicings.length ? lap() : stopProgression()), chain.length * 1200));
   }
-  function playProgression() {
-    if (playing) return stopProgression();
-    playing = true;
-    lap();
+
+  /** A progression loaded over a progression keeps this component mounted, so its
+   *  own region has to be cleared here (TICKET-032 §2). `App` calls this for every
+   *  view it loads, favorite or link (TICKET-034), and stops playback itself. It also
+   *  calls it when the capo changes, and then playback goes on (TICKET-041). */
+  export function reset() {
+    selection = null;
   }
-  onDestroy(stopProgression);
 
   /** Stepping wraps — the progression is a loop (§4.3). */
   function nudge(d: number) {
@@ -209,6 +249,10 @@
   const edit = (i: number, patch: Partial<Chord>) =>
     (prog.chords = prog.chords.map((ch, k) => (k === i ? { ...ch, ...patch, pin: undefined } : ch)));
 
+  /** Not through `edit`: the length leaves the shape alone, so the pin stays (§5, TICKET-033). */
+  const setBeats = (i: number, beats: number) =>
+    (prog.chords = prog.chords.map((ch, k) => (k === i ? { ...ch, beats: beats === DEFAULT_BEATS ? undefined : beats } : ch)));
+
   function addBySymbol() {
     const ch = parseChord(prog.key, symbolInput);
     if (!ch) {
@@ -270,6 +314,8 @@
           <button class="entry" class:on={i === prog.step} onclick={() => (prog.step = i)}>
             <b>{numeralOf(prog.key, ch)}</b>
             <span>{chordSymbolOf(prog.key, ch)}</span>
+            {#if tuning.capo}<span>{chordSymbol(shapeRoot(chordRoot(prog.key, ch), tuning.capo), ch.quality)} shape</span>{/if}
+            {#if ch.beats && ch.beats !== DEFAULT_BEATS}<span>{ch.beats} {ch.beats === 1 ? 'beat' : 'beats'}</span>{/if}
             {#if advice?.labels[i]}<em>{advice.labels[i]}</em>{/if}
           </button>
           <!-- A bridge, not a speaker: ▶ is playback, so the glyph says "goes somewhere". -->
@@ -288,7 +334,11 @@
               <option value={-1}>♭</option><option value={0}>♮</option><option value={1}>♯</option>
             </select>
             <select value={ch.quality} onchange={(e) => edit(i, { quality: e.currentTarget.value as Chord['quality'] })} aria-label="Quality">
-              {#each chordTypes as q}<option value={q}>{q}</option>{/each}
+              {#each CHORD_GROUPS as { label, types }}
+                <optgroup {label}>
+                  {#each types as q}<option value={q}>{q}</option>{/each}
+                </optgroup>
+              {/each}
             </select>
             <select
               value={ch.of?.degree ?? 0}
@@ -297,6 +347,9 @@
             >
               <option value={0}>/—</option>
               {#each [1, 2, 3, 4, 5, 6, 7] as d}<option value={d}>/{d}</option>{/each}
+            </select>
+            <select value={ch.beats ?? DEFAULT_BEATS} onchange={(e) => setBeats(i, +e.currentTarget.value)} aria-label="Beats" title="Beats">
+              {#each { length: MAX_BEATS } as _, n}<option value={n + 1}>{n + 1}</option>{/each}
             </select>
             <button class="x" onclick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">↑</button>
             <button class="x" onclick={() => move(i, 1)} disabled={i === prog.chords.length - 1} aria-label="Move down">↓</button>
@@ -313,9 +366,50 @@
   </ol>
 
   <div class="row">
-    <button class="grow" onclick={playProgression} disabled={!voicings.length}>{playing ? '■ Stop' : '▶ Play progression'}</button>
+    <button class="grow" onclick={play} disabled={!audioStatus.sequencing && !voicings.length}>{audioStatus.sequencing ? '■ Stop' : '▶ Play progression'}</button>
     <button class="x" aria-pressed={loop} onclick={() => (loop = !loop)} aria-label="Loop" title="Loop">⟳</button>
   </div>
+  <div class="row toggles" role="group" aria-label="Metronome">
+    <button aria-pressed={click} onclick={() => (click = !click)}>Click</button>
+    <button aria-pressed={countIn} onclick={() => (countIn = !countIn)}>Count-in</button>
+    <button aria-pressed={chordsOn} onclick={() => (chordsOn = !chordsOn)}>Chords</button>
+  </div>
+  <!-- A half-typed tempo must not reach the content, where it would cost the session, so the
+       field commits on `change`. It is rewritten by hand: 300 typed at 240 changes no state. -->
+  <div class="row tempo">
+    <label for="bpm">BPM</label>
+    <input
+      id="bpm"
+      class="bpm"
+      type="number"
+      min={MIN_BPM}
+      max={MAX_BPM}
+      value={bpm}
+      onchange={(e) => {
+        prog.bpm = commitBpm(e.currentTarget.value, bpm);
+        e.currentTarget.value = String(prog.bpm);
+      }}
+    />
+    <input
+      class="slider"
+      type="range"
+      min={MIN_BPM}
+      max={MAX_BPM}
+      value={bpm}
+      oninput={(e) => (prog.bpm = +e.currentTarget.value)}
+      aria-label="BPM slider"
+    />
+  </div>
+  <label class="row tempo">
+    Beats per bar
+    <select
+      value={beatsPerBar}
+      onchange={(e) => (prog.beatsPerBar = +e.currentTarget.value as BeatsPerBar)}
+      aria-label="Beats per bar"
+    >
+      {#each BEATS_PER_BAR as n}<option value={n}>{n}</option>{/each}
+    </select>
+  </label>
   <button class="wide" onclick={() => (editing = !editing)}>{editing ? 'Done' : 'Edit progression'}</button>
   {#if editing}
     <div class="row">
@@ -359,16 +453,20 @@
       Add a chord to begin
     {/if}
   </h2>
+  <h2 class="printed">{exportTitle}</h2>
   <Fretboard
     {tuning}
     {dots}
     {lines}
     {cells}
     bind:selection
+    {exportTitle}
+    exportName={fileSlug(favoriteName(snapshot()))}
     barre={null}
     ghosts={neck.ghosts}
     showWindow={false}
     win={WIN}
+    lefty={isLefty()}
     onCenter={noop}
     onPlayNote={playNote}
     onPickRoot={noop}
@@ -394,8 +492,8 @@
        override stepper (§5). -->
   {#if currentVoicing}
     <div class="voicing">
-      <button class="x" onclick={() => strumFrets(currentVoicing.frets)} aria-label="Play {chordSymbolOf(prog.key, current)}">▶</button>
-      <span class="readout">{voicingReadout(currentVoicing.frets)}</span>
+      <button class="x" onclick={() => strum(midisOf(currentVoicing.frets))} aria-label="Play {chordSymbolOf(prog.key, current)}">▶</button>
+      <span class="readout">{voicingReadout(currentVoicing.frets, tuning.capo)}</span>
       <button class="x" onclick={() => stepShape(-1)} disabled={shapeIndex <= 0} aria-label="Lower voicing">◄</button>
       <span class="shape">
         {#if cands.length}Shape {(shapeIndex < 0 ? 0 : shapeIndex) + 1} of {cands.length}{/if}
@@ -423,6 +521,11 @@
     </p>
   {/if}
   {#if pinWarn}<p class="warn">{pinWarn}</p>{/if}
+  {#if ignoredPins.length}
+    <p class="warn">
+      Pinned voicing ignored on {ignoredPins.map((ch) => chordSymbolOf(prog.key, ch)).join(', ')}: it doesn't fit this tuning or key. It comes back if you undo the change.
+    </p>
+  {/if}
 </section>
 
 <style>
@@ -431,6 +534,7 @@
   section { min-width: 0; }
   section h2 { font-size: 1rem; margin: 0 0 10px; font-family: var(--font-mono); }
   .parent { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .printed { display: none; }
   .solo { font-family: var(--font-ui); font-size: 0.74rem; padding: 3px 9px; }
 
   .rail { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 4px; }
@@ -461,13 +565,24 @@
   .swaps .deg { color: var(--muted); font-family: var(--font-mono); font-size: 0.74rem; }
   .add { width: 100%; color: var(--muted); }
   .wide { width: 100%; margin-top: 8px; }
+  .toggles button { flex: 1; }
+  .tempo { font-size: 0.82rem; }
+  .tempo select { margin-top: 0; }
+  .bpm { width: 5em; }
+  .slider { flex: 1; min-width: 0; padding: 0; accent-color: var(--accent); }
   .symbol { flex: 1; min-width: 0; margin-top: 0; }
 
   .edit { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0 2px; }
-  .edit select { width: auto; flex: 1 1 auto; min-width: 0; margin-top: 0; padding: 3px 4px; font-size: 0.72rem; }
-  .edit .x { padding: 3px 6px; }
+  .edit select { width: auto; flex: 1 1 auto; min-width: 0; margin-top: 0; padding: 3px 1px; font-size: 0.72rem; }
+  .edit .x { padding: 3px 4px; }
   .seg { display: flex; gap: 4px; margin-top: 6px; }
   .grow { flex: 1; }
   .seg button { flex: 1; text-transform: capitalize; }
   .hint { color: var(--muted); font-size: 0.78rem; margin: 8px 0 0; }
+
+  /* Paper keeps the neck, the swap sentences and the warnings (TICKET-035). */
+  @media print {
+    aside, .parent, .layers, .hint, .voicing { display: none; }
+    .printed { display: block; }
+  }
 </style>
