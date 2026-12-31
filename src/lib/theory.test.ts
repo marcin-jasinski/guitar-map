@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   CHORDS,
   CHORD_GROUPS,
+  PRESET_TUNINGS,
   ROOTS,
   SCALES,
   SCALE_GROUPS,
@@ -12,6 +13,7 @@ import {
   diatonicTriads,
   freq,
   fretMidi,
+  lastFret,
   menuRoot,
   midiOf,
   notePc,
@@ -415,5 +417,21 @@ describe('pitch, tuning and audio frequency (§6)', () => {
     expect(fretMidi(dropD, 0, 0)).toBe(38);
     expect(fretMidi(dropD, 0, 12)).toBe(50);
     expect(fretMidi(dropD, 1, 5)).toBe(50);
+  });
+});
+
+describe('capo (TICKET-041)', () => {
+  const standard = PRESET_TUNINGS[0];
+
+  test('frets count from the capo, so with capo 2 the open low E sounds F♯2', () => {
+    expect(fretMidi({ ...standard, capo: 2 }, 0, 0)).toBe(42);
+    expect(fretMidi({ ...standard, capo: 2 }, 0, 3)).toBe(45);
+    expect(fretMidi(standard, 0, 0)).toBe(40);
+  });
+
+  test('the last fret is 24 less the capo', () => {
+    expect(lastFret(standard)).toBe(24);
+    expect(lastFret({ ...standard, capo: 5 })).toBe(19);
+    expect(lastFret({ ...standard, capo: 11 })).toBe(13);
   });
 });

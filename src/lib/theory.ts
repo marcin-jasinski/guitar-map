@@ -306,9 +306,15 @@ export const diatonicTriads = (root: string, scale: string) => diatonicChords(ro
 // ---- pitch, tuning, audio frequency (§5, §6) ----------------------------------
 
 export type Pitch = { note: string; octave: number };
-export type Tuning = { name?: string; strings: Pitch[] };
+export type Tuning = {
+  name?: string;
+  /** The open strings, without the capo. */
+  strings: Pitch[];
+  /** 1–11; absent means none. Frets then count from the capo, which is fret 0 (TICKET-041). */
+  capo?: number;
+};
 
-/** Scientific pitch notation: middle C = C4 = MIDI 60, standard low E = E2 = 40. */
+/** Scientific pitch notation: middle C = C4 = MIDI 60, standard low E = E2 = 40. Knows no capo. */
 export const midiOf = (p: Pitch) => (p.octave + 1) * 12 + notePc(p.note);
 
 /** How players write tunings: sharps for C♯/F♯, flats for E♭/A♭/B♭. */
@@ -320,11 +326,13 @@ export const pitchFromMidi = (midi: number): Pitch => ({
   octave: Math.max(0, Math.floor(midi / 12) - 1),
 });
 export const freq = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
-/** `string` is an index into `tuning.strings`, ordered low→high. */
+/** The sounding pitch, capo included. `string` is an index into `tuning.strings`, ordered low→high. */
 export const fretMidi = (tuning: Tuning, string: number, fret: number) =>
-  midiOf(tuning.strings[string]) + fret;
+  midiOf(tuning.strings[string]) + (tuning.capo ?? 0) + fret;
 
 export const LAST_FRET = 24;
+/** The last usable fret, counted from the capo (TICKET-041). */
+export const lastFret = (tuning: Tuning) => LAST_FRET - (tuning.capo ?? 0);
 
 /** The position window: a 4–6 fret span highlighted in place on the whole neck (§4). */
 export type FretWindow = { startFret: number; width: number };

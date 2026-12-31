@@ -1,7 +1,7 @@
 ---
 id: P6-03
 title: Put the capo on the tuning and limit every search to the last fret
-status: ready
+status: done
 plan_tasks: [6.3]
 decisions: []
 spec: []
@@ -50,14 +50,14 @@ Brief: `wayfinder/tickets/041-capo.md`.
 - Its memo key holds only the open pitches. Standard with capo 2 and a tuning 2 semitones higher have the same open pitches but another last fret, so they would share results. Put `lastFret` (or the capo) into the key.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-041): in standard tuning with capo 2 the open low E sounds F♯2 (MIDI 42), and the first shape of an A major chord is `3-2-0-0-0-3`.
-- [ ] AC2 (TICKET-041): with capo 5 `lastFret` is 19 and nothing is searched above it: window, whole neck, octave paths, voicings, chain. Without a capo it is 24.
-- [ ] AC3 (TICKET-041): octave roots and pin transposition use `lastFret(tuning)`: `rootAnchors`, `usableAnchors`, `pinFits` and `shiftPins` accept fret 19 and refuse 20 with capo 5. `shiftPins` drops or octave-shifts a pin that would pass 19.
-- [ ] AC4 (TICKET-041): the pitches handed to playback (`cellMidis`, `chordVoicing`, `playedPitches`) include the capo.
-- [ ] AC5: `chordVoicings` gives different, correct results for standard with capo 2 and for the tuning 2 semitones higher, in either order of asking.
-- [ ] AC6 (TICKET-041): without a capo output is unchanged, and all existing tests pass unmodified.
-- [ ] AC7: `CONTEXT.md` has the capo in its glossary (relative frets, `lastFret`, the sounding root, `midiOf` capo-free).
-- [ ] AC8: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-041): in standard tuning with capo 2 the open low E sounds F♯2 (MIDI 42), and the first shape of an A major chord is `3-2-0-0-0-3`.
+- [x] AC2 (TICKET-041): with capo 5 `lastFret` is 19 and nothing is searched above it: window, whole neck, octave paths, voicings, chain. Without a capo it is 24.
+- [x] AC3 (TICKET-041): octave roots and pin transposition use `lastFret(tuning)`: `rootAnchors`, `usableAnchors`, `pinFits` and `shiftPins` accept fret 19 and refuse 20 with capo 5. `shiftPins` drops or octave-shifts a pin that would pass 19.
+- [x] AC4 (TICKET-041): the pitches handed to playback (`cellMidis`, `chordVoicing`, `playedPitches`) include the capo.
+- [x] AC5: `chordVoicings` gives different, correct results for standard with capo 2 and for the tuning 2 semitones higher, in either order of asking.
+- [x] AC6 (TICKET-041): without a capo output is unchanged, and all existing tests pass unmodified.
+- [x] AC7: `CONTEXT.md` has the capo in its glossary (relative frets, `lastFret`, the sounding root, `midiOf` capo-free).
+- [x] AC8: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1, AC2: `src/lib/theory.test.ts` and `src/lib/view.test.ts`. A useful check: a tuning with capo `c` draws the same whole neck as the tuning `c` semitones higher, cut at `24 - c`.
@@ -73,3 +73,14 @@ Brief: `wayfinder/tickets/041-capo.md`.
 - `docs/USER_GUIDE.md`: nothing is visible yet.
 
 ## Notes
+- Decided: the `chordVoicings` memo key holds `lastFret(tuning)`, not the capo, because the key already holds the sounding open pitches and the neck length is all that is left to tell apart.
+- Decided: `findVoicings` and `board` do not check the capo's range, because reading and refusing a stored capo is P6-04.
+- No existing test was changed; only imports were extended in the three test files.
+- Tester r1, AC1: `theory.test.ts` "frets count from the capo, so with capo 2 the open low E sounds F♯2"; `view.test.ts` "with capo 2 the first A major shape is the open G shape, and plays as A".
+- Tester r1, AC2: `theory.test.ts` "the last fret is 24 less the capo"; `view.test.ts` whole neck (`it.each` capo 1, 2, 5, 11), window, octave path and voicings "with capo 5"; `progression.test.ts` "with capo 5 the chain has no candidate above fret 19".
+- Tester r1, AC3: `view.test.ts` "with capo 5 octave roots reach fret 19 and not 20"; `progression.test.ts` "a pin may use fret 19 and not 20", "a transposed pin stays at or below fret 19, or is dropped".
+- Tester r1, AC4: `view.test.ts` "with capo 2 the first A major shape ... plays as A" (`cellMidis`, `chordVoicing`, `playedPitches`).
+- Tester r1, AC5: `view.test.ts` "a capo and the higher tuning do not share remembered voicings, whichever comes first".
+- Tester r1, AC6: whole gate passes; the diff of the three test files adds tests and imports only.
+- Tester r1, AC7: `CONTEXT.md` glossary entry "Capo" (read; no test).
+- Tester r1, AC8: gate passed (934 unit, 68 browser tests, type check clean); no tests added.

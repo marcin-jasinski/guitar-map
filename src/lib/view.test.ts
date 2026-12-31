@@ -16,7 +16,7 @@ import {
   playedPitches,
   type Board,
 } from './view';
-import { CHORDS, PRESET_TUNINGS, ROOTS, SCALES, autoLabel, bassOptions, chordNotes, chordSymbol, fretMidi, notePc, requiredTones, type Tuning } from './theory';
+import { CHORDS, PRESET_TUNINGS, ROOTS, SCALES, autoLabel, bassOptions, chordNotes, chordSymbol, fretMidi, midiOf, notePc, pitchFromMidi, requiredTones, type Tuning } from './theory';
 import type { Content, Display } from './store.svelte';
 
 const standard = PRESET_TUNINGS[0];
@@ -1040,5 +1040,86 @@ describe('playback note selection (§6)', () => {
     expect(v.length).toBeGreaterThan(0);
     expect(v.every((m) => m >= fretMidi(standard, 3, 0))).toBe(true);
     expect(cellMidis(standard, clipped).length).toBeLessThan(cellMidis(standard, cells).length);
+  });
+});
+
+describe('capo (TICKET-041)', () => {
+  const capo2: Tuning = { ...standard, capo: 2 };
+  const capo5: Tuning = { ...standard, capo: 5 };
+  /** The same open pitches as with a capo, but all 24 frets above them. */
+  const raised = (by: number): Tuning => ({ strings: standard.strings.map((p) => pitchFromMidi(midiOf(p) + by)) });
+  const scale = (root: string): Content => ({ kind: 'scale', root, scale: 'Major (Ionian)', degree: null });
+  const draw = (tuning: Tuning, c: Content, mode: Display['mode'], from = win) =>
+    board(tuning, from, c, noteMap(c, 'names'), { mode, octaves: 1, anchor: 0 }).cells;
+  const fretOf = (key: string) => Number(key.split(':')[1]);
+  const highest = (cells: Iterable<string>) => Math.max(...[...cells].map(fretOf));
+  const search = (tuning: Tuning, root: string, type: string) =>
+    chordVoicings(tuning, noteMap({ kind: 'chord', slots: [{ root, type }] }, 'names'), notePc(root), requiredTones(root, type));
+  const listed = (boards: readonly Board[]) => boards.map((b) => ({ ...b, cells: [...b.cells] }));
+
+  test('with capo 2 the first A major shape is the open G shape, and plays as A', () => {
+    const { cells } = search(capo2, 'A', 'major')[0];
+    expect([...cells]).toEqual(['0:3', '1:2', '2:0', '3:0', '4:0', '5:3']);
+    const sounding = [45, 49, 52, 57, 61, 69];
+    expect(cellMidis(capo2, cells)).toEqual(sounding);
+    expect(chordVoicing(capo2, cells, 'A', 'major')).toEqual(sounding);
+    expect(playedPitches(capo2, cells, notePc('A'), false)).toEqual(sounding);
+    expect(playedPitches(capo2, cells, notePc('A'), true)).toEqual([45, 49, 52, 57]);
+  });
+
+  test.each([1, 2, 5, 11])('with capo %i the whole neck is that of a higher tuning, cut at the last fret', (capo) => {
+    const cut = [...draw(raised(capo), scale('C'), 'whole')].filter((k) => fretOf(k) <= 24 - capo);
+    expect([...draw({ ...standard, capo }, scale('C'), 'whole')]).toEqual(cut);
+  });
+
+  test('with capo 5 the window ends at fret 19', () => {
+    const high = { startFret: 17, width: 5 };
+    expect(highest(draw(capo5, scale('C'), 'position', high))).toBe(19);
+    expect(highest(draw(standard, scale('C'), 'position', high))).toBe(21);
+  });
+
+  test('with capo 5 octave roots reach fret 19 and not 20', () => {
+    const low = (t: Tuning, root: string, fret: number) => (list: typeof rootAnchors | typeof usableAnchors) =>
+      list(t, scale(root), noteMap(scale(root), 'names'), 1).some((a) => a.string === 0 && a.fret === fret);
+    for (const list of [rootAnchors, usableAnchors]) {
+      expect(low(capo5, 'E', 19)(list)).toBe(true);
+      expect(low(capo5, 'F', 20)(list)).toBe(false);
+      // Only the capo rules it out: the same pitch on a full neck is offered.
+      expect(low(raised(5), 'F', 20)(list)).toBe(true);
+    }
+  });
+
+  test('with capo 5 no octave path goes above fret 19', () => {
+    let top = 0;
+    for (const root of ROOTS) {
+      const c = scale(root);
+      const dots = noteMap(c, 'names');
+      for (const octaves of [1, 2, 3]) {
+        usableAnchors(capo5, c, dots, octaves).forEach((_, anchor) => {
+          const { cells } = board(capo5, win, c, dots, { mode: 'octaves', octaves, anchor });
+          top = Math.max(top, highest(cells));
+        });
+      }
+    }
+    expect(top).toBe(19);
+  });
+
+  test('with capo 5 the voicings are those of a higher tuning, up to fret 19', () => {
+    const shapes = search(capo5, 'C', 'major');
+    expect(Math.max(...shapes.map((b) => highest(b.cells)))).toBeLessThanOrEqual(19);
+    const full = search(raised(5), 'C', 'major');
+    expect(full.length).toBeGreaterThan(shapes.length);
+    expect(listed(shapes)).toEqual(listed(full.slice(0, shapes.length)));
+  });
+
+  test('a capo and the higher tuning do not share remembered voicings, whichever comes first', () => {
+    const fresh = (tuning: Tuning, root: string) =>
+      listed(findVoicings(tuning, noteMap({ kind: 'chord', slots: [{ root, type: 'min7' }] }, 'names'), notePc(root), requiredTones(root, 'min7')));
+    // One chord per order, asked for nowhere else in these tunings; each has more shapes on the longer neck.
+    for (const [root, order] of [['C', [capo2, raised(2)]], ['E', [raised(2), capo2]]] as const) {
+      const [first, second] = order.map((t) => listed(search(t, root, 'min7')));
+      expect(first).not.toEqual(second);
+      expect([first, second]).toEqual(order.map((t) => fresh(t, root)));
+    }
   });
 });

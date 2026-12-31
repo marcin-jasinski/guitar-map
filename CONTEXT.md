@@ -79,7 +79,7 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   a new question in the same update and keeps the score, while changing the quiz or a setting resets the score
   ([TICKET-039](wayfinder/tickets/039-practice-mode.md)).
 - **`Display`** — how much of the neck to show: `position` (a 4–6 fret window), `octaves`
-  (1–3 octaves up from a chosen root anchor), or `whole` (every occurrence, all 24 frets).
+  (1–3 octaves up from a chosen root anchor), or `whole` (every occurrence, up to `lastFret`).
 - **`Board`** — the computed `{ cells, barre, omits, ghosts }` for the current `Content` +
   `Display`: which `(string, fret)` cells get a dot, whether they're barred, which chord tones
   the voicing leaves out (`omits`: optional ones, or any after the search's fallback), and faint
@@ -87,6 +87,12 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
 - **`Dot`** — what a pitch class *looks like*: label, color(s), faded/outline state. `view.ts`
   separates "what a pitch class looks like" (`Dot`, from `noteMap`) from "where it appears"
   (`Board`, from `board`) — the same map of dots gets projected onto different fret ranges.
+- **Capo** (`Tuning.capo`) — 1–11, absent means none. It belongs to the tuning, so every pitch and every
+  saved view that embeds a tuning carries it. Frets are *relative to the capo*, as in tabs: fret 0 is the
+  capo, `fretMidi` adds it to the open string, and `lastFret(tuning)`, `24 - capo`, is the last fret that
+  shapes, paths and pins may use. The picked root is always the *sounding* one: with capo 2, an A major
+  chord is held as a G shape. `midiOf` and `Tuning.strings` are about the open strings and know no capo
+  ([TICKET-041](wayfinder/tickets/041-capo.md)).
 - **Voicing** — one playable fingering of a single chord, found by a pruned search over a
   5-fret window and scored by completeness, root-in-bass, and hand span/finger count. A single
   chord (not overlay, not scale/arpeggio) steps through its voicings rather than sliding a

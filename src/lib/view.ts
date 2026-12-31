@@ -6,11 +6,11 @@
 import { identifyFrets } from './identify';
 import type { Content, Display, LabelMode } from './store.svelte';
 import {
-  LAST_FRET,
   bassOptions,
   chordNotes,
   diatonicChords,
   fretMidi,
+  lastFret,
   notePc,
   pitchFromMidi,
   requiredTones,
@@ -210,8 +210,9 @@ export type Anchor = { string: number; fret: number; midi: number };
 export function rootAnchors(tuning: Tuning, content: Content): Anchor[] {
   const pc = notePc(contentRoot(content));
   const out: Anchor[] = [];
+  const last = lastFret(tuning);
   for (let string = 0; string < tuning.strings.length; string++) {
-    for (let fret = 0; fret <= LAST_FRET; fret++) {
+    for (let fret = 0; fret <= last; fret++) {
       const midi = fretMidi(tuning, string, fret);
       if (midi % 12 === pc) out.push({ string, fret, midi });
     }
@@ -236,13 +237,14 @@ function walk(
 ): Set<string> {
   const cells = new Set<string>();
   const open = (s: number) => fretMidi(tuning, s, 0);
+  const last = lastFret(tuning);
   const top = anchor.midi + 12 * octaves;
 
   let string = anchor.string;
   let placed = 0;
   let first = anchor.fret;
 
-  const canPlay = (s: number, midi: number) => midi >= open(s) && midi - open(s) <= LAST_FRET;
+  const canPlay = (s: number, midi: number) => midi >= open(s) && midi - open(s) <= last;
   const fits = (s: number, midi: number) => {
     if (!canPlay(s, midi)) return false;
     if (placed === 0) return true;
@@ -342,6 +344,7 @@ export function board(
   display: Display,
 ): Board {
   const strings = tuning.strings.length;
+  const last = lastFret(tuning);
   const cells = new Set<string>();
 
   // The frets are the shape, whatever Show says on the other tabs (TICKET-036).
@@ -352,7 +355,7 @@ export function board(
 
   if (display.mode === 'whole') {
     for (let s = 0; s < strings; s++) {
-      for (let f = 0; f <= LAST_FRET; f++) {
+      for (let f = 0; f <= last; f++) {
         if (dots.has(fretMidi(tuning, s, f) % 12)) cells.add(cellKey(s, f));
       }
     }
@@ -389,7 +392,7 @@ export function board(
     return { cells: path, barre: null, omits: [], ghosts };
   }
 
-  const hi = Math.min(LAST_FRET, win.startFret + win.width - 1);
+  const hi = Math.min(last, win.startFret + win.width - 1);
   for (let s = 0; s < strings; s++) {
     for (let f = win.startFret; f <= hi; f++) {
       if (dots.has(fretMidi(tuning, s, f) % 12)) cells.add(cellKey(s, f));
@@ -480,7 +483,7 @@ function voicing(
   prune: boolean,
 ): Board | null {
   const strings = tuning.strings.length;
-  const hi = Math.min(LAST_FRET, win.startFret + win.width - 1);
+  const hi = Math.min(lastFret(tuning), win.startFret + win.width - 1);
   const mutesAllowed = oneMute ? 1 : 0;
 
   const options: Shape[] = [];
@@ -599,7 +602,8 @@ export function findVoicings(
   const oneMute = dots.size >= 4 || !hasFifth;
   const seen = new Set<string>();
   const out: Board[] = [];
-  for (let startFret = 0; startFret + VOICING_WINDOW - 1 <= LAST_FRET; startFret++) {
+  const last = lastFret(tuning);
+  for (let startFret = 0; startFret + VOICING_WINDOW - 1 <= last; startFret++) {
     for (const mute of oneMute ? [false, true] : [false]) {
       const found = voicing(tuning, { startFret, width: VOICING_WINDOW }, dots, rootPc, required, bassPc, mute, prune);
       if (!found) continue;
@@ -622,7 +626,9 @@ const MAX_MEMO = 200;
  * results and must not change them.
  *
  * The key holds the names of the tones as well as their pitch classes: F♯7 and
- * G♭7 have the same shapes, but `omits` spells the missing tone differently.
+ * G♭7 have the same shapes, but `omits` spells the missing tone differently. It holds
+ * the last fret too: a capo gives the open pitches of a higher tuning, but a shorter
+ * neck (TICKET-041).
  */
 export function chordVoicings(
   tuning: Tuning,
@@ -633,6 +639,7 @@ export function chordVoicings(
 ): readonly Board[] {
   const key = JSON.stringify([
     tuning.strings.map((_, s) => fretMidi(tuning, s, 0)),
+    lastFret(tuning),
     [...dots].map(([pc, d]) => [pc, d.name]),
     rootPc,
     required,
@@ -642,9 +649,12 @@ export function chordVoicings(
   if (known) return known;
 
   // In the app `tuning` is a `$state` proxy, and the search reads it so often that a
-  // plain copy halves its time. The key above has read every string, so a change of
-  // tuning still redraws.
-  const plain: Tuning = { strings: tuning.strings.map(({ note, octave }) => ({ note, octave })) };
+  // plain copy halves its time. The key above has read every string and the capo, so a
+  // change of tuning still redraws.
+  const plain: Tuning = {
+    strings: tuning.strings.map(({ note, octave }) => ({ note, octave })),
+    capo: tuning.capo,
+  };
   const found = findVoicings(plain, dots, rootPc, required, bassPc);
   if (voicingMemo.size >= MAX_MEMO) voicingMemo.delete(voicingMemo.keys().next().value!);
   voicingMemo.set(key, found);
