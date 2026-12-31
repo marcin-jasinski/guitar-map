@@ -1,7 +1,7 @@
 # Factory run report — Phase 7, Offline
 
 - **Run:** phase-7 · started 2026-12-31T15:07:43+01:00 · report written 2026-12-31T15:39+01:00
-- **Outcome:** all 3 tickets done, none parked. The integration gate and the merge into `develop` come after this report; the orchestrator records their result. Nothing is pushed (`git.push: false`), and there is no release.
+- **Outcome:** all 3 tickets done, none parked. The integration gate on the phase branch passed (1162 unit, 84 browser tests); merged into `develop`. Nothing is pushed (`git.push: false`), and there is no release.
 - **Branch:** `factory/phase-7` · base ccc9d8f · last code commit 0eaf67f
 
 After one online visit the app loads and plays with no network, and it can be installed. A service worker, built with no
