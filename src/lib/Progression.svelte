@@ -15,6 +15,7 @@
   import {
     describeContent,
     favoriteName,
+    isLefty,
     store,
     type Content,
     type Favorite,
@@ -463,6 +464,7 @@
     ghosts={neck.ghosts}
     showWindow={false}
     win={WIN}
+    lefty={isLefty()}
     onCenter={noop}
     onPlayNote={playNote}
     onPickRoot={noop}

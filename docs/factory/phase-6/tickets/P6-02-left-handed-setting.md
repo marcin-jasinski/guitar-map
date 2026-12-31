@@ -1,7 +1,7 @@
 ---
 id: P6-02
 title: 'Add the "Left-handed neck" setting with stepping in screen direction, and close TICKET-040'
-status: ready
+status: done
 plan_tasks: [6.2]
 decisions: []
 spec: []
@@ -57,15 +57,15 @@ Brief: `wayfinder/tickets/040-left-handed.md`.
 - The window's key handler ignores keys while an `INPUT` has the focus, the checkbox included. Keep that; move the focus away in tests.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-040): the checkbox is on all six tabs and mirrors the neck of each.
-- [ ] AC2 (TICKET-040, in the browser): clicking a note plays it, clicking a fret centres it, and dragging selects the area under the pointer, in both orientations.
-- [ ] AC3 (TICKET-040, in the browser): the setting survives a refresh, and loading a favorite does not change it.
-- [ ] AC4 (TICKET-040): favorites, the session, share links and the backup file do not hold the setting; importing a backup keeps it. Data saved without `settings` loads as before.
-- [ ] AC5 (TICKET-040, in the browser): on a narrow screen the neck starts scrolled to its nut when left-handed, on first render and when the setting changes in either direction.
-- [ ] AC6 (TICKET-040): in position mode → and ► move the window right on the screen in both orientations, with the labels "lower frets" and "higher frets" to match. Through voicings and octave roots they still mean "next".
-- [ ] AC7 (brief, "Done when"): `docs/USER_GUIDE.md` (Tuning, "Show", Keyboard) and `CONTEXT.md` (`Store.settings`, `Fretboard`, `TuningPicker`) match.
-- [ ] AC8 (brief, "Done when"): every criterion of TICKET-040 is met. `wayfinder/tickets/040-left-handed.md` has its proven boxes ticked, ends with `## Resolution` (what changed, decisions taken, manual checks still open: none) and has `status: closed`. Task 6.2 is ticked in `docs/plan.md`.
-- [ ] AC9: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-040): the checkbox is on all six tabs and mirrors the neck of each.
+- [x] AC2 (TICKET-040, in the browser): clicking a note plays it, clicking a fret centres it, and dragging selects the area under the pointer, in both orientations.
+- [x] AC3 (TICKET-040, in the browser): the setting survives a refresh, and loading a favorite does not change it.
+- [x] AC4 (TICKET-040): favorites, the session, share links and the backup file do not hold the setting; importing a backup keeps it. Data saved without `settings` loads as before.
+- [x] AC5 (TICKET-040, in the browser): on a narrow screen the neck starts scrolled to its nut when left-handed, on first render and when the setting changes in either direction.
+- [x] AC6 (TICKET-040): in position mode → and ► move the window right on the screen in both orientations, with the labels "lower frets" and "higher frets" to match. Through voicings and octave roots they still mean "next".
+- [x] AC7 (brief, "Done when"): `docs/USER_GUIDE.md` (Tuning, "Show", Keyboard) and `CONTEXT.md` (`Store.settings`, `Fretboard`, `TuningPicker`) match.
+- [x] AC8 (brief, "Done when"): every criterion of TICKET-040 is met. `wayfinder/tickets/040-left-handed.md` has its proven boxes ticked, ends with `## Resolution` (what changed, decisions taken, manual checks still open: none) and has `status: closed`. Task 6.2 is ticked in `docs/plan.md`.
+- [x] AC9: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1 (checkbox): `src/lib/TuningPicker.test.ts`. AC1 (all tabs), AC2, AC3, AC5, AC6: `e2e/lefty.spec.ts` (new), two or three tests. The right-handed click, centring and drag are already in `e2e/app.spec.ts`; do not repeat them.
@@ -85,3 +85,20 @@ Brief: `wayfinder/tickets/040-left-handed.md`.
 - In `docs/plan.md`: the phase heading and the "Done when" boxes; the factory's closing step owns those.
 
 ## Notes
+
+- Decided: the store has `isLefty()` and `setLefty()`, because four components read the unchecked setting and must read it the same way.
+- Decided: the labels are "lower frets" and "higher frets" in lower case, as the brief writes them.
+- Decided: `.row input` in `TuningPicker.svelte` instead of `input`, so that the stretching meant for the tuning name does not reach the checkbox.
+- Existing test changed: `e2e/playback.spec.ts` "a scale loops in time, …" presses "higher frets" instead of "Next", because the button is renamed in position mode.
+- Existing test changed: `src/lib/backup.test.ts` "the file holds the app, the version and the two lists only" uses `settings: { lefty: true }` instead of the made-up `{ volume: 1 }`, because AC4 is about that setting and `Store` now types the field.
+- `e2e/fixtures.ts`: `clickCell` reads the width from the `viewBox` and takes an optional `lefty`; its callers are unchanged.
+
+Test mapping (tester, r1):
+- AC1: `TuningPicker.test.ts` checkbox test; `e2e/lefty.spec.ts` "the checkbox mirrors every tab, …" (tab loop).
+- AC2: `e2e/lefty.spec.ts` same test (dot click, drag, fret click, `clickCell` on Identify); right-handed in `e2e/app.spec.ts`.
+- AC3: `e2e/lefty.spec.ts` "the setting survives a refresh, …".
+- AC4: `store.test.ts` settings tests; `backup.test.ts` two-lists-only and settings-not-read tests; `e2e/lefty.spec.ts` "the setting survives a refresh, …".
+- AC5: `e2e/lefty.spec.ts` "a neck wider than the screen starts at its nut".
+- AC6: `e2e/lefty.spec.ts` "the checkbox mirrors every tab, …" (tester added right-handed ► and ←, and ← / "Previous" through octave roots).
+- AC7, AC8: documents read against the change (`USER_GUIDE.md`, `CONTEXT.md`, `040-left-handed.md`, `plan.md`); no automated test.
+- AC9: gate `.tmp/P6-02.r1` (919 unit, 68 browser pass); changed browser tests 20/20 with `--repeat-each=5`.

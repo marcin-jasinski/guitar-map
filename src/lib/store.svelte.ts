@@ -82,7 +82,10 @@ export type Favorite = {
 /** A view on its own: a favorite before it is given an id and a name. */
 export type Snapshot = Omit<Favorite, 'id' | 'name'>;
 
-export type Store = { version: 1; favorites: Favorite[]; customTunings: Tuning[] };
+/** Preferences of the player, never part of a view. Absent until the player first sets one (TICKET-040). */
+export type Settings = { lefty?: boolean };
+
+export type Store = { version: 1; favorites: Favorite[]; customTunings: Tuning[]; settings?: Settings };
 
 const KEY = 'guitar-map/v1';
 const SESSION_KEY = 'guitar-map/session';
@@ -100,6 +103,13 @@ function load(): Store {
 }
 
 export const store = $state<Store>(load());
+
+/** Whether the neck is drawn mirrored. Stored data is unchecked, so only `true` counts (TICKET-040). */
+export const isLefty = () => store.settings?.lefty === true;
+
+export const setLefty = (lefty: boolean) => {
+  store.settings = { ...store.settings, lefty };
+};
 
 $effect.root(() => {
   $effect(() => {

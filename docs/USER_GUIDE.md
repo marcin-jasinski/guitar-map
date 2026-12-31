@@ -93,8 +93,9 @@ stays in force, though, and can clip what opens until you clear it.
   same shape could start; click one to jump there. When no path within normal reach covers the chosen
   octaves, a string may take extra notes.
 - **Whole neck** — every occurrence of every note, all 24 frets, no window.
-- **← / →** (or the arrow keys) step through whichever of the above you're on: window position,
-  chord voicing, or octave-start root.
+- **◄ / ►** (or the arrow keys) step through whichever of the above you're on: window position,
+  chord voicing, or octave-start root. The window moves the way the arrow points, so on a
+  left-handed neck **►** goes to the lower frets. In a list of voicings or roots, **►** is always the next one.
 
 You can also **drag a rectangle directly on the fretboard** to select a custom region — this is
 a session-only way of looking, not saved with favorites. The Identify tab has none of these
@@ -135,6 +136,12 @@ custom one: per string, choose a note and octave. Strings are numbered as on the
 is the highest. Any pitch set is accepted — odd tunings get a
 non-blocking warning, never a block. String count follows the tuning (4–8 strings), so basses
 and 7/8-string guitars work the same way.
+
+**Left-handed neck**, under the tuning on every tab, mirrors the neck: the nut is on the right and the
+frets run left, with the strings in the same order from top to bottom. On a screen too narrow for the
+whole neck, the neck starts at its nut. Frets written as text, such as `x-3-2-0-1-0`, still go from the
+lowest string to the highest. The setting is yours, not part of a view: this browser remembers it, and
+favorites, links and backups neither hold nor change it.
 
 ## Favorites
 
@@ -220,8 +227,9 @@ does switching tabs or loading a favorite. Notes and chords you click yourself r
 
 ## Keyboard
 
-- **← / →** — nudge the current position/voicing/octave-root, same as the on-screen arrows.
-  (Ignored on the Identify and Practice tabs, and while a text input, select, or textarea has focus.)
+- **← / →** — nudge the current position/voicing/octave-root, same as the on-screen arrows. The position
+  moves the way the arrow points, also on a left-handed neck.
+  (Ignored on the Identify and Practice tabs, and while an input (a checkbox too), a select or a textarea has focus.)
 - **Tab**, then **Enter** or **Space** — play the note you are on, or on the Identify tab mute its
   string, which moves you to that string's menu. On the Practice tab it plays nothing.
 - **Enter** — on the Practice tab, pick the answer you are on, and after a wrong answer go to the next

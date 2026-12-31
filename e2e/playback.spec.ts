@@ -107,7 +107,7 @@ test('a scale loops in time, and a change of position or tempo is heard from the
   await expect.poll(async () => (await played(app)).length).toBeGreaterThan(0);
   await loop.click(); // during the lap, so another follows
   await expect.poll(async () => (await played(app)).length).toBeGreaterThan(LAP);
-  await app.getByRole('button', { name: 'Next' }).click();
+  await app.getByRole('button', { name: 'higher frets' }).click();
   await bpm.fill('160');
   await bpm.press('Enter');
   const before = (await played(app)).length;

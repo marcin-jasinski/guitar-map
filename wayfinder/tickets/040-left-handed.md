@@ -2,7 +2,7 @@
 id: TICKET-040
 title: Left-handed fretboard
 label: wayfinder:task
-status: open
+status: closed
 assignee: null
 blocked_by: []
 map: null
@@ -30,16 +30,16 @@ does not change.
 
 ## Acceptance criteria
 
-- [ ] With `lefty` off the rendered fretboard markup is the same as before
-- [ ] Render tests with `lefty`: fret 0 has the largest x, fret 24 the smallest, and no
+- [x] With `lefty` off the rendered fretboard markup is the same as before
+- [x] Render tests with `lefty`: fret 0 has the largest x, fret 24 the smallest, and no
       `scale(-1` appears
-- [ ] The fret-to-x mapping and its inverse round-trip for all 25 frets in both orientations
+- [x] The fret-to-x mapping and its inverse round-trip for all 25 frets in both orientations
 
 ### Proven in the browser (`e2e/`)
 
-- [ ] Clicking a note plays it, clicking a fret centres it, and dragging selects the area under the
+- [x] Clicking a note plays it, clicking a fret centres it, and dragging selects the area under the
       pointer, in both orientations
-- [ ] The setting survives a refresh and loading a favorite does not change it
+- [x] The setting survives a refresh and loading a favorite does not change it
 
 ## Working rules (unattended run)
 
@@ -58,9 +58,31 @@ does not change.
 
 ## Done when
 
-- [ ] Every acceptance criterion above is met and proven by a test or a command
-- [ ] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
-- [ ] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
+- [x] Every acceptance criterion above is met and proven by a test or a command
+- [x] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
+- [x] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
       type or domain term changed
-- [ ] The last change that completes this brief appends `## Resolution` here (what changed,
+- [x] The last change that completes this brief appends `## Resolution` here (what changed,
       decisions taken, manual checks still open) and sets `status: closed`
+
+## Resolution
+
+**What changed**
+
+- **Geometry** `src/lib/neck.ts`: `fretX` maps a fret to its x and `fretAt` is the inverse, both mirrored for a
+  left-handed neck. `Fretboard.svelte` has a `lefty` prop and places everything through them, so no text is mirrored.
+- **Setting** "Left-handed neck" in `TuningPicker.svelte`, under the tuning select on all six tabs. It is stored as
+  `settings.lefty` in `Store`, whose version stays 1.
+- **Scrolling**: a neck wider than its column starts at its nut, when first drawn and when the setting changes.
+- **Stepping**: in position mode ← → and ◄ ► move the window the way they point, and the buttons are labelled
+  "lower frets" and "higher frets". Through voicings and octave roots they are still "Previous" and "Next".
+
+**Decisions taken**
+
+- The setting is absent from stored data until the checkbox is first used, and only `true` counts as left-handed.
+- Favorites, the session, share links and the backup file do not hold it, and an import leaves it as it is.
+- With the whole neck or a dragged region on show, ← → still move the hidden window, in screen direction.
+- The arrow keys are ignored while the checkbox has the focus, as in every other input.
+- The title of an exported image stays at its left margin.
+
+**Manual checks still open:** none; this brief lists none.

@@ -108,7 +108,7 @@ test('export then import into an empty store gives identical favorites and tunin
 });
 
 test('the file holds the app, the version and the two lists only', () => {
-  const store = { ...FULL_STORE, settings: { volume: 1 } };
+  const store: Store = { ...FULL_STORE, settings: { lefty: true } };
   expect(JSON.parse(backupText(store))).toStrictEqual({
     app: 'guitar-map',
     version: 1,
@@ -193,6 +193,13 @@ test('imported data is plain, with the known fields only', () => {
   const merged = mergeBackup(storeOf([]), backup);
   expect(structuredClone(merged.favorites)).toStrictEqual([fav('a', 'C')]);
   expect(structuredClone(merged.customTunings)).toStrictEqual([custom('Mine')]);
+});
+
+test('settings in a file are not read, and merging gives the two lists only', () => {
+  const backup = parseBackup(JSON.stringify({ ...FILE, favorites: [fav('a', 'C')], settings: { lefty: false } }))!;
+  expect(backup).toStrictEqual({ favorites: [fav('a', 'C')], customTunings: [], skipped: 0 });
+  const merged = mergeBackup({ ...storeOf([]), settings: { lefty: true } }, backup);
+  expect(Object.keys(merged).sort()).toEqual(['added', 'already', 'customTunings', 'favorites']);
 });
 
 // ---- merging -------------------------------------------------------------------

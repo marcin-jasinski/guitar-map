@@ -10,7 +10,7 @@
     type Pitch,
     type Tuning,
   } from './theory';
-  import { collectTuning, store } from './store.svelte';
+  import { collectTuning, isLefty, setLefty, store } from './store.svelte';
 
   let { tuning = $bindable() }: { tuning: Tuning } = $props();
 
@@ -71,6 +71,11 @@
     <option value={label}>{label} (unsaved)</option>
   {/if}
 </select>
+
+<label class="check">
+  <input type="checkbox" checked={isLefty()} onchange={(e) => setLefty(e.currentTarget.checked)} />
+  Left-handed neck
+</label>
 
 <details>
   <summary>Customise strings ({tuning.strings.length})</summary>
@@ -140,5 +145,6 @@
   }
   .note { color: var(--muted); font-size: 0.72rem; margin: 8px 0 0; line-height: 1.35; }
   .saved { color: var(--c-triad); font-size: 0.72rem; margin: 8px 0 0; line-height: 1.35; }
-  input { flex: 1; min-width: 0; }
+  .row input { flex: 1; min-width: 0; }
+  .check { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 0.82rem; }
 </style>

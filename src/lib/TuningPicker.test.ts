@@ -1,7 +1,12 @@
-import { expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 import { render } from 'svelte/server';
 import TuningPicker from './TuningPicker.svelte';
+import { setLefty, store } from './store.svelte';
 import { PRESET_TUNINGS } from './theory';
+
+afterEach(() => {
+  delete store.settings;
+});
 
 const grid = (tuning = PRESET_TUNINGS[0]) => {
   const body = render(TuningPicker, { props: { tuning } }).body;
@@ -42,4 +47,20 @@ test('a seven-string tuning lists all seven', () => {
     Number(m[1]),
   );
   expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7]);
+});
+
+test('the "Left-handed neck" checkbox is under the tuning select and shows the setting', () => {
+  const checkbox = () => {
+    const { body } = grid();
+    const [label] = body.match(/<label class="check[^]*?<\/label>/)!;
+    expect(label).toContain('Left-handed neck');
+    expect(body.indexOf(label)).toBeGreaterThan(body.indexOf('aria-label="Tuning preset"'));
+    expect(body.indexOf(label)).toBeLessThan(body.indexOf('<details'));
+    return label.match(/<input type="checkbox"[^>]*>/)![0];
+  };
+  expect(checkbox()).not.toContain('checked');
+  // Drawing it saves nothing.
+  expect(store).not.toHaveProperty('settings');
+  setLefty(true);
+  expect(checkbox()).toContain('checked');
 });

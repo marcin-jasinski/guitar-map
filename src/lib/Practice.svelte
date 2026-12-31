@@ -12,6 +12,7 @@
     FRET_RANGES, INTERVAL_LABELS, NOTE_LABELS, answerCells, answerRound, newRound, nextRound,
     type Answer, type Cell, type Quiz, type Round, type Setup,
   } from './quiz';
+  import { isLefty } from './store.svelte';
   import { autoLabel, fretMidi, type Tuning } from './theory';
   import { cellKey, type Dot } from './view';
 
@@ -229,6 +230,7 @@
     barre={null}
     showWindow={question.quiz === 'find'}
     win={{ startFret: 0, width: round.setup.lastFret + 1 }}
+    lefty={isLefty()}
     exportTitle={title}
     exportName={fileSlug(title)}
     onCenter={() => {}}

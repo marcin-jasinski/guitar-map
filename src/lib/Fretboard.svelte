@@ -92,6 +92,13 @@
   const barred = (s: number, f: number) =>
     !!barre && barre.fret === f && s >= barre.from && s <= barre.to;
 
+  let scroller: HTMLDivElement;
+
+  // A neck wider than its column starts at the nut, on either side (TICKET-040).
+  $effect(() => {
+    scroller.scrollLeft = lefty ? scroller.scrollWidth : 0;
+  });
+
   // ---- drag to isolate a region of neck -----------------------------------------
 
   let svg: SVGSVGElement;
@@ -202,7 +209,7 @@
   <p class="warn" role="status">The image could not be saved.</p>
 {/if}
 
-<div class="scroll">
+<div class="scroll" bind:this={scroller}>
   <!-- The click is the pointer route only: the dots take keys, and `onPickCell` comes with controls beside the neck. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <svg

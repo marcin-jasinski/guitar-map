@@ -5,7 +5,7 @@
   "status": "running",
   "stage": "build",
   "current": {
-    "ticket": "P6-01",
+    "ticket": "P6-02",
     "step": "commit",
     "round": 0
   },

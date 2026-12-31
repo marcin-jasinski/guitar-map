@@ -133,11 +133,16 @@ export const neck = (page: Page) => page.getByRole('group', { name: 'Fretboard' 
 export const dot = (page: Page, where: string) => neck(page).getByRole('button', { name: new RegExp(`${where}$`) });
 export const tab = (page: Page, name: string) => page.getByRole('tab', { name });
 
-/** Clicks the neck at a cell, note or not. `string` is counted from the highest, as a guitarist does. */
-export async function clickCell(page: Page, string: number, fret: number) {
-  // The drawing is 1214 units wide and scales with the page; frets are 46 apart, strings 34.
-  const scale = (await neck(page).boundingBox())!.width / 1214;
-  await neck(page).click({ position: { x: (46 + 46 * fret) * scale, y: (22 + 34 * (string - 1) + 17) * scale } });
+/**
+ * Clicks the neck at a cell, note or not. `string` is counted from the highest, as a guitarist does;
+ * `lefty` says that the neck is mirrored.
+ */
+export async function clickCell(page: Page, string: number, fret: number, lefty = false) {
+  // The drawing scales with the page; in its own units, frets are 46 apart from the nut end, strings 34.
+  const width = await neck(page).evaluate((svg) => (svg as unknown as SVGSVGElement).viewBox.baseVal.width);
+  const scale = (await neck(page).boundingBox())!.width / width;
+  const fromNut = 46 + 46 * fret;
+  await neck(page).click({ position: { x: (lefty ? width - fromNut : fromNut) * scale, y: (22 + 34 * (string - 1) + 17) * scale } });
 }
 
 /** Drag from one note dot to another, which isolates the box between them. */

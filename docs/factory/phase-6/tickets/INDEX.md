@@ -5,7 +5,7 @@ In execution order, one after another. Briefs: `wayfinder/tickets/040-left-hande
 | Id | Title | Depends on | Size | Status |
 |---|---|---|---|---|
 | [P6-01](P6-01-mirrored-neck.md) | Draw the neck mirrored for left-handed players | — | M | done |
-| [P6-02](P6-02-left-handed-setting.md) | Add the "Left-handed neck" setting with stepping in screen direction, and close TICKET-040 | P6-01 | M | ready |
+| [P6-02](P6-02-left-handed-setting.md) | Add the "Left-handed neck" setting with stepping in screen direction, and close TICKET-040 | P6-01 | M | done |
 | [P6-03](P6-03-capo-in-theory.md) | Put the capo on the tuning and limit every search to the last fret | — | M | ready |
 | [P6-04](P6-04-capo-in-saved-data.md) | Read, save and name views that have a capo | P6-03 | S | ready |
 | [P6-05](P6-05-neck-with-capo.md) | Draw the neck with a capo | P6-01, P6-03 | M | ready |

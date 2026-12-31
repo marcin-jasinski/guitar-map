@@ -17,3 +17,7 @@
 2026-12-31T12:47:28+01:00 P6-01 implement DONE
 2026-12-31T12:49:20+01:00 P6-01 r1 tester@sonnet PASS 908/65; reviews correctness@opus standards@sonnet spec-security@opus approve; triage accepted 0 deferred 0
 2026-12-31T12:49:21+01:00 P6-01 gate PASS, committing
+2026-12-31T12:49:21+01:00 P6-01 committed 1be420b
+2026-12-31T12:54:34+01:00 P6-02 implement DONE
+2026-12-31T12:56:52+01:00 P6-02 r1 tester@sonnet PASS 919/68; reviews correctness@opus standards@sonnet spec-security@opus; triage {"accepted":[],"deferred_count":0,"counts":{}}
+2026-12-31T12:56:53+01:00 P6-02 gate PASS, committing

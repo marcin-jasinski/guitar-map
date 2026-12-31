@@ -7,9 +7,11 @@ import {
   describeContent,
   describeView,
   favoriteName,
+  isLefty,
   loadSession,
   parseSnapshot,
   saveSession,
+  setLefty,
   store,
   type ChordSlot,
   type Snapshot,
@@ -38,6 +40,7 @@ const custom = (name?: string): Tuning => ({
 beforeEach(() => {
   store.customTunings.length = 0;
   store.favorites.length = 0;
+  delete store.settings;
 });
 
 test('a tuning held in reactive state can be saved', () => {
@@ -443,6 +446,49 @@ test('a localStorage that throws neither loads, saves nor throws on', () => {
   expect(loadSession()).toBeNull();
   expect(() => saveSession(scaleView())).not.toThrow();
   expect(denied).toHaveBeenCalledTimes(2);
+});
+
+// ---- the player's settings (TICKET-040) ----------------------------------------
+
+/** The store as a page starting with this saved data would load it. */
+async function startWith(saved?: object) {
+  fakeStorage(saved && { 'guitar-map/v1': JSON.stringify(saved) });
+  vi.resetModules();
+  return import('./store.svelte');
+}
+
+test('data saved without settings loads as before, right-handed, and gains no settings', async () => {
+  const saved = { version: 1, favorites: [{ id: 'a', name: 'A', ...scaleView() }], customTunings: [custom('Mine')] };
+  const old = await startWith(saved);
+  expect(old.store).toStrictEqual(saved);
+  expect(old.isLefty()).toBe(false);
+
+  const fresh = await startWith();
+  expect(fresh.store).toStrictEqual({ version: 1, favorites: [], customTunings: [] });
+  expect(fresh.isLefty()).toBe(false);
+});
+
+test.each<[unknown, boolean]>([
+  [{ lefty: true }, true],
+  [{ lefty: false }, false],
+  [{ lefty: 'false' }, false],
+  [{ lefty: 1 }, false],
+  [{}, false],
+  [null, false],
+  ['lefty', false],
+])('stored settings %j are left-handed: %s', async (settings, lefty) => {
+  const { isLefty } = await startWith({ version: 1, favorites: [], customTunings: [], settings });
+  expect(isLefty()).toBe(lefty);
+});
+
+test('the setting is kept beside the favorites, never in one', () => {
+  setLefty(true);
+  addFavorite(scaleView());
+  expect(isLefty()).toBe(true);
+  expect(store.settings).toEqual({ lefty: true });
+  expect(JSON.stringify(store.favorites)).not.toContain('lefty');
+  setLefty(false);
+  expect(isLefty()).toBe(false);
 });
 
 // ---- the soft cap (§8, TICKET-045) ---------------------------------------------

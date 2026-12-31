@@ -31,6 +31,7 @@
     describeContent,
     describeView,
     favoriteName,
+    isLefty,
     loadSession,
     saveSession,
     type ChordSlot,
@@ -180,15 +181,20 @@
   const clamp = (start: number) => Math.max(0, Math.min(LAST_FRET + 1 - win.width, start));
   const center = (fret: number) => (win.startFret = clamp(fret - Math.floor(win.width / 2)));
 
+  // Whether ◄ ► step through a list; failing that, they move the window.
+  let listed = $derived(oneChord || display.mode === 'octaves');
+  let lefty = $derived(isLefty());
+
   /** ◄ ► steps whatever the current view is a list of: chord shapes, roots, or
-   *  failing both, the window itself. */
+   *  failing both, the window itself, which moves the way the arrow points: on a
+   *  left-handed neck, ► goes to the lower frets (TICKET-040). */
   function nudge(d: number) {
     // Nothing here to step through, and the window belongs to the other tabs.
     if (tab === 'practice' || content.kind === 'identify') return;
-    if (oneChord || display.mode === 'octaves') {
+    if (listed) {
       display.anchor = Math.max(0, Math.min(steps - 1, step + d));
     } else {
-      win.startFret = clamp(win.startFret + d);
+      win.startFret = clamp(win.startFret + (lefty ? -d : d));
     }
   }
 
@@ -457,7 +463,7 @@
   <section>
     <h2>{describeContent(content)}</h2>
     <Fretboard
-      {tuning} {dots} {win} {cells} {ghosts} {muted}
+      {tuning} {dots} {win} {cells} {ghosts} {muted} {lefty}
       exportTitle={`${describeView(content, tuning)} — ${tuning.name || autoLabel(tuning)}`}
       exportName={fileSlug(favoriteName(snapshot()))}
       barre={null}
@@ -650,7 +656,7 @@
 
     {#if !selection && display.mode !== 'whole' && !noShapes}
       <div class="row">
-        <button class="x" aria-label="Previous" onclick={() => nudge(-1)}>◄</button>
+        <button class="x" aria-label={listed ? 'Previous' : lefty ? 'higher frets' : 'lower frets'} onclick={() => nudge(-1)}>◄</button>
         <span class="readout">
           {#if oneChord}
             {voicingReadout(voicingShape)}
@@ -660,7 +666,7 @@
             frets {win.startFret}–{win.startFret + win.width - 1}
           {/if}
         </span>
-        <button class="x" aria-label="Next" onclick={() => nudge(1)}>►</button>
+        <button class="x" aria-label={listed ? 'Next' : lefty ? 'lower frets' : 'higher frets'} onclick={() => nudge(1)}>►</button>
       </div>
       {#if oneChord}
         <p class="muted">Shape {step + 1} of {steps}, low to high.</p>
@@ -688,7 +694,7 @@
   <section>
     <h2>{describeContent(content)}</h2>
     <Fretboard
-      {tuning} {dots} {win} {cells} {ghosts} {muted}
+      {tuning} {dots} {win} {cells} {ghosts} {muted} {lefty}
       bind:selection
       exportTitle={`${describeContent(content)} — ${tuning.name || autoLabel(tuning)}`}
       exportName={fileSlug(favoriteName(snapshot()))}
