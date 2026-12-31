@@ -33,6 +33,7 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 | `src/lib/quiz.ts` | The practice quizzes: questions, answers and score |
 | `src/lib/transport.ts` | When every beat and strum of one progression lap falls |
 | `src/lib/view.ts` | Content selection → what the fretboard draws and what audio plays |
+| `src/lib/neck.ts` | Fret → x on the drawn neck and back, also mirrored for left-handed players |
 | `src/lib/store.svelte.ts` | Favorites, custom tunings and the last active view in `localStorage`; validates untrusted views |
 | `src/lib/share.ts` | A view as a URL hash and back, for share links |
 | `src/lib/export.ts` | The neck as a standalone SVG or a PNG, and the file download |

@@ -142,7 +142,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - `wayfinder/tickets/043-bass-support.md`
 
 ### Tasks
-- [ ] 6.1 Mirror the fretboard geometry for left-handed players — TICKET-040
+- [x] 6.1 Mirror the fretboard geometry for left-handed players — TICKET-040
 - [ ] 6.2 Add the left-handed setting and screen-direction stepping — TICKET-040
 - [ ] 6.3 Put the capo on the tuning and limit every search to `lastFret` — TICKET-041
 - [ ] 6.4 Add the capo control, neck bar and shape names — TICKET-041

@@ -3,10 +3,10 @@
   "unit": "Phase 6",
   "mode": "unit",
   "status": "running",
-  "stage": "ticket",
+  "stage": "build",
   "current": {
-    "ticket": null,
-    "step": "ticket-writer",
+    "ticket": "P6-01",
+    "step": "commit",
     "round": 0
   },
   "base_commit": "44cdd39f49efcd1f4cac602d154c9b673fb12085",

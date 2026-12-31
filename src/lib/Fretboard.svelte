@@ -6,6 +6,7 @@
    * Dumb by design: it draws whatever pitch classes `dots` hands it.
    */
   import { downloadBlob, pngBlob, standaloneSvg, svgBlob } from './export';
+  import { FRET_W, fretAt, fretX, neckWidth } from './neck';
   import { LAST_FRET, fretMidi, type FretWindow, type Tuning } from './theory';
   import { cellKey, type Barre, type Dot, type NeckSelection } from './view';
 
@@ -19,6 +20,7 @@
     win,
     lines = [],
     muted = [],
+    lefty = false,
     selection = $bindable(null),
     exportTitle = '',
     exportName = 'guitar-map',
@@ -42,6 +44,8 @@
     lines?: { from: string; to: string }[];
     /** Strings drawn with a × at the nut — not played (0 = lowest). */
     muted?: number[];
+    /** Mirrors the neck for a left-handed player: the nut on the right (TICKET-040). */
+    lefty?: boolean;
     /** Dragged-out region of neck. The parent owns it — it filters `cells` — but
      *  the gesture and the Clear control live here, where the neck is. */
     selection?: NeckSelection | null;
@@ -58,18 +62,20 @@
     onPickCell?: (string: number, fret: number) => void;
   } = $props();
 
-  const FRET_W = 46;
   const STRING_H = 34;
-  const PAD_L = 46;
   const PAD_T = 22;
   const INLAYS = [3, 5, 7, 9, 15, 17, 19, 21];
   const DOUBLE_INLAYS = [12, 24];
 
   let count = $derived(tuning.strings.length);
-  let width = $derived(PAD_L + (LAST_FRET + 1) * FRET_W + 18);
+  let width = $derived(neckWidth(LAST_FRET));
   let height = $derived(PAD_T + count * STRING_H + 26);
 
-  const x = (fret: number) => PAD_L + fret * FRET_W;
+  let x = $derived((fret: number) => fretX(fret, LAST_FRET, lefty));
+  /** The left edge of a run of cells, which is at its highest fret when mirrored. */
+  let leftEdge = $derived((from: number, to: number) => Math.min(x(from), x(to)) - FRET_W / 2);
+  /** Which way along x the frets run from the nut. */
+  let dir = $derived(lefty ? -1 : 1);
   // String 0 is the lowest pitch and sits at the bottom, as on a chart.
   let y = $derived((s: number) => PAD_T + (count - 1 - s) * STRING_H + STRING_H / 2);
 
@@ -103,7 +109,7 @@
     const uy = ((e.clientY - r.top) * height) / r.height;
     return {
       s: clamp(count - 1 - Math.round((uy - PAD_T - STRING_H / 2) / STRING_H), count - 1),
-      f: clamp(Math.round((ux - PAD_L) / FRET_W), LAST_FRET),
+      f: fretAt(ux, LAST_FRET, lefty),
     };
   }
 
@@ -217,7 +223,7 @@
     </defs>
 
     <rect
-      x={PAD_L - FRET_W * 0.5} y={PAD_T - 8}
+      x={leftEdge(0, LAST_FRET)} y={PAD_T - 8}
       width={(LAST_FRET + 1) * FRET_W} height={count * STRING_H + 16}
       rx="6" fill="url(#wood)"
     />
@@ -227,7 +233,7 @@
          nothing to emphasise and the band would only mislead. -->
     {#if showWindow}
       <rect
-        x={x(win.startFret) - FRET_W * 0.5} y={PAD_T - 8}
+        x={leftEdge(win.startFret, win.startFret + win.width - 1)} y={PAD_T - 8}
         width={win.width * FRET_W} height={count * STRING_H + 16}
         fill="var(--accent)" opacity=".14" stroke="var(--accent)" stroke-width="2" rx="4"
       />
@@ -242,18 +248,19 @@
     {/each}
 
     {#each { length: LAST_FRET } as _, i}
+      {@const wire = x(i + 1) - (dir * FRET_W) / 2}
       <line
-        x1={x(i + 1) - FRET_W / 2} y1={PAD_T - 4} x2={x(i + 1) - FRET_W / 2} y2={PAD_T + count * STRING_H + 4}
+        x1={wire} y1={PAD_T - 4} x2={wire} y2={PAD_T + count * STRING_H + 4}
         stroke="var(--wire)" stroke-width={i === 0 ? 4 : 2}
       />
     {/each}
 
     {#each tuning.strings as pitch, s}
       <line
-        x1={PAD_L - FRET_W * 0.42} y1={y(s)} x2={x(LAST_FRET) + 12} y2={y(s)}
+        x1={x(0) - dir * FRET_W * 0.42} y1={y(s)} x2={x(LAST_FRET) + dir * 12} y2={y(s)}
         stroke="var(--string)" stroke-width={1 + (count - 1 - s) * 0.3}
       />
-      <text x={PAD_L - FRET_W * 0.55} y={y(s) + 4} class="edge" text-anchor="end">{pitch.note}</text>
+      <text x={x(0) - dir * FRET_W * 0.55} y={y(s) + 4} class="edge" text-anchor={lefty ? 'start' : 'end'}>{pitch.note}</text>
     {/each}
 
     <!-- Click any fret to centre the window on it (§4). Deliberately not a tab
@@ -359,7 +366,7 @@
          with notes in it, so there is nothing outside to dim. -->
     {#if marquee}
       <rect
-        x={x(marquee.fromFret) - FRET_W / 2} y={y(marquee.toString) - STRING_H / 2}
+        x={leftEdge(marquee.fromFret, marquee.toFret)} y={y(marquee.toString) - STRING_H / 2}
         width={(marquee.toFret - marquee.fromFret + 1) * FRET_W}
         height={(marquee.toString - marquee.fromString + 1) * STRING_H}
         class="marquee" rx="4"

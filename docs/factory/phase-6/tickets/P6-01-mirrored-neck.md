@@ -1,7 +1,7 @@
 ---
 id: P6-01
 title: Draw the neck mirrored for left-handed players
-status: ready
+status: done
 plan_tasks: [6.1]
 decisions: []
 spec: []
@@ -52,12 +52,12 @@ Brief: `wayfinder/tickets/040-left-handed.md`.
 - With `lefty` off the markup must not change, so add no wrapper, class or attribute there.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-040): with `lefty` off or absent the rendered fretboard markup is the same as before this ticket.
-- [ ] AC2 (TICKET-040): render tests with `lefty`: fret 0 has the largest x, fret 24 the smallest, and no `scale(-1` appears.
-- [ ] AC3 (TICKET-040): the fret-to-x mapping and its inverse round-trip for all 25 frets in both orientations.
-- [ ] AC4 (TICKET-040): with `lefty`, each item in the brief's list is at its mirrored place: the window band and the marquee cover the same frets as before, the open-string names start right of the nut, and the thick line is between frets 0 and 1.
-- [ ] AC5: `CONTEXT.md` and `README.md` list the new module, and the `Fretboard.svelte` row of `CONTEXT.md` names `lefty`.
-- [ ] AC6 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-040): with `lefty` off or absent the rendered fretboard markup is the same as before this ticket.
+- [x] AC2 (TICKET-040): render tests with `lefty`: fret 0 has the largest x, fret 24 the smallest, and no `scale(-1` appears.
+- [x] AC3 (TICKET-040): the fret-to-x mapping and its inverse round-trip for all 25 frets in both orientations.
+- [x] AC4 (TICKET-040): with `lefty`, each item in the brief's list is at its mirrored place: the window band and the marquee cover the same frets as before, the open-string names start right of the nut, and the thick line is between frets 0 and 1.
+- [x] AC5: `CONTEXT.md` and `README.md` list the new module, and the `Fretboard.svelte` row of `CONTEXT.md` names `lefty`.
+- [x] AC6 (brief, "Done when"): `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1: the existing tests in `Fretboard.test.ts` pass unchanged. Also compare by a command and record it in Notes: render the neck at the base commit and now, for a window, a marquee, a barre, ghosts, muted strings and guide lines, and compare the markup without comments (`<!--…-->`) and without the `svelte-…` class hash.
@@ -75,3 +75,16 @@ Brief: `wayfinder/tickets/040-left-handed.md`.
 - Moving the title of an exported image: it stays at its left margin, 18 units left of the mirrored wood.
 
 ## Notes
+
+- AC1 proven by a command: a script outside the repository rendered `Fretboard.svelte` through Vite's `ssrLoadModule` before the change (`src/` as at 55c03d4) and after it. Cases: window, marquee, barre, ghosts, muted strings, guide lines and an overlay with badges, in every preset tuning, with `lefty` absent and `false`. Without comments and the `svelte-…` hash, `cmp` finds the two outputs identical (sha1 d65d43f2… for both).
+- Decided: `neck.ts` also exports `neckWidth(lastFret)`, because both the mirror and the viewBox need the width.
+- Decided: the left edge of a run of cells is one helper in `Fretboard.svelte` (`leftEdge`), because the wood, the window band and the marquee all need it.
+- No existing test was changed; `Fretboard.test.ts` only gained tests and two type imports.
+
+AC to test mapping (tester, round 1; `F` is `src/lib/Fretboard.test.ts`):
+- AC1: the earlier tests in F, unchanged; tester's own render comparison with 55c03d4, 72 cases (all preset tunings, `lefty` absent or `false`), no difference.
+- AC2: F "lefty puts fret 0 rightmost and fret 24 leftmost, without mirroring the text".
+- AC3: `src/lib/neck.test.ts` "every fret maps to an x and back", plus the between-centres and beyond-the-ends tests.
+- AC4: F "lefty mirrors the board...", "...thick line...", "...open-string names...", "...window band and the marquee...", "...barre, the muted ×, the ghosts...", "a badge sits...", and ADDED "lefty puts the edges of the window band and the marquee on cell boundaries", "lefty mirrors every part of every note dot, open strings included".
+- AC5: no test; checked by reading the diff of `CONTEXT.md` and `README.md`.
+- AC6: gate run `P6-01.r1`: check clean, 908 unit and 65 browser tests pass.
