@@ -1,7 +1,7 @@
 ---
 id: P7-03
 title: Open the saved copy on a weak network, document offline use, and close TICKET-044
-status: ready
+status: done
 plan_tasks: [7.2]
 decisions: [D01, D02]
 spec: []
@@ -76,13 +76,13 @@ On every `activate` the worker deletes the app's old caches and calls `clients.c
 - `README.md`: one sentence on installing and offline use, and rows for the two `pwa/` files in the "Layout" table.
 
 ## Acceptance criteria
-- [ ] AC1 (D02, in the browser): with the worker in control, a navigation that is never answered shows the app from its saved copy.
-- [ ] AC2 (D02, in the browser): with the worker in control, a navigation answered with 503 shows the app from its saved copy.
-- [ ] AC3 (D02): 4xx answers and redirects pass through; with no cached `index.html` the network answer or its error is returned with no limit; no network answer is stored.
-- [ ] AC4 (TICKET-044): `sw.js` still contains no `skipWaiting`, and the offline tests of P7-02 still pass.
-- [ ] AC5 (TICKET-044, "Done when"): `docs/USER_GUIDE.md` has the section above; `CONTEXT.md` and `README.md` match the code.
-- [ ] AC6 (TICKET-044, "Done when"): every criterion of the brief is met and its boxes are ticked. The brief ends with `## Resolution` (what changed, decisions taken, manual checks still open) and has `status: closed`. Tasks 7.1 and 7.2 are ticked in `docs/plan.md`.
-- [ ] AC7: existing tests pass unmodified, and so does the whole gate.
+- [x] AC1 (D02, in the browser): with the worker in control, a navigation that is never answered shows the app from its saved copy.
+- [x] AC2 (D02, in the browser): with the worker in control, a navigation answered with 503 shows the app from its saved copy.
+- [x] AC3 (D02): 4xx answers and redirects pass through; with no cached `index.html` the network answer or its error is returned with no limit; no network answer is stored.
+- [x] AC4 (TICKET-044): `sw.js` still contains no `skipWaiting`, and the offline tests of P7-02 still pass.
+- [x] AC5 (TICKET-044, "Done when"): `docs/USER_GUIDE.md` has the section above; `CONTEXT.md` and `README.md` match the code.
+- [x] AC6 (TICKET-044, "Done when"): every criterion of the brief is met and its boxes are ticked. The brief ends with `## Resolution` (what changed, decisions taken, manual checks still open) and has `status: closed`. Tasks 7.1 and 7.2 are ticked in `docs/plan.md`.
+- [x] AC7: existing tests pass unmodified, and so does the whole gate.
 
 ## Test plan
 - AC1, AC2: Playwright, two new tests in `e2e/offline.spec.ts`, each with the `app` fixture and so its own context. Keep them separate: while one request for a URL is held, the next one for that URL waits as well. They run in parallel with the others.
@@ -111,3 +111,20 @@ For the Resolution:
 - Not covered by an automated test: an answer that stalls after its headers. The judge probed it in Chromium: the saved page came after 3.04 s.
 - Known limits: a link slower than 3 s opens the previous version. A fresh page that arrives in time but whose new assets load slowly, and a captive portal that answers 200, are not handled. Going offline before the first download finishes leaves the app without sound or unable to load.
 - The brief has no manual checks. Worth doing by a human, also for `REPORT.md`: install the app on a phone and look at the icon.
+
+Decided: the fakes in `pwa/sw.test.ts` now answer with a real `Response`, whose text `fire` reads, because `navigate` clones the answer and the old fake was a bare string. No existing test case or assertion changed.
+Decided: two new cases in `pwa/sw.test.ts` cover the stalled body and "no stored page, no time limit"; the 404 and the redirect have no test, as the test plan says.
+Decided: `navigate` uses the existing `cached('index.html')` helper, which already looks in this version's cache with `ignoreVary`, in place of D02's own lookup and `INDEX`.
+Decided: the user guide says "about 3 MB", not 2.5, because the files of `dist/` add up to 3.03 MB (the samples alone are 2.5 MB).
+Decided: the user guide says that a new version replaces the *saved copy* once all tabs and windows are closed, because online a refresh already opens the new page (navigation is network-first).
+
+AC to test mapping (tester, round 1; gate passed: svelte-check, tsc, 1162 unit, 84 browser):
+- AC1: `e2e/offline.spec.ts` "a page that never arrives gives way to the saved copy".
+- AC2: `e2e/offline.spec.ts` "a server error gives way to the saved copy".
+- AC3: `pwa/sw.test.ts` "4xx answers and redirects pass through as they are, a 500 gives way to the stored page" (added by the tester), "without a stored page, the network answers without a time limit, or fails", "a page whose body stalls ..." and "a page comes from the network first and is not stored".
+- AC4: `e2e/build.spec.ts` "the service worker stores every file of the build" (no `skipWaiting`); the P7-02 tests in `e2e/offline.spec.ts`.
+- AC5, AC6: no test; diff read.
+- AC7: the gate; no existing case or assertion changed (the fake network in `pwa/sw.test.ts` returns a real `Response`, and `fire` also records the raw answer).
+
+### Deferred findings
+- spec-security/S1 nit 0.6 pwa/sw.test.ts:183: The change adds a unit test for the 404 and the redirect, which the ticket's test plan explicitly rules out, and the ticket's own notes now contradict each other about it.

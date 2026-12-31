@@ -3,6 +3,8 @@
 const CACHE = __CACHE__;
 const FILES = __FILES__;
 
+const NAVIGATION_TIMEOUT_MS = 3000;
+
 // Past the HTTP cache: index.html, the samples and the icons have no hash in their names.
 async function precache() {
   const cache = await caches.open(CACHE);
@@ -22,14 +24,24 @@ async function cached(request) {
   return cache.match(request, { ignoreVary: true });
 }
 
-// Network answers are never stored: an index.html newer than the cached assets would break the
-// next offline start.
+// The network first, but on a weak signal or a server error the stored page (TICKET-044, D02).
+// Other answers pass through: a redirect has status 0 here, so `ok` would not tell. Network answers
+// are never stored: an index.html newer than the cached assets would break the next offline start.
 async function navigate(request) {
-  try {
-    return await fetch(request);
-  } catch {
-    return cached('index.html');
-  }
+  const saved = await cached('index.html');
+  if (!saved) return fetch(request);
+  let timer;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(resolve, NAVIGATION_TIMEOUT_MS, saved);
+  });
+  const network = fetch(request)
+    .then(async (res) => {
+      if (res.status >= 500) return saved;
+      await res.clone().arrayBuffer(); // a weak signal can also stall after the headers
+      return res;
+    })
+    .catch(() => saved);
+  return Promise.race([network, late]).finally(() => clearTimeout(timer));
 }
 
 async function cacheFirst(request) {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { serviceWorker } from './precache';
 
 // The worker itself, run against made-up `self`, `caches` and `fetch` (TICKET-044, D01).
@@ -18,10 +18,12 @@ const current = source.match(/^const CACHE = "(.*)";$/m)![1];
 type Req = { url: string; method: string; mode: string };
 type Event = { request?: Req; waitUntil(p: Promise<unknown>): void; respondWith(p: Promise<unknown>): void };
 
-function start({ offline = false, others = [] as string[] } = {}) {
+const online = async () => new Response('network');
+
+function start({ offline = false, others = [] as string[], network = online } = {}) {
   const url = (r: string | { url: string }) => new URL(typeof r === 'string' ? r : r.url, SCOPE).href;
   const stores = new Map<string, Map<string, string>>(others.map((n) => [n, new Map()]));
-  const log = { fetched: [] as string[], httpCache: [] as string[], claimedWith: [] as string[][] };
+  const log = { fetched: [] as string[], httpCache: [] as string[], claimedWith: [] as string[][], answers: [] as unknown[] };
   const listeners: Record<string, (e: Event) => void> = {};
 
   const open = async (name: string) => {
@@ -48,7 +50,7 @@ function start({ offline = false, others = [] as string[] } = {}) {
   const fetch = async (r: Req) => {
     log.fetched.push(r.url);
     if (offline) throw new TypeError('offline');
-    return 'network';
+    return network();
   };
   const self = {
     location: new URL('sw.js', SCOPE),
@@ -65,13 +67,18 @@ function start({ offline = false, others = [] as string[] } = {}) {
   }
   new Function('self', 'caches', 'fetch', 'Request', source)(self, caches, fetch, FakeRequest);
 
-  /** Fires an event; `answer` stays undefined when the worker leaves a request alone. */
+  /**
+   * Fires an event, and reads the text of a network answer; `answer` stays undefined when the
+   * worker leaves a request alone.
+   */
   async function fire(type: 'install' | 'activate' | 'fetch', request?: Req) {
     let waited: Promise<unknown> | undefined;
     let answer: Promise<unknown> | undefined;
     listeners[type]({ request, waitUntil: (p) => (waited = p), respondWith: (p) => (answer = p) });
     await waited;
-    return answer;
+    const answered = await answer;
+    log.answers.push(answered);
+    return answered instanceof Response ? answered.text() : answered;
   }
   return { fire, stores, log };
 }
@@ -82,6 +89,8 @@ const get = (path: string, init: Partial<Req> = {}): Req => ({
   mode: 'no-cors',
   ...init,
 });
+
+afterEach(() => void vi.useRealTimers());
 
 test('install stores every file, past the HTTP cache', async () => {
   const { fire, stores, log } = start();
@@ -136,4 +145,52 @@ test('offline, a page is the stored index.html of this version, whatever its add
   stores.set('guitar-map-waiting', new Map([[`${SCOPE}index.html`, 'another version']]));
   await fire('install');
   expect(await fire('fetch', get('?s=abc', { mode: 'navigate' }))).toBe('stored index.html');
+});
+
+// A browser test cannot make these answers (TICKET-044, D02).
+test('a page whose body stalls is the stored one after 3 s, and the late answer is not stored', async () => {
+  vi.useFakeTimers();
+  let body!: ReadableStreamDefaultController;
+  const stalled = async () => new Response(new ReadableStream({ start: (c) => void (body = c) }));
+  const { fire, stores } = start({ network: stalled });
+  await fire('install');
+  const shown = vi.fn();
+  void fire('fetch', get('', { mode: 'navigate' })).then(shown);
+  await vi.advanceTimersByTimeAsync(2999);
+  expect(shown).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(shown).toHaveBeenCalledWith('stored index.html');
+  body.close();
+  await vi.advanceTimersByTimeAsync(0);
+  expect([...stores.get(current)!.values()]).toEqual(['stored assets/app.js', 'stored index.html']);
+});
+
+test('without a stored page, the network answers without a time limit, or fails', async () => {
+  vi.useFakeTimers();
+  let answer!: (r: Response) => void;
+  const { fire } = start({ network: () => new Promise<Response>((resolve) => (answer = resolve)) });
+  const shown = vi.fn();
+  void fire('fetch', get('', { mode: 'navigate' })).then(shown);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(shown).not.toHaveBeenCalled();
+  answer(new Response('server error', { status: 503 }));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(shown).toHaveBeenCalledWith('server error');
+
+  await expect(start({ offline: true }).fire('fetch', get('', { mode: 'navigate' }))).rejects.toThrow('offline');
+});
+
+test('4xx answers and redirects pass through as they are, a 500 gives way to the stored page', async () => {
+  // A navigation's redirect reaches a worker with status 0, as `Response.error()` has.
+  const passed = [new Response('not found', { status: 404 }), new Response('', { status: 499 }), Response.error()];
+  for (const response of passed) {
+    const { fire, stores, log } = start({ network: async () => response });
+    await fire('install');
+    await fire('fetch', get('', { mode: 'navigate' }));
+    expect(log.answers.at(-1), `status ${response.status}`).toBe(response);
+    expect([...stores.get(current)!.values()]).toEqual(['stored assets/app.js', 'stored index.html']);
+  }
+  const { fire } = start({ network: async () => new Response('server error', { status: 500 }) });
+  await fire('install');
+  expect(await fire('fetch', get('', { mode: 'navigate' }))).toBe('stored index.html');
 });

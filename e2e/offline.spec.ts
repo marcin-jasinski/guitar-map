@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page, Route } from '@playwright/test';
 import { join } from 'node:path';
 import { createServer } from 'vite';
 import { dot, expect, loadAudio, played, test } from './fixtures';
@@ -27,6 +27,29 @@ test('after one visit the app loads and plays offline', async ({ app, context })
   await app.reload();
   await expect(app.getByRole('heading', { name: 'Guitar Map' })).toBeVisible();
   await playsANote(app);
+});
+
+/** Reloads with every request for the page itself given to `answer`: the saved copy must show. */
+async function opensSavedCopy(app: Page, context: BrowserContext, answer: (route: Route) => unknown) {
+  await controlled(app);
+  let asked = 0;
+  // Not app.route, which does not see the worker's own requests.
+  await context.route((url) => url.pathname === '/', (route) => {
+    asked++;
+    return answer(route);
+  });
+  await app.reload();
+  await expect(app.getByRole('heading', { name: 'Guitar Map' })).toBeVisible({ timeout: 10_000 });
+  expect(asked).toBeGreaterThan(0);
+}
+
+// Two tests, because while one request for an address is held, the next one for it waits as well.
+test('a page that never arrives gives way to the saved copy', async ({ app, context }) => {
+  await opensSavedCopy(app, context, () => {});
+});
+
+test('a server error gives way to the saved copy', async ({ app, context }) => {
+  await opensSavedCopy(app, context, (route) => route.fulfill({ status: 503 }));
 });
 
 test('the production app registers a service worker, the dev server none', async ({ page }, testInfo) => {

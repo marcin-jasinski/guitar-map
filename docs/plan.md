@@ -167,8 +167,8 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - `wayfinder/tickets/044-offline-pwa.md`
 
 ### Tasks
-- [ ] 7.1 Add the web app manifest and icons — TICKET-044
-- [ ] 7.2 Generate the precaching service worker at build time and register it in production — TICKET-044
+- [x] 7.1 Add the web app manifest and icons — TICKET-044
+- [x] 7.2 Generate the precaching service worker at build time and register it in production — TICKET-044
 
 ### Done when
 - [ ] All acceptance criteria of TICKET-044 are met, and each brief is closed with a Resolution
