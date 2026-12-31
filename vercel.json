@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/scale", "destination": "/scale.html" },
+    { "source": "/chord", "destination": "/chord.html" },
+    { "source": "/arpeggio", "destination": "/arpeggio.html" },
+    { "source": "/progression", "destination": "/progression.html" },
+    { "source": "/identify-chords", "destination": "/identify-chords.html" },
+    { "source": "/practice", "destination": "/practice.html" },
+    { "source": "/privacy", "destination": "/privacy.html" }
+  ]
+}

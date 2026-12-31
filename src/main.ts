@@ -3,9 +3,10 @@ import './app.css'
 import App from './App.svelte'
 import { inject } from '@vercel/analytics'
 
-const app = mount(App, {
-  target: document.getElementById('app')!,
-})
+const target = document.getElementById('app')!
+// The page's text for search engines (TICKET-046), which the app draws again itself.
+target.replaceChildren()
+const app = mount(App, { target })
 
 export default app
 

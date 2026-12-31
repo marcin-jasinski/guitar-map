@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { STANDARD, clickCell, dot, drag, expect, hashOf, loadAudio, neck, openInTab, played, tab, test } from './fixtures';
 import type { Page } from '@playwright/test';
 
-const shape = (page: Page) => page.getByRole('heading', { level: 2 });
+const shape = (page: Page) => page.locator('main').getByRole('heading', { level: 2 });
 /** Exact, because the label of a note on that string holds the same words. */
 const fretOf = (page: Page, string: number) => page.getByLabel(`String ${string} fret`, { exact: true });
 

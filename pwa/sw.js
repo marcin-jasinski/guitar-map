@@ -28,7 +28,9 @@ async function cached(request) {
 // Other answers pass through: a redirect has status 0 here, so `ok` would not tell. Network answers
 // are never stored: an index.html newer than the cached assets would break the next offline start.
 async function navigate(request) {
-  const saved = await cached('index.html');
+  // An address such as /scale has a file of its own, scale.html (TICKET-046).
+  const { origin, pathname } = new URL(request.url);
+  const saved = (await cached(`${origin}${pathname}.html`)) ?? (await cached('index.html'));
   if (!saved) return fetch(request);
   let timer;
   const late = new Promise((resolve) => {

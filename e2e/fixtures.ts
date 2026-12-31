@@ -184,6 +184,8 @@ export async function clickCell(page: Page, string: number, fret: number, lefty 
 
 /** Drag from one note dot to another, which isolates the box between them. */
 export async function drag(page: Page, from: string, to: string) {
+  // The mouse goes where it is told, on screen or not.
+  await dot(page, from).scrollIntoViewIfNeeded();
   const a = (await dot(page, from).boundingBox())!;
   const b = (await dot(page, to).boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);

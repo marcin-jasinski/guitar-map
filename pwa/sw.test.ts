@@ -140,6 +140,13 @@ test('a page comes from the network first and is not stored', async () => {
   expect(stores.get(current)!.get(`${SCOPE}index.html`)).toBe('stored index.html');
 });
 
+test('offline, an address with a file of its own gets that file (TICKET-046)', async () => {
+  const { stores, fire } = start({ offline: true });
+  stores.set(current, new Map([['index.html', 'home'], ['scale.html', 'scale page']].map(([f, c]) => [SCOPE + f, c])));
+  expect(await fire('fetch', get('scale?from=test', { mode: 'navigate' }))).toBe('scale page');
+  expect(await fire('fetch', get('other', { mode: 'navigate' }))).toBe('home');
+});
+
 test('offline, a page is the stored index.html of this version, whatever its address', async () => {
   const { fire, stores } = start({ offline: true });
   stores.set('guitar-map-waiting', new Map([[`${SCOPE}index.html`, 'another version']]));

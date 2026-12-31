@@ -18,7 +18,7 @@ test('a capo moves the sound and the shapes, stays on through every tuning chang
   await expect(bar(2)).toBeVisible();
   // The frets keep the numbers they have on the guitar.
   await expect(neck(app).locator('.fretnum')).toHaveText(Array.from({ length: 23 }, (_, f) => String(f + 2)));
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('A · G shape, capo 2');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('A · G shape, capo 2');
   await expect(app.getByText('5-4-2-2-2-5', { exact: true })).toBeVisible();
 
   // The favorite brings the capo back, and the tuning list stays as it was.
@@ -90,7 +90,7 @@ test('a capo moves the sound and the shapes, stays on through every tuning chang
 });
 
 test('another capo leaves the window on its frets, or clear of the capo, starts the step over and clears a dragged region, as another string count does, whatever tab is open', async ({ app }) => {
-  const heading = app.getByRole('heading', { level: 2 });
+  const heading = app.locator('main').getByRole('heading', { level: 2 });
   const region = app.getByText(/^Showing strings/);
   const frets = (range: string) => app.getByText(`frets ${range}`, { exact: true });
 

@@ -50,12 +50,12 @@ test('a scale run can be stopped', async ({ app }) => {
 test('each tab keeps its own content', async ({ app }) => {
   await app.getByLabel('Root note').selectOption('E');
   await tab(app, 'chord').click();
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('C');
   await app.getByLabel('Chord 1 root').selectOption('G');
   await tab(app, 'scale').click();
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('E Major (Ionian)');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('E Major (Ionian)');
   await tab(app, 'chord').click();
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('G');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('G');
 });
 
 test('no tab makes the page wider than a phone screen', async ({ app }) => {
@@ -93,7 +93,7 @@ test('all three chord-type pickers list the types under six headings', async ({ 
   await expectGroups(app.getByLabel('Chord type'));
   await expect(app.getByLabel('Chord type')).toHaveValue('maj7');
   await app.getByLabel('Chord type').selectOption('6/9');
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C6/9 arpeggio');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('C6/9 arpeggio');
   await expect.poll(() => session(app)).toMatchObject({ content: { kind: 'arpeggio', chord: '6/9' } });
   await app.reload();
   await expect(app.getByLabel('Chord type')).toHaveValue('6/9');
@@ -111,7 +111,7 @@ test('all three chord-type pickers list the types under six headings', async ({ 
   await expectGroups(type);
   await expect(type).toHaveValue('major');
   await type.selectOption('13');
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C13');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('C13');
   await expect(type).toHaveValue('13');
 
   // The view left open comes back with its type selected.
@@ -131,15 +131,15 @@ test('a favorite survives a refresh and restores its view', async ({ app }) => {
   await tab(app, 'chord').click();
   await app.getByLabel('Chord 1 root').selectOption('D');
   await app.getByLabel('Tuning preset').selectOption('Standard');
-  await expect(app.getByRole('heading', { level: 2 })).not.toHaveText('Am7');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).not.toHaveText('Am7');
   await expect(app.getByLabel('Tuning preset')).toHaveValue('Standard');
   await app.getByTitle('Load this view').click();
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('Am7');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('Am7');
   await expect(app.getByLabel('Tuning preset')).toHaveValue('DADGAD');
 });
 
 test('a refresh brings back the active view, and only that one', async ({ app }) => {
-  const heading = app.getByRole('heading', { level: 2 });
+  const heading = app.locator('main').getByRole('heading', { level: 2 });
   const button = (name: string) => app.getByRole('button', { name, exact: true });
 
   await app.getByLabel('Root note').selectOption('G'); // left behind on the Scale tab
@@ -327,7 +327,7 @@ test('a refresh brings back a chord with its bass, shape and an unsaved tuning',
   await app.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(app.getByText(/^Shape 2 of/)).toBeVisible();
   const shape = await readout.innerText();
-  const heading = await app.getByRole('heading', { level: 2 }).innerText();
+  const heading = await app.locator('main').getByRole('heading', { level: 2 }).innerText();
   await expect.poll(() => session(app)).toMatchObject({
     tuning: { strings: { 0: { note: 'C' } } },
     content: { kind: 'chord', slots: [{ root: 'D', bass: 7 }] },
@@ -335,7 +335,7 @@ test('a refresh brings back a chord with its bass, shape and an unsaved tuning',
   });
   await app.reload();
   await expect(tab(app, 'chord')).toHaveAttribute('aria-selected', 'true');
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText(heading);
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText(heading);
   await expect(app.getByLabel('Slash chord')).toBeChecked();
   await expect(bass).toHaveValue('7');
   await expect(app.getByLabel('String 6 note')).toHaveValue('C');
@@ -469,7 +469,7 @@ test('a link to another tab starts at the first shape or root, a plain tab switc
   await tab(app, 'scale').click();
   await app.locator('.chips').getByRole('button', { name: /^V\s*G$/ }).click();
   await app.getByRole('button', { name: 'Open in Chord tab' }).click();
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('G');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('G');
   await expect(app.getByText(/^Shape 1 of/)).toBeVisible();
 
   await next.click();
@@ -525,7 +525,7 @@ test('the scales that fit a chord are listed, and one opens on the Scale tab', a
   const heading = app.getByRole('heading', { name: 'Scales that fit' });
   const entries = app.getByRole('list', { name: 'Scales that fit' }).getByRole('button');
   const showAll = app.getByRole('button', { name: /^Show all/ });
-  const title = app.getByRole('heading', { level: 2 });
+  const title = app.locator('main').getByRole('heading', { level: 2 });
 
   // A degree and 7ths left on the Scale tab must not reach the scale opened from the chord.
   await app.getByRole('button', { name: '7ths', exact: true }).click();
@@ -597,11 +597,11 @@ test('an edit made while a fast progression loops is saved before Stop', async (
 test('a corrupt session falls back to the default view', async ({ app }) => {
   await app.getByLabel('Root note').selectOption('E');
   await app.keyboard.press('ArrowRight');
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('E Major (Ionian)');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('E Major (Ionian)');
   // Runs before the app on the next load, after any write still pending on this page.
   await app.addInitScript(() => localStorage.setItem('guitar-map/session', '{"tuning":'));
   await app.reload();
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C Major (Ionian)');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('C Major (Ionian)');
   await expect(app.getByText('frets 5–9', { exact: true })).toBeVisible();
 });
 
@@ -687,7 +687,7 @@ test('a favorite load also clears a region dragged on another tab', async ({ app
   await drag(app, 'string 5 fret 3', 'string 2 fret 1');
   await expect(region).toBeVisible();
   await load.click();
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('C Major (Ionian)');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('C Major (Ionian)');
   await expect(region).toBeHidden();
   await expect(dots).toHaveCount(all);
 });
@@ -697,7 +697,7 @@ test('stepping a progression follows the chords, and opens one in the Chord tab'
   await app.keyboard.press('ArrowDown');
   await expect(app.getByRole('button', { name: 'Play D7' })).toBeVisible();
   await app.getByRole('button', { name: 'Open D7 in the Chord tab' }).click();
-  await expect(app.getByRole('heading', { level: 2 })).toHaveText('D7');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toHaveText('D7');
 });
 
 test('the stepper offers the shapes the neck draws, and a shape names what it omits', async ({ app }) => {
@@ -722,14 +722,14 @@ test('the stepper offers the shapes the neck draws, and a shape names what it om
 
   // C/B♭ needs its 5th. A stepper with more shapes than the neck would draw its last one twice.
   await open('major');
-  await expect(app.getByRole('heading', { level: 2 })).toContainText('C/B♭');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toContainText('C/B♭');
   const slash = await walk();
   expect(new Set(slash.map((s) => s.dots)).size).toBe(slash.length);
   expect(slash.filter((s) => s.hint.includes('omits'))).toEqual([]);
 
   // C7/B♭ may leave it out.
   await open('dom7');
-  await expect(app.getByRole('heading', { level: 2 })).toContainText('C7/B♭');
+  await expect(app.locator('main').getByRole('heading', { level: 2 })).toContainText('C7/B♭');
   const seventh = await walk();
   expect(new Set(seventh.map((s) => s.dots)).size).toBe(seventh.length);
   expect(seventh.some((s) => s.hint.includes('This shape omits G.'))).toBe(true);
