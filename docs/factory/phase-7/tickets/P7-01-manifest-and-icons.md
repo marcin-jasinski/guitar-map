@@ -1,7 +1,7 @@
 ---
 id: P7-01
 title: Add the web app manifest and icons
-status: ready
+status: done
 plan_tasks: [7.1]
 decisions: []
 spec: []
@@ -45,13 +45,13 @@ No decision record applies. From the brief and the scope:
 - Write the links in `index.html` as root links, such as `href="/manifest.webmanifest"`. Vite rewrites them for the bases `/sub/` and `./` (probed by the planner).
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-044): the manifest and every icon it names exist in `dist/`, and each PNG has the pixel size the manifest states.
-- [ ] AC2: the manifest has the name "Guitar Map", `display: standalone`, `start_url` and `scope` `./`, both colours `#edeae3`, and PNG icons of 192, 512 and maskable 512, with no path starting with `/`.
-- [ ] AC3: every file that `dist/index.html` links as manifest, icon or apple-touch-icon exists in `dist/`; the apple-touch icon is 180 × 180.
-- [ ] AC4: both theme colours are in `index.html`, one for each colour scheme.
-- [ ] AC5: the maskable icon is full-bleed with the neck inside the central 80 % circle, and the apple-touch icon is opaque.
-- [ ] AC6: with `--base /sub/` the links in the built `index.html` start with `/sub/`, and with `--base ./` they are relative.
-- [ ] AC7: existing tests pass unmodified, and so does the whole gate.
+- [x] AC1 (TICKET-044): the manifest and every icon it names exist in `dist/`, and each PNG has the pixel size the manifest states.
+- [x] AC2: the manifest has the name "Guitar Map", `display: standalone`, `start_url` and `scope` `./`, both colours `#edeae3`, and PNG icons of 192, 512 and maskable 512, with no path starting with `/`.
+- [x] AC3: every file that `dist/index.html` links as manifest, icon or apple-touch-icon exists in `dist/`; the apple-touch icon is 180 × 180.
+- [x] AC4: both theme colours are in `index.html`, one for each colour scheme.
+- [x] AC5: the maskable icon is full-bleed with the neck inside the central 80 % circle, and the apple-touch icon is opaque.
+- [x] AC6: with `--base /sub/` the links in the built `index.html` start with `/sub/`, and with `--base ./` they are relative.
+- [x] AC7: existing tests pass unmodified, and so does the whole gate.
 
 ## Test plan
 - AC1–AC4: one new spec, `e2e/build.spec.ts`, that reads `dist/` with `node:fs` and opens no page. Import `test` and `expect` from `./fixtures` and do not ask for the `app` or `page` fixture, so no browser starts. It only reads, so it is safe in parallel. The width and height of a PNG are the big-endian 32-bit numbers at bytes 16 and 20. No image library.
@@ -69,3 +69,20 @@ No decision record applies. From the brief and the scope:
 
 ## Notes
 **Manual check, for `REPORT.md`** (not an acceptance criterion): install the app on a phone and look at the icon.
+
+**How the PNGs were rendered.** Once, from `public/icons/icon.svg`, by a throwaway script outside the repository: Playwright's Chromium shows the SVG in a page of the icon's size and takes a screenshot with `omitBackground: true`. `icon-192.png` and `icon-512.png` are the SVG as it is, with transparent rounded corners. `icon-maskable-512.png` and `apple-touch-icon.png` (180 × 180) are the same SVG without the background's `rx="96"`, so the background fills the square.
+
+**AC5.** Looked at all four PNGs. A pixel check in the same script found no transparent pixel in the maskable or the apple-touch icon, and only `#edeae3` outside the central 80 % circle.
+
+**AC6.** Built once per base into a temporary folder. `--base /sub/`: `/sub/manifest.webmanifest`, `/sub/icons/icon.svg`, `/sub/icons/apple-touch-icon.png`. `--base ./`: `./manifest.webmanifest`, `./icons/icon.svg`, `./icons/apple-touch-icon.png`. In Git Bash the first needs `MSYS_NO_PATHCONV=1`, or the shell rewrites `/sub/` to a Windows path.
+
+Decided: one drawing for every icon, with the neck already inside the safe circle, because then one SVG is the source of all four PNGs.
+
+**AC → test mapping (tester, round 1).**
+- AC1: `e2e/build.spec.ts` "the manifest names the app and icons that exist in their stated size".
+- AC2: the same test (name, display, start_url, scope, colours, icon list, no leading `/`).
+- AC3: `e2e/build.spec.ts` "the page links the manifest, its icons and a theme colour for each colour scheme".
+- AC4: the same test (both theme colours, read from the built `index.html`).
+- AC5: manual, per the test plan; tester's pixel check: maskable and apple-touch have no transparent pixel, content stays within radius 0.385 of the side (limit 0.4).
+- AC6: manual, per the test plan; tester rebuilt with `--base /sub/` and `./`, links as required.
+- AC7: full gate passed (svelte-check, tsc, 1147 unit, 78 browser); no existing test changed.

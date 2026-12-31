@@ -6,8 +6,8 @@
   "stage": "build",
   "current": {
     "ticket": "P7-01",
-    "step": "implement",
-    "round": 0
+    "step": "review",
+    "round": 1
   },
   "base_commit": "ccc9d8f33afe15a391f5daad810f1e9d3a67a653",
   "phase_branch": "factory/phase-7",
