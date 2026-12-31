@@ -6,7 +6,7 @@
   "stage": "close",
   "current": {
     "ticket": null,
-    "step": "scribe",
+    "step": "merge",
     "round": 0
   },
   "base_commit": "44cdd39f49efcd1f4cac602d154c9b673fb12085",
