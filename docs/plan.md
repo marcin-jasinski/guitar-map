@@ -129,7 +129,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] Identify and all three quizzes can be used from the keyboard alone
 - [x] Going to Practice and back leaves the other tabs untouched
 
-## [ ] Phase 6 — Every player and instrument
+## [x] Phase 6 — Every player and instrument
 **Kind:** feature
 **Depends on:** Phase 1
 **Goal:** Left-handed players, capo users and bassists get a correct neck, correct names and correct sound.
@@ -150,11 +150,11 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] 6.6 Load licensed bass samples when a bass tuning is first used — TICKET-043
 
 ### Done when
-- [ ] All acceptance criteria of TICKET-040, TICKET-041, TICKET-043 are met, and each brief is closed with a Resolution
-- [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] Clicking and dragging hit the right cell in both orientations, and the setting survives a refresh
+- [x] All acceptance criteria of TICKET-040, TICKET-041, TICKET-043 are met, and each brief is closed with a Resolution
+- [x] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
+- [x] Clicking and dragging hit the right cell in both orientations, and the setting survives a refresh
 - [ ] The licence of the bass samples is confirmed at its source, or the documented fallback is in place (manual)
-- [ ] No bass sample is requested while only guitar tunings are used
+- [x] No bass sample is requested while only guitar tunings are used
 
 ## [ ] Phase 7 — Offline
 **Kind:** feature

@@ -106,7 +106,8 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   ([TICKET-043](wayfinder/tickets/043-bass-support.md)).
 - **Shape name** — what the player holds with a capo: `G shape` for an A major chord with capo 2. Its root is
   `shapeRoot`, the sounding root minus the capo, spelled as tunings are. Chords and arpeggios get the full chord symbol,
-  a slash bass included, and scales the root alone. It stands in the heading of the Scale, Chord and Arpeggio tabs,
+  a single chord's slash bass included, and scales the root alone. An overlay names each chord without its bass,
+  `G + D shapes`. It stands in the heading of the Scale, Chord and Arpeggio tabs,
   `A · G shape, capo 2`, and beside each chord of the progression rail; never in favorite names or exported titles, nor
   on Identify or Practice ([TICKET-041](wayfinder/tickets/041-capo.md)).
 - **Voicing** — one playable fingering of a single chord, found by a pruned search over a

@@ -140,12 +140,15 @@ octave per string. Strings are numbered as on the neck: string 1 is the highest.
 non-blocking warning, never a block. String count follows the tuning (4–8 strings), so basses
 and 7/8-string guitars work the same way.
 
-On a bass with 4 or 5 strings, three octaves do not fit above every root, so the path may then stop early. Four
+On a bass with 4 or 5 strings, three octaves do not fit above every root, so the path may then stop early. A capo
+shortens the neck, so with one the path may stop early on a guitar too. The note range shown for **Octaves** still
+names the full span. Four
 strings cannot sound all five notes of a 6/9 chord: the text below the neck names what a shape leaves out.
 
 A bass sounds like a bass: it plays recordings of an electric bass, and a guitar those of an acoustic guitar. The
 tuning decides, custom ones included: it is a bass if its highest open string is below G3. The bass sounds load
-the first time you use such a tuning. Until "Loading bass sounds…" goes away, the notes you play are silent.
+the first time you use such a tuning. Until "Loading bass sounds…" goes away, the notes you play are silent. If the sounds of an instrument fail to
+download, its loading line stays and it is silent until you refresh the page.
 
 **Capo**, under the tuning on every tab, puts a capo on fret 1 to 11, or none. It stays on when you choose
 or edit a tuning. With a capo:
