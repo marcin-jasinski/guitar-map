@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { PAGES, aboutHtml, pageOf } from '../src/lib/pages';
+import { PAGES, pageOf } from '../src/lib/pages';
 import { STANDARD, expect, hashOf, loadAudio, openInTab, tab, test } from './fixtures';
 
 // The addresses of the tabs (TICKET-046).
@@ -8,41 +8,48 @@ const title = (page: Page) => page.locator('main').getByRole('heading', { level:
 const selected = (page: Page) => page.getByRole('tab', { selected: true });
 const session = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('guitar-map/session') ?? 'null'));
 
-test('each address serves its own text before any script and opens its tab', async ({ app, request }) => {
+test('each address serves its own title and heading before any script, and opens its tab', async ({ app, request }) => {
   for (const page of PAGES.slice(1)) {
     const html = await (await request.get(page.path)).text();
-    expect(html).toContain(aboutHtml(page));
+    expect(html).toContain(`<h1>${page.heading}</h1>`);
 
     await app.goto(page.path);
     await expect(selected(app)).toHaveText(page.tab!);
     await expect(app).toHaveTitle(page.title);
-    // One of each: the app took the place of the served text.
+    // One of each: the app took the place of the served heading.
     await expect(app.getByRole('heading', { level: 1 })).toHaveText([page.heading]);
-    await expect(app.locator('.about')).toHaveCount(1);
+    await expect(app.getByRole('link', { name: 'How to use Guitar Map' })).toHaveCount(1);
   }
 });
 
-test('on the address of a tab, the address, title and text follow the tab, and a refresh stays there', async ({ app }) => {
-  await app.goto('/scale?from=test');
-  await app.getByLabel('Root note').selectOption('G');
-  await tab(app, 'identify').click();
-  const page = pageOf('identify');
-  await expect(app).toHaveURL(/\/identify-chords\?from=test$/);
-  await expect(app).toHaveTitle(page.title);
-  await expect(app.getByRole('heading', { level: 1 })).toHaveText(page.heading);
-  await expect(app.locator('.about')).toContainText(page.sections[0].heading);
-
+test('from the home page on, the address and heading follow the tab, and the title stays', async ({ app }) => {
+  await app.goto('/?from=test');
+  await expect(app).toHaveURL(/:\d+\/\?from=test$/);
+  // Scale last, since it is the tab that is open.
+  for (const page of [...PAGES.slice(2), PAGES[1]]) {
+    await tab(app, page.tab!).click();
+    await expect(app).toHaveURL(new RegExp(`:\\d+${page.path}\\?from=test$`));
+    await expect(app.getByRole('heading', { level: 1 })).toHaveText(page.heading);
+    await expect(app).toHaveTitle(PAGES[0].title);
+  }
   await tab(app, 'practice').click();
-  await expect(app).toHaveURL(/\/practice\?from=test$/);
   await app.reload();
   await expect(selected(app)).toHaveText('practice');
+  await expect(app).toHaveTitle(PAGES[0].title);
 });
 
-test('the home address stays, whatever the tab', async ({ app }) => {
-  await tab(app, 'chord').click();
-  await expect(selected(app)).toHaveText('chord');
-  await expect(app).toHaveURL(/:\d+\/$/);
+test('from the address of a tab, a switch brings the title of the app', async ({ app }) => {
+  await app.goto('/chord');
+  await tab(app, 'identify').click();
+  await expect(app).toHaveURL(/\/identify-chords$/);
   await expect(app).toHaveTitle(PAGES[0].title);
+});
+
+test('a chord opened from a scale changes the address too', async ({ app }) => {
+  await app.getByRole('button', { name: /^ii/ }).first().click();
+  await app.getByRole('button', { name: 'Open in Chord tab' }).click();
+  await expect(app).toHaveURL(/\/chord$/);
+  await expect(app.getByRole('heading', { level: 1 })).toHaveText(pageOf('chord').heading);
 });
 
 test('an address brings back the last view of its tab, and keeps the tuning on another', async ({ app }) => {
@@ -72,13 +79,30 @@ test('a link beats the address, at startup and in a running tab', async ({ app }
   await expect(app).toHaveURL(/\/scale$/);
 });
 
-test('the text below the app does not widen a phone screen', async ({ app }) => {
-  await app.setViewportSize({ width: 360, height: 740 });
-  for (const page of PAGES) {
-    await app.goto(page.path);
-    await expect(app.locator('.about')).toBeVisible();
-    expect(await app.evaluate(() => document.documentElement.scrollWidth), page.path).toBeLessThanOrEqual(360);
+test('on a desktop the page never scrolls, and controls that do not fit can be reached', async ({ app }) => {
+  for (const [width, height] of [[1920, 950], [1366, 640]]) {
+    await app.setViewportSize({ width, height });
+    for (const page of PAGES) {
+      await app.goto(page.path);
+      const size = await app.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
+      expect(size, `${page.path} at ${width}x${height}`).toEqual([width, height]);
+      await expect(app.getByRole('link', { name: 'Privacy' })).toBeInViewport({ ratio: 1 });
+      if (page.tab === 'practice') continue; // no favorites there
+      const last = app.getByRole('button', { name: 'Import' });
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport({ ratio: 1 });
+    }
   }
+});
+
+test('the guide opens from the app, leads to a tab, and fits a phone', async ({ app }) => {
+  await app.setViewportSize({ width: 360, height: 740 });
+  await app.getByRole('link', { name: 'How to use Guitar Map' }).click();
+  await expect(app).toHaveURL(/\/how-to-use$/);
+  await expect(app.getByRole('heading', { level: 1 })).toHaveText('How to use Guitar Map');
+  expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await app.getByRole('link', { name: 'chord finder' }).click();
+  await expect(selected(app)).toHaveText('chord');
 });
 
 test('the footer leads to the privacy page, and that page back to the app', async ({ app }) => {

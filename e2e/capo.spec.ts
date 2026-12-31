@@ -123,7 +123,8 @@ test('another capo leaves the window on its frets, or clear of the capo, starts 
   await expect
     .poll(() => stored(app, 'guitar-map/session'))
     .toMatchObject({ tuning: { capo: 5 }, window: { startFret: 15, width: 5 } });
-  await app.reload();
+  await app.reload(); // stays on Practice (TICKET-046)
+  await tab(app, 'scale').click();
   await expect(heading).toHaveText('C Major (Ionian) · G shape, capo 5');
   await expect(capo(app)).toHaveValue('5');
   await expect(frets('20–24')).toBeVisible();

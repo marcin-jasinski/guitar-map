@@ -53,7 +53,7 @@ interval formula and a tuning definition.
 | `src/lib/export.ts` | The neck as a file: `standaloneSvg` copies the drawn neck with its styles inline and a title above it, `fitTitle` shrinks or cuts a long title, `svgBlob` and `pngBlob` make the files (the PNG at 2×), `fileSlug` makes the file name, and `downloadBlob` saves any blob. |
 | `src/lib/backup.ts` | The backup file: `backupText` and `backupFileName` write it, `parseBackup` reads an untrusted one, `mergeBackup` adds it to the saved favorites and custom tunings, and `importReport` words the result. |
 | `src/lib/audio.svelte.ts` | Sampler playback: single note, strum (chord), a scale or arpeggio run lap by lap, and a progression lap by lap as `planLap` times it, with a synthesised metronome click, reporting each chord as its strum falls due so the highlight follows, also when the chords are switched off. Each lap is asked for as it begins, so a change is heard from the next lap. `setInstrument`, called by `App.svelte` with every tuning, chooses the guitar or the bass samples and loads each set once, after the first gesture; a run keeps one instrument for a whole lap, and its notes are dropped until that instrument's samples are ready. One run plays at a time, through its own output, so Stop cuts what playback started, while notes and chords the player clicks ring on. Pure scheduling functions are unit-tested against a stubbed sampler. |
-| `src/lib/pages.ts` | The pages of the site: address, tab, title, description, heading and text of each, `pageAt` and `pageOf` to find one, and `aboutHtml` for the text under the app. Pure; used by `App.svelte` and by the build. |
+| `src/lib/pages.ts` | The pages of the site: address, tab, title, description, heading and tagline of each, and `pageAt` and `pageOf` to find one. Pure; used by `App.svelte` and by the build. |
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls (the Identify tab's too), the tempo and loop of scale and arpeggio playback, wires `view.ts` output into `Fretboard.svelte`. |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG, PNG and Print buttons. `lefty` mirrors the neck: nut on the right, frets running left, strings in the same order. With a capo it draws a labelled bar at fret 0, the sounding names of the open strings and the inlays at their physical frets, and ends at `lastFret(tuning)`: the drawing gets shorter, and a fret stays as wide. A neck wider than its column is scrolled to the nut when it is first drawn and when `lefty` or the length changes. With the optional `onPickCell`, a click on the neck only reports its string and fret, and dragging is off. Each component's own `@media print` rules hide what does not go on paper; `app.css` sets the page and its light colours. |
 | `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs), with the tempo, beats-per-bar and chord-length controls and the Loop, Click, Count-in and Chords switches. |
@@ -63,7 +63,7 @@ interval formula and a tuning definition.
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection, grouped as Guitar, Bass and Yours, the custom tuning builder, the "Capo" select and the "Left-handed neck" checkbox, here because every tab shows this component. Every change of the strings keeps the capo, through `withCapo` in `theory.ts`. |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. Its Export and Import buttons save and merge a backup file. |
 | `pwa/precache.ts` | The pure part of the plugin in `vite.config.ts` that emits `sw.js`: `precacheList` gives the relative URLs to store, `cacheName` a name that changes with any file or the template, and `serviceWorker` fills both into the template. Runs in Node at build time, never in the app. |
-| `seo/html.ts` | What the build writes for search engines: `pageHtml` fills the two marks in `index.html` with a page's head and text, `fileOf` names its file, and `sitemap` lists the pages. Runs in Node only. |
+| `seo/html.ts` | What the build writes for search engines: `pageHtml` fills the two marks in `index.html` with a page's head and heading, `fileOf` names its file, and `sitemap` lists the pages. Runs in Node only. |
 | `pwa/sw.js` | The template of the service worker: stores the app on install, deletes its old caches and claims the open pages on activation, and answers the page's requests. `src/main.ts` registers the result. |
 
 Data flow is one-directional: `App.svelte` holds the selection state (`content`, `tuning`,
@@ -93,8 +93,9 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   `App.svelte` stashes by `content.kind`, never by `tab`. The tuning is shared: changing it on Practice makes
   a new question in the same update and keeps the score, while changing the quiz or a setting resets the score
   ([TICKET-039](wayfinder/tickets/039-practice-mode.md)).
-- **Page** — an address of the site with its own HTML file. Six belong to a tab; there the address, title and text follow the
-  tab. The home page belongs to none: it keeps its address and brings back the last view
+- **Page** — an address of the site with its own HTML file. Six belong to a tab, and the address and heading follow
+  every change of the tab. The home page belongs to none and brings back the last view. `how-to-use.html` and
+  `privacy.html` in `public/` are plain files without the app
   ([TICKET-046](wayfinder/tickets/046-search-pages.md)).
 - **`Display`** — how much of the neck to show: `position` (a 4–6 fret window), `octaves`
   (1–3 octaves up from a chosen root anchor), or `whole` (every occurrence, up to `lastFret`).

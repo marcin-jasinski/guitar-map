@@ -64,22 +64,22 @@ body {
   display: flex;
   flex-direction: column;
 }
+/* The page itself never scrolls on a desktop: controls that do not fit scroll in their own panel.
+   Here, because Progression and Practice bring their own panels. */
+@media screen and (min-width: 901px) and (min-height: 560px) {
+  #app { height: 100vh; }
+  #app > main { grid-template-rows: minmax(0, 1fr); min-height: 0; padding-bottom: 16px; }
+  #app > main > aside { max-height: 100%; overflow-y: auto; }
+  /* Room for a focus ring, which the scroll area would cut. */
+  #app > main > section { max-height: calc(100% + 8px); overflow-y: auto; margin: -4px; padding: 4px; }
+}
 
-/* The heading and the text below the app are here, not in App.svelte, because the page also
-   shows them before the app starts (TICKET-046). */
+/* The heading is here, not in App.svelte, because the page also shows it before the app starts
+   (TICKET-046). */
 #app > header { width: 100%; max-width: 1920px; margin: 0 auto; padding: 20px 24px 4px; }
 #app > header h1 { font-size: 1.2rem; line-height: 1.3; margin: 0; letter-spacing: -0.01em; }
 #app > header p { color: var(--muted); font-size: 0.84rem; margin: 2px 0 0; }
-/* Holds the place of the app, so that the text does not jump when it starts. */
-.boot { min-height: 100vh; padding: 16px 24px; }
-.about { width: 100%; max-width: 1920px; margin: 0 auto; padding: 8px 24px 40px; font-size: 0.92rem; }
-.about > * { max-width: 72ch; }
-.about h2 { font-size: 1.05rem; margin: 28px 0 6px; }
-.about h3 { font-size: 0.92rem; text-transform: none; letter-spacing: 0; color: var(--ink); margin: 14px 0 0; }
-.about p, .about ul, .about ol { margin: 6px 0 0; }
-.about ul, .about ol { padding-left: 1.4em; }
-.about a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-.about nav { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 28px; }
+#app > header a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
 
 h3 {
   font-size: 0.72rem;
@@ -135,5 +135,5 @@ select { width: 100%; margin-top: 6px; }
   }
   body { background: #fff; }
   #app { display: block; min-height: 0; }
-  #app > header, .about { display: none; }
+  #app > header { display: none; }
 }

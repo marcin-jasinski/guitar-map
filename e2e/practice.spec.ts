@@ -124,13 +124,15 @@ test('Practice leaves the other tabs, the session and links alone, and stops whe
   await tab(app, 'scale').click();
   await scaleKept();
 
-  // A refresh brings back the last content view, with a tuning changed on Practice.
+  // A refresh stays on Practice (TICKET-046) and keeps the last content view, with a tuning changed here.
   await tab(app, 'practice').click();
   await app.getByLabel('Tuning preset').selectOption('DADGAD');
   await expect
     .poll(() => app.evaluate(() => JSON.parse(localStorage.getItem('guitar-map/session') ?? 'null')))
     .toMatchObject({ tuning: { name: 'DADGAD' }, content: { kind: 'scale', root: 'D' } });
   await app.reload();
+  await expect(tab(app, 'practice')).toHaveAttribute('aria-selected', 'true');
+  await tab(app, 'scale').click();
   await scaleKept();
   await expect(app.getByLabel('Tuning preset')).toHaveValue('DADGAD');
 

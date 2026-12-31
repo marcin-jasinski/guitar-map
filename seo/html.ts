@@ -1,5 +1,5 @@
 /** What the build writes for search engines and link previews (TICKET-046). Pure; runs in Node only. */
-import { PAGES, SITE, aboutHtml, type Page } from '../src/lib/pages';
+import { PAGES, SITE, type Page } from '../src/lib/pages';
 
 const escape = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -58,15 +58,12 @@ function head(page: Page): string {
   ].join('\n    ');
 }
 
-/** The app's own markup for the heading and the text; `src/main.ts` replaces all of it. */
+/** The app's own markup for the heading; `src/main.ts` replaces all of it. */
 const body = (page: Page) => `<header>
   <h1>${escape(page.heading)}</h1>
-  <p>${escape(page.tagline)}</p>
+  <p>${escape(page.tagline)} <a href="/how-to-use">How to use Guitar Map</a></p>
 </header>
-<div class="boot"><noscript>The fretboard needs JavaScript.</noscript></div>
-<article class="about">
-${aboutHtml(page)}
-</article>`;
+<noscript>The fretboard needs JavaScript.</noscript>`;
 
 /** Fills the two marks in `index.html`. */
 export function pageHtml(template: string, page: Page): string {
@@ -79,6 +76,6 @@ export function pageHtml(template: string, page: Page): string {
 
 export const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${PAGES.map((page) => `  <url><loc>${url(page)}</loc></url>`).join('\n')}
+${[...PAGES.map(url), `${SITE}/how-to-use`].map((address) => `  <url><loc>${address}</loc></url>`).join('\n')}
 </urlset>
 `;

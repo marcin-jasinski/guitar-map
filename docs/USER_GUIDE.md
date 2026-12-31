@@ -79,10 +79,10 @@ set yourself, in whatever tuning you play, and quizzes you on the notes and inte
 
 Switching tabs remembers what you had selected in the tab you're leaving. Refreshing the page
 brings back the view you were on, tuning and capo included; the other tabs start fresh. Practice leaves the
-other tabs as they were, and refreshing on it brings back the last view you had on another tab.
+other tabs as they were.
 Each tab also has an address of its own to bookmark: `/scale`, `/chord`, `/arpeggio`, `/progression`,
 `/identify-chords` and `/practice`. It opens that tab in the tuning you last used, and changes when you switch
-tabs. The home page keeps its address and opens on your last view.
+tabs. The home page opens on your last view.
 A chord or scale opened from another tab starts at its first shape or root. A region you dragged on the neck
 stays in force, though, and can clip what opens until you clear it, change the capo or pick a tuning with
 another number of strings.

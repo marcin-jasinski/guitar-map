@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import ChordNames from './lib/ChordNames.svelte';
   import Favorites from './lib/Favorites.svelte';
   import Fretboard from './lib/Fretboard.svelte';
@@ -28,7 +29,7 @@
   import { fileSlug } from './lib/export';
   import { defaultFrets, fitFrets, identifyFrets } from './lib/identify';
   import { DEFAULT_BPM, MAX_BPM, MIN_BPM, voicingReadout } from './lib/progression';
-  import { HOME, aboutHtml, pageAt, pageOf } from './lib/pages';
+  import { HOME, pageAt, pageOf } from './lib/pages';
   import { takeLink } from './lib/share';
   import {
     describeContent,
@@ -387,13 +388,22 @@
     display = { ...(view.display ?? { mode: 'position', octaves: 1, anchor: 0 }) };
   }
 
-  // On the address of a tab, the address, title and text follow the tab. Any other address stays:
-  // the home page is the app itself, which brings back the last view.
+  // The address and heading follow every change of the tab. The home page keeps its own until the
+  // first one, and an address that is not ours stays. The tab of the browser goes to the name of the
+  // whole app, not of each page: those titles are for search results (TICKET-046).
+  let addressed: Tab = landing.tab ?? initial?.content.kind ?? 'scale';
+  const reloaded = () =>
+    performance.getEntriesByType('navigation').some((n) => (n as PerformanceNavigationTiming).type === 'reload');
+  onMount(() => {
+    if (reloaded()) document.title = HOME.title;
+  });
   $effect(() => {
-    if (!page.tab || page.tab === tab) return;
+    if (tab === addressed) return;
+    addressed = tab;
+    if (!pageAt(location.pathname)) return;
     page = pageOf(tab);
     history.replaceState(null, '', page.path + location.search);
-    document.title = page.title;
+    document.title = HOME.title;
   });
 
   /** A link opened in a running tab (TICKET-034); an unreadable one leaves the view alone. */
@@ -424,7 +434,7 @@
 
 <header>
   <h1>{page.heading}</h1>
-  <p>{page.tagline}</p>
+  <p>{page.tagline} <a href="/how-to-use">How to use Guitar Map</a></p>
   <!-- Always laid out: the preload fires on pointerdown, and a line appearing
        mid-click would shift the page and make that click miss its target. -->
   <p class="loading-note" style:visibility={audioStatus.loading ? 'visible' : 'hidden'}>Loading {instrumentFor(tuning)} sounds…</p>
@@ -792,9 +802,6 @@
   </section>
   {/if}
 </main>
-
-<!-- Our own text, from pages.ts. -->
-<article class="about">{@html aboutHtml(page)}</article>
 
 <footer>
   <span>© {new Date().getFullYear()} DevAurora</span>
