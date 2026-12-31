@@ -9,7 +9,7 @@ worker: implementer
 depends_on: [P7-02]
 size: M
 issue:
-commit:
+commit: 0eaf67f
 fix_rounds: 0
 ---
 ## Goal

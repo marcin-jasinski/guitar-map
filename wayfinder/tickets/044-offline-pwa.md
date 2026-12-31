@@ -106,6 +106,8 @@ Phase 7, tickets P7-01 to P7-03). No new dependency.
 - Going offline before the first download finishes leaves the app without sound or unable to load.
 - An answer that stalls after its headers is tested only against a made-up network (`pwa/sw.test.ts`). In Chromium it
   was probed once by hand: the stored page came after 3.04 s.
+- In the first tab opened after a deployment that changed the `tone` chunk, going offline before the first sound leaves
+  that tab silent until a reload (found by reading the code, not reproduced).
 
 **Manual checks still open**
 

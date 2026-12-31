@@ -156,7 +156,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [ ] The licence of the bass samples is confirmed at its source, or the documented fallback is in place (manual)
 - [x] No bass sample is requested while only guitar tunings are used
 
-## [ ] Phase 7 — Offline
+## [x] Phase 7 — Offline
 **Kind:** feature
 **Depends on:** —
 **Goal:** After one online visit the app is installable and plays with no network.
@@ -171,7 +171,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] 7.2 Generate the precaching service worker at build time and register it in production — TICKET-044
 
 ### Done when
-- [ ] All acceptance criteria of TICKET-044 are met, and each brief is closed with a Resolution
-- [ ] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
-- [ ] With the production build, after one visit, the page loads and plays notes with the network off
-- [ ] The dev server registers no service worker
+- [x] All acceptance criteria of TICKET-044 are met, and each brief is closed with a Resolution
+- [x] `docs/USER_GUIDE.md` and `CONTEXT.md` match the new behaviour
+- [x] With the production build, after one visit, the page loads and plays notes with the network off
+- [x] The dev server registers no service worker
