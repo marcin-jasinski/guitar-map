@@ -107,3 +107,10 @@ A capo on fret 1 to 11 works on every tab, in six commits (factory run Phase 6, 
 - An overlay draws notes and not fingerings, so "shapes" is meant loosely there.
 
 **Manual checks still open:** none; this brief lists none.
+
+**Changed later (2026-12-31, by the project owner)**
+
+- Frets are shown with their numbers on the guitar, not counted from the capo, which confused players: the neck with
+  capo 2 starts at 2, and the A major shape reads `5-4-2-2-2-5`. Only the display changed (`fretNumber`); code and stored
+  views still count from the capo.
+- Another capo leaves the position window on the same frets of the guitar.

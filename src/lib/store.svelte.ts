@@ -12,6 +12,7 @@ import {
   SPELLED_ROOTS,
   autoLabel,
   chordSymbol,
+  fretNumber,
   lastFret,
   shapeRoot,
   tuningTitle,
@@ -131,12 +132,13 @@ function describeProgression(c: ProgressionContent): string {
   return `${c.key.root} ${c.key.tonality}${nums.length ? ` · ${shown}` : ''}`;
 }
 
-export const describeContent = (c: Content): string =>
+/** The capo only matters for Identify, whose text is its frets. */
+export const describeContent = (c: Content, capo?: number): string =>
   c.kind === 'scale' ? `${c.root} ${c.scale}`
   : c.kind === 'arpeggio' ? `${chordSymbol(c.root, c.chord)} arpeggio`
   : c.kind === 'chord' ?
     c.slots.map((s) => chordSymbol(s.root, s.type, c.slots.length === 1 ? s.bass : undefined)).join(' + ')
-  : c.kind === 'identify' ? voicingReadout(c.frets)
+  : c.kind === 'identify' ? voicingReadout(c.frets, capo)
   : describeProgression(c);
 
 /** What a capo adds to the heading, ` · G shape, capo 2`: the shape the player holds (TICKET-041). */
@@ -154,7 +156,7 @@ export const describeShape = (c: Content, capo?: number): string => {
 /** For a text with no chord name beside it: the best match goes in front of an Identify view's frets (TICKET-036). */
 export const describeView = (content: Content, tuning: Tuning): string => {
   const best = content.kind === 'identify' ? identifyFrets(tuning, content.frets)[0] : undefined;
-  const text = describeContent(content);
+  const text = describeContent(content, tuning.capo);
   return best ? `${chordSymbol(best.root, best.type, best.bass)} (${text})` : text;
 };
 
@@ -162,7 +164,7 @@ export const favoriteName = (f: Snapshot) => {
   const parts = [describeView(f.content, f.tuning), tuningTitle(f.tuning)];
   // The fret range is meaningless for a progression and for Identify, which have no window (§7).
   if (f.content.kind !== 'progression' && f.content.kind !== 'identify' && f.window) {
-    parts.push(`frets ${f.window.startFret}–${f.window.startFret + f.window.width - 1}`);
+    parts.push(`frets ${fretNumber(f.tuning, f.window.startFret)}–${fretNumber(f.tuning, f.window.startFret + f.window.width - 1)}`);
   }
   return parts.join(' — ');
 };

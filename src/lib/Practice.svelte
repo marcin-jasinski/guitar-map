@@ -13,7 +13,7 @@
     type Answer, type Cell, type Quiz, type Round, type Setup,
   } from './quiz';
   import { isLefty } from './store.svelte';
-  import { fretMidi, tuningTitle, type Tuning } from './theory';
+  import { fretMidi, fretNumber, tuningTitle, type Tuning } from './theory';
   import { cellKey, type Dot } from './view';
 
   let { tuning = $bindable(), quiz = 'name', rng = Math.random }: {
@@ -41,7 +41,7 @@
   const pcOf = (cell: Cell) => fretMidi(asked, cell.string, cell.fret) % 12;
   function placeOf(cell: Cell) {
     const number = asked.strings.length - cell.string;
-    return cell.fret === 0 ? `open string ${number}` : `string ${number} fret ${cell.fret}`;
+    return cell.fret === 0 ? `open string ${number}` : `string ${number} fret ${fretNumber(asked, cell.fret)}`;
   }
   const drawn = (name: string, label: string, role: string, color: string): Dot => ({
     name, label, role, colors: [color], faded: false, badge: '',
@@ -201,7 +201,7 @@
     {#each fretRanges(asked) as last}
       <button
         aria-pressed={round.setup.lastFret === last}
-        onclick={() => round.setup.lastFret !== last && change({ lastFret: last })}>0–{last}</button
+        onclick={() => round.setup.lastFret !== last && change({ lastFret: last })}>{fretNumber(asked, 0)}–{fretNumber(asked, last)}</button
       >
     {/each}
   </div>
@@ -272,7 +272,7 @@
         <label>
           Fret
           <select bind:value={fret}>
-            {#each { length: round.setup.lastFret + 1 } as _, f}<option value={f}>{f}</option>{/each}
+            {#each { length: round.setup.lastFret + 1 } as _, f}<option value={f}>{fretNumber(asked, f)}</option>{/each}
           </select>
         </label>
         <button onkeydown={ignoreHeld} onclick={() => pickCell(asked.strings.length - stringNumber, fret)}>Check</button>

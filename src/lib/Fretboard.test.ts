@@ -263,7 +263,7 @@ const inlayFrets = (body: string) => {
 };
 const capoLabel = (body: string) => body.match(/<text\b[^>]*class="capo[^>]*>[^<]*(?:<!--.*?-->[^<]*)*</)?.[0];
 
-test.each([false, true])('with capo 5 the neck ends at fret 19 (lefty: %s)', (lefty) => {
+test.each([false, true])('with capo 5 the neck has frets 5 to 24, numbered from the nut (lefty: %s)', (lefty) => {
   const body = drawNeck(lefty, { tuning: withCapo(5), cells: WHOLE_NECK });
   const width = 1214 - 5 * 46;
   expect(body).toContain(`viewBox="0 0 ${width} `);
@@ -273,8 +273,11 @@ test.each([false, true])('with capo 5 the neck ends at fret 19 (lefty: %s)', (le
   expect(tags(body, 'rect', 'fretzone')).toHaveLength(20);
   expect(tags(body, 'line', 'var(--wire)')).toHaveLength(19);
   expect(tags(body, 'g', 'role="button"')).toHaveLength(6 * 20);
-  expect(body).toContain('fret 19"');
-  expect(body).not.toContain('fret 20"');
+  expect(numbers.map((n) => body.slice(body.indexOf(n) + n.length).match(/^(?:<!--.*?-->)*(\d+)/)![1])).toEqual(Array.from({ length: 20 }, (_, f) => String(f + 5)));
+  expect(body).toContain('fret 6"');
+  expect(body).toContain('fret 24"');
+  expect(body).not.toContain('fret 5"');
+  expect(body).not.toContain('fret 25"');
 
   const [wood] = tags(body, 'rect', 'url(#wood)');
   expect(fretsIn(body, wood)).toHaveLength(20);

@@ -449,8 +449,10 @@ test('collectTuning says a preset with a capo is a preset, and renames saved str
 
 test('a favorite name has the capo between the tuning and the frets', () => {
   const view: Snapshot = { ...scaleView(), content: { kind: 'chord', slots: [{ root: 'A', type: 'major' }] } };
-  expect(favoriteName(withCapo(view, 2))).toBe('A — Standard — capo 2 — frets 5–9');
+  expect(favoriteName(withCapo(view, 2))).toBe('A — Standard — capo 2 — frets 7–11');
   expect(favoriteName(view)).toBe('A — Standard — frets 5–9');
+  const shape: Snapshot = { tuning: { ...STANDARD, capo: 2 }, content: { kind: 'identify', frets: [null, 3, 2, 0, 1, 0] } };
+  expect(favoriteName(shape)).toBe('D (x-5-4-2-3-2) — Standard — capo 2');
   expect(favoriteName(withCapo(progressionView(), 2))).toBe('A minor — 7-string standard — capo 2');
 });
 

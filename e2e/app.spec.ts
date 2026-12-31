@@ -736,7 +736,7 @@ test('the stepper offers the shapes the neck draws, and a shape names what it om
   expect(seventh.filter((s) => s.hint.includes('Nothing complete'))).toEqual([]);
 });
 
-test('with capo 5 a drag to the far end of the neck stops at fret 19, in both orientations (TICKET-041)', async ({ app }) => {
+test('with capo 5 a drag to the far end of the neck stops at fret 24, in both orientations (TICKET-041)', async ({ app }) => {
   await openInTab(app, hashOf({
     tuning: { ...STANDARD, capo: 5 },
     content: { kind: 'scale', root: 'C', scale: 'Major (Ionian)', degree: null },
@@ -748,15 +748,15 @@ test('with capo 5 a drag to the far end of the neck stops at fret 19, in both or
 
   for (const lefty of [false, true]) {
     await app.getByLabel('Left-handed neck').setChecked(lefty);
-    const fret15 = (await neck(app).getByText('15', { exact: true }).boundingBox())!;
+    const fret20 = (await neck(app).getByText('20', { exact: true }).boundingBox())!;
     const box = (await neck(app).boundingBox())!;
     // In the drawing's own units strings are 34 apart, from 22 down; its height is 252 for six.
     const y = (string: number) => box.y + ((22 + 34 * (string - 1) + 17) * box.height) / 252;
-    await app.mouse.move(fret15.x + fret15.width / 2, y(3));
+    await app.mouse.move(fret20.x + fret20.width / 2, y(3));
     await app.mouse.down();
     await app.mouse.move(lefty ? box.x + 1 : box.x + box.width - 1, y(4), { steps: 8 });
     await app.mouse.up();
-    await expect(app.getByText('Showing strings 3–4, frets 15–19.'), `lefty: ${lefty}`).toBeVisible();
+    await expect(app.getByText('Showing strings 3–4, frets 20–24.'), `lefty: ${lefty}`).toBeVisible();
     await app.keyboard.press('Escape');
   }
 });

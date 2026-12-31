@@ -310,7 +310,8 @@ export type Tuning = {
   name?: string;
   /** The open strings, without the capo. */
   strings: Pitch[];
-  /** 1–11; absent means none. Frets then count from the capo, which is fret 0 (TICKET-041). */
+  /** 1–11; absent means none. Frets then count from the capo, which is fret 0 (TICKET-041);
+   *  `fretNumber` gives the number to show. */
   capo?: number;
 };
 
@@ -335,6 +336,8 @@ export const fretMidi = (tuning: Tuning, string: number, fret: number) =>
 export const LAST_FRET = 24;
 /** The last usable fret, counted from the capo (TICKET-041). */
 export const lastFret = (tuning: Tuning) => LAST_FRET - (tuning.capo ?? 0);
+/** The number a fret has on the guitar, which is the one to show: `fret` counts from the capo, players from the nut. */
+export const fretNumber = (tuning: Tuning, fret: number) => fret + (tuning.capo ?? 0);
 /** The same strings and name with another capo. None, or 0, is stored as no field at all (TICKET-041). */
 export const withCapo = ({ capo: _, ...rest }: Tuning, capo?: number): Tuning => (capo ? { ...rest, capo } : rest);
 

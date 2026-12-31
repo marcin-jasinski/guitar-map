@@ -101,11 +101,11 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   separates "what a pitch class looks like" (`Dot`, from `noteMap`) from "where it appears"
   (`Board`, from `board`) — the same map of dots gets projected onto different fret ranges.
 - **Capo** (`Tuning.capo`) — 1–11, absent means none. It belongs to the tuning, so every pitch and every
-  saved view that embeds a tuning carries it. Frets are *relative to the capo*, as in tabs: fret 0 is the
-  capo, `fretMidi` adds it to the open string, and `lastFret(tuning)`, `24 - capo`, is the last fret that
+  saved view that embeds a tuning carries it. In code and stored views frets are *relative to the capo*: fret 0 is the
+  capo. On screen they always have their number on the guitar, through `fretNumber(tuning, fret)`; `fretMidi` adds it to the open string, and `lastFret(tuning)`, `24 - capo`, is the last fret that
   shapes, paths and pins may use. The picked root is always the *sounding* one: with capo 2, an A major
   chord is held as a G shape. `midiOf` and `Tuning.strings` are about the open strings and know no capo.
-  Changing it goes through `App.svelte`'s `setTuning` on every tab, which clamps the window to `lastFret(tuning)`,
+  Changing it goes through `App.svelte`'s `setTuning` on every tab, which keeps the window on the same physical frets, clamped to the neck,
   resets the voicing or octave step and clears a dragged region; a plain tuning change does none of these,
   except that another string count also clears the region
   ([TICKET-041](wayfinder/tickets/041-capo.md)).

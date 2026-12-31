@@ -7,7 +7,7 @@
    */
   import { downloadBlob, pngBlob, standaloneSvg, svgBlob } from './export';
   import { FRET_W, fretAt, fretX, neckWidth } from './neck';
-  import { LAST_FRET, fretMidi, lastFret, pitchFromMidi, type FretWindow, type Tuning } from './theory';
+  import { LAST_FRET, fretMidi, fretNumber, lastFret, pitchFromMidi, type FretWindow, type Tuning } from './theory';
   import { cellKey, type Barre, type Dot, type NeckSelection } from './view';
 
   let {
@@ -227,7 +227,7 @@
     <span>
       <!-- Guitarists count from the high string down, so the higher index is the lower number. -->
       Showing strings {count - selection.toString}–{count - selection.fromString}, frets
-      {selection.fromFret}–{selection.toFret}.
+      {fretNumber(tuning, selection.fromFret)}–{fretNumber(tuning, selection.toFret)}.
     </span>
     <button onclick={() => (selection = null)}>Clear selection</button>
   {:else if !onPickCell}
@@ -322,7 +322,7 @@
           x={x(f) - FRET_W / 2} y={PAD_T - 8} width={FRET_W} height={count * STRING_H + 16}
           fill="transparent" class="fretzone"
         />
-        <text x={x(f)} y={height - 8} class="fretnum" class:on={showWindow && inWindow(f)} text-anchor="middle">{f}</text>
+        <text x={x(f)} y={height - 8} class="fretnum" class:on={showWindow && inWindow(f)} text-anchor="middle">{fretNumber(tuning, f)}</text>
       </g>
     {/each}
 
@@ -356,8 +356,8 @@
             role="button" tabindex="0"
             class="dot" class:faded={dot.faded && played && !outline} class:ghost class:outline
             aria-label={ghost
-              ? `Start the shape from ${dot.name}, string ${count - s} fret ${f}`
-              : `${dot.name}, ${dot.role}, ${open ? `open string ${count - s}` : `string ${count - s} fret ${f}`}${outline ? ', next chord' : ''}${dot.cutRing ? ', held into the next chord' : ''}${barred(s, f) ? ', barred' : ''}`}
+              ? `Start the shape from ${dot.name}, string ${count - s} fret ${fretNumber(tuning, f)}`
+              : `${dot.name}, ${dot.role}, ${open ? `open string ${count - s}` : `string ${count - s} fret ${fretNumber(tuning, f)}`}${outline ? ', next chord' : ''}${dot.cutRing ? ', held into the next chord' : ''}${barred(s, f) ? ', barred' : ''}`}
             onclick={(e) => {
               // Not left to `pick`: a screen reader's click may come without a position.
               if (onPickCell) e.stopPropagation();

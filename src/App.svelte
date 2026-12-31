@@ -17,6 +17,7 @@
     defaultBass,
     diatonicChords,
     instrumentFor,
+    fretNumber,
     lastFret,
     menuRoot,
     notePc,
@@ -227,18 +228,19 @@
 
   /** Every change of the tuning comes through here. Identify holds one fret per string, so
    *  another string count takes it back to its default (TICKET-036), and a capo mutes the strings
-   *  set above the new last fret (TICKET-041), parked or not. Another capo also moves the window
-   *  onto the neck that is left, whatever tab is open, and starts the step over. Either one clears
+   *  set above the new last fret (TICKET-041), parked or not. Another capo leaves the window
+   *  on the same frets of the guitar, or moves it just clear of the capo, whatever tab is open, and starts the step over. Either one clears
    *  a dragged region, which may reach past the last fret or the last string. The instrument is
    *  told here too: Practice plays its next question straight after (TICKET-043). In the same
    *  update, not in an effect: a view that does not fit must never be drawn or saved. */
   function setTuning(next: Tuning) {
     const recount = next.strings.length !== tuning.strings.length;
     const recapo = next.capo !== tuning.capo;
+    const start = fretNumber(tuning, win.startFret);
     tuning = next;
     setInstrument(instrumentFor(next));
     if (recapo) {
-      win.startFret = clamp(win.startFret);
+      win.startFret = clamp(start - fretNumber(next, 0));
       resetStep();
     }
     if (recapo || recount) {
@@ -469,7 +471,7 @@
         <label for="fret-{s}">String {i + 1} fret</label>
         <select id="fret-{s}" bind:this={fretSelects[s]} bind:value={content.frets[s]}>
           <option value={null}>×</option>
-          {#each { length: lastFret(tuning) + 1 } as _, f}<option value={f}>{f}</option>{/each}
+          {#each { length: lastFret(tuning) + 1 } as _, f}<option value={f}>{fretNumber(tuning, f)}</option>{/each}
         </select>
       {/each}
     </div>
@@ -483,7 +485,7 @@
   </aside>
 
   <section>
-    <h2>{describeContent(content)}</h2>
+    <h2>{describeContent(content, tuning.capo)}</h2>
     <Fretboard
       {tuning} {dots} {win} {cells} {ghosts} {muted} {lefty}
       exportTitle={`${describeView(content, tuning)} — ${tuningTitle(tuning)}`}
@@ -512,7 +514,7 @@
   <aside>
     {#if content.kind === 'scale'}
       <div class="row">
-        <select bind:value={content.root} aria-label="Root note" onchange={resetStep}>
+        <select class="root" bind:value={content.root} aria-label="Root note" onchange={resetStep}>
           {#each ROOTS as r}<option value={r}>{r}</option>{/each}
         </select>
         <select bind:value={content.scale} aria-label="Scale" onchange={() => (selectDegree(null), resetStep())}>
@@ -556,7 +558,7 @@
       {/if}
     {:else if content.kind === 'arpeggio'}
       <div class="row">
-        <select bind:value={content.root} aria-label="Root note" onchange={resetStep}>
+        <select class="root" bind:value={content.root} aria-label="Root note" onchange={resetStep}>
           {#each ROOTS as r}<option value={r}>{r}</option>{/each}
         </select>
         <select bind:value={content.chord} aria-label="Chord type" onchange={resetStep}>
@@ -574,7 +576,7 @@
           {#if slots.length > 1}
             <span class="swatch" style="background:{CHORD_COLORS[i]}" aria-hidden="true">{i + 1}</span>
           {/if}
-          <select bind:value={slot.root} aria-label="Chord {i + 1} root" onchange={resetStep}>
+          <select class="root" bind:value={slot.root} aria-label="Chord {i + 1} root" onchange={resetStep}>
             {#each ROOTS as r}<option value={r}>{r}</option>{/each}
           </select>
           <select bind:value={slot.type} aria-label="Chord {i + 1} type" onchange={resetStep}>
@@ -682,11 +684,11 @@
         <button class="x" aria-label={listed ? 'Previous' : lefty ? 'higher frets' : 'lower frets'} onclick={() => nudge(-1)}>◄</button>
         <span class="readout">
           {#if oneChord}
-            {voicingReadout(voicingShape)}
+            {voicingReadout(voicingShape, tuning.capo)}
           {:else if display.mode === 'octaves'}
             {rootLabel} → {topLabel} · str {tuning.strings.length - anchor.string}, fr {anchor.fret}
           {:else}
-            frets {win.startFret}–{win.startFret + win.width - 1}
+            frets {fretNumber(tuning, win.startFret)}–{fretNumber(tuning, win.startFret + win.width - 1)}
           {/if}
         </span>
         <button class="x" aria-label={listed ? 'Next' : lefty ? 'lower frets' : 'higher frets'} onclick={() => nudge(1)}>►</button>
@@ -741,7 +743,7 @@
         A shape you can hold: root included{slot1?.bass !== undefined
           ? `, ${bassOptions(slot1.root, slot1.type)[slot1.bass].name} in the bass (badged B)`
           : ''}{neck.barre
-          ? `, barred at fret ${neck.barre.fret}`
+          ? `, barred at fret ${fretNumber(tuning, neck.barre.fret)}`
           : ''}. ← → step through the {steps} shapes up the neck.
       {:else}
         Notes in the position. Click a fret to move it; ← → nudge it. Click any note to hear it.
@@ -799,7 +801,7 @@
   .tabs button[aria-selected='true'] {
     background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700;
   }
-  main { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 20px; padding: 16px 24px 60px; align-items: start; flex: 1; }
+  main { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; padding: 16px 24px 60px; align-items: start; flex: 1; }
   /* Narrow screens stack: the neck first, the controls under it. */
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } section { order: -1; } }
 

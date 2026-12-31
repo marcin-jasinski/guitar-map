@@ -493,7 +493,7 @@
   {#if currentVoicing}
     <div class="voicing">
       <button class="x" onclick={() => strum(midisOf(currentVoicing.frets))} aria-label="Play {chordSymbolOf(prog.key, current)}">▶</button>
-      <span class="readout">{voicingReadout(currentVoicing.frets)}</span>
+      <span class="readout">{voicingReadout(currentVoicing.frets, tuning.capo)}</span>
       <button class="x" onclick={() => stepShape(-1)} disabled={shapeIndex <= 0} aria-label="Lower voicing">◄</button>
       <span class="shape">
         {#if cands.length}Shape {(shapeIndex < 0 ? 0 : shapeIndex) + 1} of {cands.length}{/if}

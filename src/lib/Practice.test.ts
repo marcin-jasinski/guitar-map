@@ -97,7 +97,7 @@ test('the unanswered page of "Hear the interval" is the same whatever the questi
   expect(markup(() => 0)).not.toContain('>Replay<');
 });
 
-test('with a capo the third range is the whole shortened neck (TICKET-041)', () => {
+test('with a capo the ranges start at the capo, and the third is the whole neck from there (TICKET-041)', () => {
   const ranges = (capo?: number) => {
     const tuning = { ...PRESET_TUNINGS[0], capo };
     const html = render(Practice, { props: { tuning, rng: () => 0 } }).body.replace(/<!--.*?-->/g, '');
@@ -105,6 +105,6 @@ test('with a capo the third range is the whole shortened neck (TICKET-041)', () 
     return [...group.matchAll(/<button[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]);
   };
   expect(ranges()).toEqual(['0–4', '0–12', '0–24']);
-  expect(ranges(5)).toEqual(['0–4', '0–12', '0–19']);
-  expect(ranges(11)).toEqual(['0–4', '0–12', '0–13']);
+  expect(ranges(5)).toEqual(['5–9', '5–17', '5–24']);
+  expect(ranges(11)).toEqual(['11–15', '11–23', '11–24']);
 });

@@ -44,10 +44,10 @@ set yourself, in whatever tuning you play, and quizzes you on the notes and inte
 - **Identify** — set a shape of your own, one fret per string. Click a position on the neck to set that
   string's fret, and click its note to mute the string; a muted string shows × at the nut. The
   **String 1 fret** to **String 6 fret** menus do the same from the keyboard or a touch screen: `×` is
-  muted and `0` is open. **Play** strums the notes you set and is off while every string is muted;
+  muted and `0` is open (with a capo, the capo's own fret is). **Play** strums the notes you set and is off while every string is muted;
   **Clear** mutes them all. The tab starts from an open C shape, `x-3-2-0-1-0`, in any tuning with six
   strings, and with every string muted in others. Another tuning with as many strings keeps your frets;
-  a change of the string count starts over. A capo mutes the strings set above its last fret (see
+  a change of the string count starts over. A capo moves the shape up with it and mutes the strings that no longer fit (see
   [Tuning](#tuning)). The notes always show their names, and clicking one does not
   play it.
   Under the neck, the chord name that fits best is shown large, and any others under **Also**. They are named
@@ -153,23 +153,23 @@ download, its loading line stays and it is silent until you refresh the page.
 **Capo**, under the tuning on every tab, puts a capo on fret 1 to 11, or none. It stays on when you choose
 or edit a tuning. With a capo:
 
-- Frets are counted from the capo, as in tabs: fret 0 is the capo, and an open string sounds as many
-  semitones higher as the capo's fret. The neck shows a bar labelled "Capo 2" there and the sounding notes of the
+- Frets keep the numbers they have on the guitar, counted from the nut, everywhere in the app: with capo 2 the neck
+  starts at 2. A string left open rings at the capo, so it is written as `2` and not `0`, and it sounds as many
+  semitones higher as the capo's fret. Tabs often count from the capo instead: add its fret to compare. The neck shows a bar labelled "Capo 2" there and the sounding notes of the
   open strings. The inlays stay where they are on the guitar.
-- The root you pick is the one that sounds. With capo 2, an A major chord can be held as `3-2-0-0-0-3`, the
+- The root you pick is the one that sounds. With capo 2, an A major chord can be held as `5-4-2-2-2-5`, the
   open G shape. The heading of the Scale, Chord and Arpeggio tabs names that shape too, as in
   `A · G shape, capo 2`, and the chord list of the Progression tab shows it beside each chord: `Am7`, `Gm7 shape`.
   Favorites and exported images are named by the sounding chord alone, with the capo.
-- The neck is shorter: it ends at fret 24 minus the capo, so at fret 19 with capo 5. Nothing is shown or
-  played beyond it.
+- The neck is shorter: it starts at the capo and still ends at fret 24. Nothing is shown or played behind the capo.
 
-Changing the capo moves the position window back onto the neck if it reaches past the end, goes back to the first
-voicing or octave root, and clears a region you dragged. Some things depend on where the neck ends:
+Changing the capo leaves the position window on the same frets, or moves it just clear of the capo, goes back to the first
+voicing or octave root, and clears a region you dragged. Shapes move with the capo, and some no longer fit on the neck:
 
-- **Identify** mutes the strings set above the new last fret, also while another tab is open. The other frets stay.
+- **Identify** mutes the strings whose fret would move past fret 24, also while another tab is open. The other frets stay.
   Removing the capo does not bring the muted strings back.
 - A **pinned voicing** on the Progression tab that no longer fits is ignored but kept, so it comes back when you remove the capo.
-- **Practice** offers the shorter whole neck as its longest range, such as 0–19 with capo 5. If you were on the whole neck, you
+- **Practice** offers the shorter whole neck as its longest range, such as 5–24 with capo 5. If you were on the whole neck, you
   stay on it, and the score is kept.
 
 **Left-handed neck**, under the capo on every tab, mirrors the neck: the nut is on the right and the

@@ -210,17 +210,17 @@ test('a capo mutes the strings set above the new last fret, parked or on screen,
   await tab(app, 'scale').click();
   await openWithCapo(5);
   await tab(app, 'identify').click();
-  await expect(shape(app)).toHaveText('x-3-2-0-1-x');
+  await expect(shape(app)).toHaveText('x-8-7-5-6-x');
   await expect(fretOf(app, 1)).toHaveValue('');
   await expect(fretOf(app, 5)).toHaveValue('3');
-  await expect(fretOf(app, 1).locator('option')).toHaveText(['×', ...Array.from({ length: 20 }, (_, f) => String(f))]);
+  await expect(fretOf(app, 1).locator('option')).toHaveText(['×', ...Array.from({ length: 20 }, (_, f) => String(f + 5))]);
 
   // The link comes while Identify is on screen.
   await fretOf(app, 1).selectOption('19');
   await openWithCapo(11);
   await expect(tab(app, 'scale')).toHaveAttribute('aria-selected', 'true');
   await tab(app, 'identify').click();
-  await expect(shape(app)).toHaveText('x-3-2-0-1-x');
+  await expect(shape(app)).toHaveText('x-14-13-11-12-x');
   await expect(fretOf(app, 1)).toHaveValue('');
 });
 
@@ -236,11 +236,11 @@ test('a capo that arrives before Identify was ever left mutes too, and removing 
 
   await tab(app, 'identify').click();
   await fretOf(app, 1).selectOption('22');
-  // 19 is the last fret with capo 5, so it stays.
+  // The 19th fret from the capo is the last with capo 5, so it stays.
   await fretOf(app, 6).selectOption('19');
   await openScale(5);
   await tab(app, 'identify').click();
-  await expect(shape(app)).toHaveText('19-3-2-0-1-x');
+  await expect(shape(app)).toHaveText('24-8-7-5-6-x');
 
   await tab(app, 'scale').click();
   await openScale();
@@ -256,13 +256,13 @@ test('a capo that arrives before Identify was ever left mutes too, and removing 
   await capo.selectOption('5');
   await expect(fretOf(app, 1)).toHaveValue('');
   await expect(fretOf(app, 5)).toHaveValue('3');
-  await expect(shape(app)).toHaveText('19-3-2-0-1-x');
+  await expect(shape(app)).toHaveText('24-8-7-5-6-x');
   await expect
     .poll(() => app.evaluate(() => JSON.parse(localStorage.getItem('guitar-map/session') ?? 'null')))
     .toMatchObject({ tuning: { capo: 5 }, content: { kind: 'identify', frets: [19, 3, 2, 0, 1, null] } });
   await app.reload();
   await expect(capo).toHaveValue('5');
-  await expect(shape(app)).toHaveText('19-3-2-0-1-x');
+  await expect(shape(app)).toHaveText('24-8-7-5-6-x');
   await capo.selectOption('None');
   await expect(fretOf(app, 1).locator('option')).toHaveCount(26);
   await expect(shape(app)).toHaveText('19-3-2-0-1-x');

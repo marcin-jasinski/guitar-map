@@ -514,9 +514,10 @@ export function solveChain(prog: Progression, tuning: Tuning): Voicing[] {
   return cands.map((c, i) => ({ frets: c[idx[i]], pinned: pinned[i] }));
 }
 
-/** `x-3-5-5-4-3`, low string to high — the voicing readout under the neck (§5). */
-export const voicingReadout = (frets: (number | null)[]) =>
-  frets.map((f) => (f === null ? 'x' : String(f))).join('-');
+/** `x-3-5-5-4-3`, low string to high — the voicing readout under the neck (§5).
+ *  With a capo the frets are numbered from the nut, so a string open at capo 2 reads `2`. */
+export const voicingReadout = (frets: (number | null)[], capo = 0) =>
+  frets.map((f) => (f === null ? 'x' : String(f + capo))).join('-');
 
 /** Nearest signed fret shift for a key-root change — C→B is −1, not +11 (§5). */
 export const keyShift = (oldRoot: string, newRoot: string) => wrap12(notePc(newRoot) - notePc(oldRoot));

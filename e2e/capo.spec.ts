@@ -16,8 +16,10 @@ test('a capo moves the sound and the shapes, stays on through every tuning chang
   await app.getByLabel('Chord 1 root').selectOption('A');
   await capo(app).selectOption('2');
   await expect(bar(2)).toBeVisible();
+  // The frets keep the numbers they have on the guitar.
+  await expect(neck(app).locator('.fretnum')).toHaveText(Array.from({ length: 23 }, (_, f) => String(f + 2)));
   await expect(app.getByRole('heading', { level: 2 })).toHaveText('A · G shape, capo 2');
-  await expect(app.getByText('3-2-0-0-0-3', { exact: true })).toBeVisible();
+  await expect(app.getByText('5-4-2-2-2-5', { exact: true })).toBeVisible();
 
   // The favorite brings the capo back, and the tuning list stays as it was.
   const tunings = await preset.locator('option').allTextContents();
@@ -27,7 +29,7 @@ test('a capo moves the sound and the shapes, stays on through every tuning chang
   await button(app, '★ Save this view').click();
   await load.first().click();
   await expect(capo(app)).toHaveValue('2');
-  await expect(app.getByText('3-2-0-0-0-3', { exact: true })).toBeVisible();
+  await expect(app.getByText('5-4-2-2-2-5', { exact: true })).toBeVisible();
   await expect(preset).toHaveValue('Standard');
   expect(await preset.locator('option').allTextContents()).toEqual(tunings);
   const { favorites, customTunings } = await stored(app, 'guitar-map/v1');
@@ -87,7 +89,7 @@ test('a capo moves the sound and the shapes, stays on through every tuning chang
   expect(saved).not.toHaveProperty('capo');
 });
 
-test('another capo fits the window, starts the step over and clears a dragged region, as another string count does, whatever tab is open', async ({ app }) => {
+test('another capo leaves the window on its frets, or clear of the capo, starts the step over and clears a dragged region, as another string count does, whatever tab is open', async ({ app }) => {
   const heading = app.getByRole('heading', { level: 2 });
   const region = app.getByText(/^Showing strings/);
   const frets = (range: string) => app.getByText(`frets ${range}`, { exact: true });
@@ -107,7 +109,7 @@ test('another capo fits the window, starts the step over and clears a dragged re
     await capo(app).selectOption('5');
     await tab(app, 'scale').click();
     await expect(region).toBeHidden();
-    await expect(frets('15–19'), name).toBeVisible();
+    await expect(frets('20–24'), name).toBeVisible();
     await button(app, 'Octaves').click();
     await expect(app.getByText(/^Root 1 of/), name).toBeVisible();
     await button(app, 'Position').click();
@@ -115,8 +117,6 @@ test('another capo fits the window, starts the step over and clears a dragged re
 
   // Practice keeps the scale beneath it, so this is the view a refresh has to bring back.
   await capo(app).selectOption('None');
-  await expect(frets('15–19')).toBeVisible();
-  for (let i = 0; i < 5; i++) await button(app, 'higher frets').click();
   await expect(frets('20–24')).toBeVisible();
   await tab(app, 'practice').click();
   await capo(app).selectOption('5');
@@ -126,23 +126,31 @@ test('another capo fits the window, starts the step over and clears a dragged re
   await app.reload();
   await expect(heading).toHaveText('C Major (Ionian) · G shape, capo 5');
   await expect(capo(app)).toHaveValue('5');
-  await expect(frets('15–19')).toBeVisible();
+  await expect(frets('20–24')).toBeVisible();
   // The window can be stepped no higher than the last fret left.
   await button(app, 'higher frets').click();
-  await expect(frets('15–19')).toBeVisible();
+  await expect(frets('20–24')).toBeVisible();
 
   // On the tab with the region itself. Another tuning with the same capo leaves the region alone.
-  await drag(app, 'string 4 fret 16', 'string 2 fret 17');
+  await drag(app, 'string 4 fret 21', 'string 2 fret 22');
   await expect(region).toBeVisible();
   await app.getByLabel('Tuning preset').selectOption('DADGAD');
   await expect(region).toBeVisible();
   await capo(app).selectOption('None');
   await expect(region).toBeHidden();
   // Another string count clears it with the same capo: its strings may be gone.
-  await drag(app, 'string 2 fret 15', 'string 1 fret 19');
+  await drag(app, 'string 2 fret 20', 'string 1 fret 24');
   await expect(region).toBeVisible();
   await app.getByLabel('Tuning preset').selectOption('Bass — standard');
   await expect(region).toBeHidden();
+
+  // A window behind the capo moves just clear of it, and stays there when the capo comes off.
+  for (let i = 0; i < 18; i++) await button(app, 'lower frets').click();
+  await expect(frets('2–6')).toBeVisible();
+  await capo(app).selectOption('5');
+  await expect(frets('5–9')).toBeVisible();
+  await capo(app).selectOption('None');
+  await expect(frets('5–9')).toBeVisible();
 
   // The Progression tab has a region of its own.
   await app.getByLabel('Tuning preset').selectOption('Standard');
