@@ -174,7 +174,7 @@ voicing or octave root, and clears a region you dragged. Some things depend on w
 
 **Left-handed neck**, under the capo on every tab, mirrors the neck: the nut is on the right and the
 frets run left, with the strings in the same order from top to bottom. On a screen too narrow for the
-whole neck, the neck starts at its nut. Frets written as text, such as `x-3-2-0-1-0`, still go from the
+whole neck, the neck starts at its nut and scrolls by itself to the shape or question shown, except on the Identify tab. Frets written as text, such as `x-3-2-0-1-0`, still go from the
 lowest string to the highest. The setting is yours, not part of a view: this browser remembers it, and
 favorites, links and backups neither hold nor change it.
 

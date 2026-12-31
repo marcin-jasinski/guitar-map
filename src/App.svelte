@@ -494,6 +494,7 @@
       onPlayNote={playNote}
       onPickRoot={() => {}}
       onPickCell={pickFret}
+      follow={false /* the neck must not move from under the pointer */}
     />
     <!-- Under the neck, so that a longer list never moves it from under the pointer. -->
     <ChordNames {tuning} frets={content.frets} onOpen={openContent} />

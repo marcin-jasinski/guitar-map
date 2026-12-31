@@ -21,6 +21,7 @@
     lines = [],
     muted = [],
     lefty = false,
+    follow = true,
     selection = $bindable(null),
     exportTitle = '',
     exportName = 'guitar-map',
@@ -46,6 +47,8 @@
     muted?: number[];
     /** Mirrors the neck for a left-handed player: the nut on the right (TICKET-040). */
     lefty?: boolean;
+    /** Scrolls a neck wider than its column to the shape whenever that changes. */
+    follow?: boolean;
     /** Dragged-out region of neck. The parent owns it — it filters `cells` — but
      *  the gesture and the Clear control live here, where the neck is. */
     selection?: NeckSelection | null;
@@ -106,6 +109,28 @@
   $effect(() => {
     void width;
     scroller.scrollLeft = lefty ? scroller.scrollWidth : 0;
+  });
+
+  /** The positions of the shape as text, so that only another shape scrolls the neck, not a new but equal set. */
+  let shape = $derived(follow ? [...cells].join(' ') : '');
+
+  // Then the neck scrolls just far enough to show the shape, and again when the shape changes.
+  $effect(() => {
+    if (!shape) return;
+    const frets = shape.split(' ').map((cell) => Number(cell.split(':')[1]));
+    const [lo, hi] = [Math.min(...frets), Math.max(...frets)];
+    const px = scroller.scrollWidth / width;
+    let from = leftEdge(lo, hi) * px;
+    let to = from + (hi - lo + 1) * FRET_W * px;
+    // Fret 0 brings the names of the strings along, at the nut end of the drawing.
+    if (lo === 0 && lefty) to = scroller.scrollWidth;
+    else if (lo === 0) from = 0;
+    const view = scroller.clientWidth;
+    const now = scroller.scrollLeft;
+    // Too long to fit, and it fills at least half of the view: the player is looking at it already.
+    if (to - from > view && Math.min(to, now + view) - Math.max(from, now) >= view / 2) return;
+    const [least, most] = [from, to - view].sort((a, b) => a - b);
+    scroller.scrollLeft = Math.max(least, Math.min(most, now));
   });
 
   // ---- drag to isolate a region of neck -----------------------------------------
@@ -428,8 +453,9 @@
   .fretzone:hover { fill: var(--accent); opacity: 0.07; }
   .dot { cursor: pointer; }
   .dot.faded { opacity: 0.8; }
-  /* Dark, not var(--ink): ink flips in dark mode but the wood behind it doesn't. */
-  .dot.faded .lbl { fill: #26221c; }
+  /* Dark, not var(--ink): ink flips in dark mode but the wood behind it doesn't.
+     An open or dashed dot is filled with the panel colour, which flips too, so it keeps the ink. */
+  .dot.faded .lbl:not(.ink) { fill: #26221c; }
   .dot.ghost { opacity: 0.4; }
   .dot.ghost:hover { opacity: 0.95; }
   .dot.outline { opacity: 0.7; }
