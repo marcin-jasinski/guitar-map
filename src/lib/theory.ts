@@ -355,6 +355,9 @@ function pitches(spec: string): Pitch[] {
 /** Auto-label a tuning from its pitches, e.g. "E A D G C F" (§5). */
 export const autoLabel = (t: Tuning) => t.strings.map((s) => s.note).join(' ');
 
+/** The tuning part of favorite names and exported titles, e.g. "Standard — capo 2" (TICKET-041). */
+export const tuningTitle = (t: Tuning) => `${t.name || autoLabel(t)}${t.capo ? ` — capo ${t.capo}` : ''}`;
+
 /**
  * Soft, non-blocking warnings — any pitch set is accepted and save is never
  * disabled (§5).

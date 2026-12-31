@@ -12,6 +12,8 @@ import {
   SPELLED_ROOTS,
   autoLabel,
   chordSymbol,
+  lastFret,
+  tuningTitle,
   type FretWindow,
   type Pitch,
   type Tuning,
@@ -144,7 +146,7 @@ export const describeView = (content: Content, tuning: Tuning): string => {
 };
 
 export const favoriteName = (f: Snapshot) => {
-  const parts = [describeView(f.content, f.tuning), f.tuning.name || autoLabel(f.tuning)];
+  const parts = [describeView(f.content, f.tuning), tuningTitle(f.tuning)];
   // The fret range is meaningless for a progression and for Identify, which have no window (§7).
   if (f.content.kind !== 'progression' && f.content.kind !== 'identify' && f.window) {
     parts.push(`frets ${f.window.startFret}–${f.window.startFret + f.window.width - 1}`);
@@ -183,14 +185,15 @@ const key = (t: Tuning) => JSON.stringify(t.strings);
 /**
  * Collect a custom tuning into the persisted picker list. Called on an explicit
  * save and when a favorite is saved — not on every edit, since §5 keeps
- * unsaved custom tunings session-only.
+ * unsaved custom tunings session-only. The capo is left out: the list holds
+ * strings and names only, and a view keeps its own capo (TICKET-041).
  *
  * Returns false when the strings are already a built-in preset and nothing was
  * stored, so the caller can say as much instead of leaving a Save button that
  * looks broken.
  */
 export function collectTuning(t: Tuning): boolean {
-  const named = { ...plain(t), name: t.name || autoLabel(t) };
+  const named: Tuning = { name: t.name || autoLabel(t), strings: plain(t.strings) };
 
   const existing = store.customTunings.find((x) => key(x) === key(named));
   if (existing) {
@@ -245,8 +248,15 @@ function parsePitch(raw: unknown): Pitch | null {
 export function parseTuning(raw: unknown): Tuning | null {
   const t = asRecord(raw);
   if (!t || (t.name !== undefined && typeof t.name !== 'string')) return null;
+  if (t.capo !== undefined && !isInt(t.capo, 1, 11)) return null;
   const strings = parseList(t.strings, 4, 8, parsePitch);
-  return strings && { ...(t.name !== undefined && { name: t.name }), strings };
+  return (
+    strings && {
+      ...(t.name !== undefined && { name: t.name }),
+      strings,
+      ...(t.capo !== undefined && { capo: t.capo }),
+    }
+  );
 }
 
 function parseSlot(raw: unknown): ChordSlot | null {
@@ -336,9 +346,10 @@ function parseContent(raw: unknown): Content | null {
   }
 }
 
-function parseWindow(raw: unknown): FretWindow | null {
+/** `last` is the last fret of the view's tuning, so a capo shortens the neck here too (TICKET-041). */
+function parseWindow(raw: unknown, last: number): FretWindow | null {
   const w = asRecord(raw);
-  if (!w || !isInt(w.width, 4, 6) || !isInt(w.startFret, 0, LAST_FRET - w.width + 1)) return null;
+  if (!w || !isInt(w.width, 4, 6) || !isInt(w.startFret, 0, last - w.width + 1)) return null;
   return { startFret: w.startFret, width: w.width };
 }
 
@@ -360,13 +371,18 @@ export function parseSnapshot(raw: unknown): Snapshot | null {
   const s = asRecord(raw);
   if (!s) return null;
   const tuning = parseTuning(s.tuning);
+  if (!tuning) return null;
+  const last = lastFret(tuning);
   const content = parseContent(s.content);
-  const window = parseOptional(s.window, parseWindow);
+  const window = parseOptional(s.window, (w) => parseWindow(w, last));
   const labelMode = parseOptional(s.labelMode, parseLabelMode);
   const display = parseOptional(s.display, parseDisplay);
-  if (!tuning || !content || window === null || labelMode === null || display === null) return null;
+  if (!content || window === null || labelMode === null || display === null) return null;
   // Unlike a pin, these frets are the whole view, so they have to fit its tuning (TICKET-036).
-  if (content.kind === 'identify' && content.frets.length !== tuning.strings.length) return null;
+  if (content.kind === 'identify') {
+    if (content.frets.length !== tuning.strings.length) return null;
+    if (content.frets.some((fret) => fret !== null && fret > last)) return null;
+  }
   return {
     tuning,
     content,

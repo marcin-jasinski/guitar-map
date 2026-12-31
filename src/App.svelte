@@ -13,7 +13,6 @@
     PRESET_TUNINGS,
     ROOTS,
     SCALE_GROUPS,
-    autoLabel,
     bassOptions,
     chordSymbol,
     defaultBass,
@@ -21,6 +20,7 @@
     menuRoot,
     notePc,
     requiredTones,
+    tuningTitle,
     type Tuning,
   } from './lib/theory';
   import { fileSlug } from './lib/export';
@@ -464,7 +464,7 @@
     <h2>{describeContent(content)}</h2>
     <Fretboard
       {tuning} {dots} {win} {cells} {ghosts} {muted} {lefty}
-      exportTitle={`${describeView(content, tuning)} — ${tuning.name || autoLabel(tuning)}`}
+      exportTitle={`${describeView(content, tuning)} — ${tuningTitle(tuning)}`}
       exportName={fileSlug(favoriteName(snapshot()))}
       barre={null}
       showWindow={false}
@@ -696,7 +696,7 @@
     <Fretboard
       {tuning} {dots} {win} {cells} {ghosts} {muted} {lefty}
       bind:selection
-      exportTitle={`${describeContent(content)} — ${tuning.name || autoLabel(tuning)}`}
+      exportTitle={`${describeContent(content)} — ${tuningTitle(tuning)}`}
       exportName={fileSlug(favoriteName(snapshot()))}
       barre={neck.barre}
       showWindow={!selection && display.mode === 'position' && !oneChord}

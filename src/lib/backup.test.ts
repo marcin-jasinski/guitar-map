@@ -252,6 +252,38 @@ test('stored tunings match in any key order, and an unreadable one is kept', () 
   expect(merged.already).toBe(1);
 });
 
+test('a tuning with a capo is added without it, or counted as already here (TICKET-041)', () => {
+  const { first, second } = mergeTwice(
+    storeOf([]),
+    read([], [{ ...custom('Mine'), capo: 2 }, { ...custom('Mine'), capo: 5 }, { ...STANDARD, capo: 2 }]),
+  );
+  expect(first.customTunings).toStrictEqual([custom('Mine')]);
+  expect(first.already).toBe(2);
+  expect(second.customTunings).toStrictEqual([custom('Mine')]);
+  expect(second.already).toBe(3);
+});
+
+test('favorites with a capo survive export and import, and the capo alone makes a different view (TICKET-041)', () => {
+  const capo = (n: number) => fav('a', 'C', { tuning: { ...STANDARD, capo: n } });
+  const store = storeOf([capo(2)]);
+  expect(mergeBackup(storeOf([]), parseBackup(backupText(store))!).favorites).toStrictEqual([capo(2)]);
+
+  const { first, second } = mergeTwice(store, read([capo(2), capo(3), fav('a', 'C')]));
+  expect(first.favorites.map((f) => f.tuning.capo)).toEqual([2, 3, undefined]);
+  expect(first.already).toBe(1);
+  expect(second.added.favorites).toBe(0);
+});
+
+test('a backup entry with a capo or an Identify fret out of range is skipped and counted (TICKET-041)', () => {
+  const beyond = fav('b', 'C', {
+    tuning: { ...STANDARD, capo: 5 },
+    content: { kind: 'identify', frets: [null, 3, 2, 0, 1, 20] },
+    window: undefined,
+  });
+  const backup = read([fav('a', 'C', { tuning: { ...STANDARD, capo: 12 } }), beyond], [{ ...custom('Mine'), capo: 0 }]);
+  expect(backup).toStrictEqual({ favorites: [], customTunings: [], skipped: 3 });
+});
+
 // What "the same content" means (TICKET-045, D01).
 
 test('a favorite renamed since the backup keeps its new name', () => {

@@ -22,6 +22,7 @@ import {
   scaleNotes,
   scalesFor,
   spell,
+  tuningTitle,
 } from './theory';
 
 const names = (ns: { name: string }[]) => ns.map((n) => n.name);
@@ -433,5 +434,12 @@ describe('capo (TICKET-041)', () => {
     expect(lastFret(standard)).toBe(24);
     expect(lastFret({ ...standard, capo: 5 })).toBe(19);
     expect(lastFret({ ...standard, capo: 11 })).toBe(13);
+  });
+
+  test('a title names the capo after the tuning, and only when there is one', () => {
+    expect(tuningTitle({ ...standard, capo: 2 })).toBe('Standard — capo 2');
+    expect(tuningTitle({ strings: standard.strings, capo: 11 })).toBe('E A D G B E — capo 11');
+    expect(tuningTitle(standard)).toBe('Standard');
+    expect(tuningTitle({ name: '', strings: standard.strings })).toBe('E A D G B E');
   });
 });

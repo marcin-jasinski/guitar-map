@@ -11,7 +11,7 @@
   import TuningPicker from './TuningPicker.svelte';
   import { audioStatus, playNote, playProgression, stopSequence, strum } from './audio.svelte';
   import { fileSlug } from './export';
-  import { CHORD_GROUPS, ROOTS, autoLabel, fretMidi, type Tuning } from './theory';
+  import { CHORD_GROUPS, ROOTS, fretMidi, tuningTitle, type Tuning } from './theory';
   import {
     describeContent,
     favoriteName,
@@ -90,7 +90,7 @@
   let advice = $derived(inferParent(prog));
   // The exported image and the printed page show one chord, so their title names that chord, unlike the heading.
   let exportTitle = $derived.by(() => {
-    const tuningPart = tuning.name || autoLabel(tuning);
+    const tuningPart = tuningTitle(tuning);
     return advice && current
       ? `${chordSymbolOf(prog.key, current)} (${numeralOf(prog.key, current)}) — parent: ${advice.name} — ${tuningPart}`
       : `${describeContent(content)} — ${tuningPart}`;

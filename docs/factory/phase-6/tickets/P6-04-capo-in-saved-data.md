@@ -1,7 +1,7 @@
 ---
 id: P6-04
 title: Read, save and name views that have a capo
-status: ready
+status: done
 plan_tasks: [6.3]
 decisions: []
 spec: []
@@ -51,14 +51,14 @@ Brief: `wayfinder/tickets/041-capo.md`. Since P6-03 `Tuning` has `capo?: number`
 - `parseTuning` also reads the custom tunings of a backup. `mergeBackup` must not add one with a capo to the picker: it adds the strings and the name only.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-041): `parseSnapshot` accepts each capo from 1 to 11 and returns it. It refuses 0, 12, -1, 1.5, `"2"`, `null` and `true`, and never throws.
-- [ ] AC2 (Q07): with capo 5 a window up to fret 19 and an Identify fret 19 are accepted, and 20 is refused; a pin with fret 22 is accepted.
-- [ ] AC3 (TICKET-041): saving a favorite with a capo keeps it in the favorite and adds no tuning when the strings are a preset. Strings that are new are collected once, without the capo, whatever capo they were saved with.
-- [ ] AC4: a backup with a capo tuning in its list adds that tuning without the capo, or counts it as already here. Favorites with a capo survive export and import, and two that differ only in the capo are two.
-- [ ] AC5 (TICKET-041): `favoriteName` and the exported titles contain "capo 2" as above, and are unchanged without a capo.
-- [ ] AC6: a share link brings a capo back.
-- [ ] AC7: `CONTEXT.md` (the `store.svelte.ts` row; Favorite) matches.
-- [ ] AC8: all existing tests pass unmodified; `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-041): `parseSnapshot` accepts each capo from 1 to 11 and returns it. It refuses 0, 12, -1, 1.5, `"2"`, `null` and `true`, and never throws.
+- [x] AC2 (Q07): with capo 5 a window up to fret 19 and an Identify fret 19 are accepted, and 20 is refused; a pin with fret 22 is accepted.
+- [x] AC3 (TICKET-041): saving a favorite with a capo keeps it in the favorite and adds no tuning when the strings are a preset. Strings that are new are collected once, without the capo, whatever capo they were saved with.
+- [x] AC4: a backup with a capo tuning in its list adds that tuning without the capo, or counts it as already here. Favorites with a capo survive export and import, and two that differ only in the capo are two.
+- [x] AC5 (TICKET-041): `favoriteName` and the exported titles contain "capo 2" as above, and are unchanged without a capo.
+- [x] AC6: a share link brings a capo back.
+- [x] AC7: `CONTEXT.md` (the `store.svelte.ts` row; Favorite) matches.
+- [x] AC8: all existing tests pass unmodified; `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1–AC3, AC5: `src/lib/store.test.ts`; the helper in `src/lib/theory.test.ts`. AC4: `src/lib/backup.test.ts`. AC6: `src/lib/share.test.ts`.
@@ -73,3 +73,15 @@ Brief: `wayfinder/tickets/041-capo.md`. Since P6-03 `Tuning` has `capo?: number`
 - Validating the data that `load()` reads from storage.
 
 ## Notes
+- Decided: the shared helper is `tuningTitle` in `theory.ts`, because `TuningPicker.svelte` must keep matching its options by the name alone.
+- Decided: a custom tuning in a backup with an invalid capo is skipped and counted as unreadable, because `parseTuning` refuses it like any other bad field.
+- No existing test was changed; `share.test.ts` has one more entry in its table of views, and `theory.test.ts` one more import.
+AC -> test mapping (tester, round 1; gate passes: check, 957 unit, 68 browser):
+- AC1: store.test.ts "parseSnapshot gives back each capo from 1 to 11", "parseSnapshot refuses the capo %j"
+- AC2: store.test.ts "with capo 5 a window may reach fret 19 and not 20", "... an Identify fret may be 19 and not 20", "... a pin beyond the neck is kept"
+- AC3: store.test.ts "a favorite keeps its capo, ...", "new strings are collected once and without the capo, ...", "collectTuning says a preset with a capo is a preset, ..." (added)
+- AC4: backup.test.ts "a tuning with a capo is added without it, ...", "favorites with a capo survive export and import, ...", "a backup entry with a capo or an Identify fret out of range is skipped and counted" (added)
+- AC5: store.test.ts "a favorite name has the capo between the tuning and the frets"; theory.test.ts "a title names the capo after the tuning, ..."; the four title sites (App.svelte x2, Progression.svelte, Practice.svelte) use tuningTitle, checked by reading the diff (no render test: the title is not in the markup)
+- AC6: share.test.ts table entry "tuning with a capo (TICKET-041)"
+- AC7: CONTEXT.md diff (store.svelte.ts row, Favorite), read
+- AC8: gate passes; no existing test changed beyond those named above

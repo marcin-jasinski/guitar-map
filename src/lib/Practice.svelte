@@ -13,7 +13,7 @@
     type Answer, type Cell, type Quiz, type Round, type Setup,
   } from './quiz';
   import { isLefty } from './store.svelte';
-  import { autoLabel, fretMidi, type Tuning } from './theory';
+  import { fretMidi, tuningTitle, type Tuning } from './theory';
   import { cellKey, type Dot } from './view';
 
   let { tuning = $bindable(), quiz = 'name', rng = Math.random }: {
@@ -92,7 +92,7 @@
         : `Find the ${interval}. The root is ${NOTE_LABELS[rootPc]}, ${placeOf(root)}.`,
     };
   });
-  let title = $derived(`${QUIZZES[question.quiz]} — ${asked.name || autoLabel(asked)}`);
+  let title = $derived(`${QUIZZES[question.quiz]} — ${tuningTitle(asked)}`);
 
   /** The shown root was picked, which is no answer (TICKET-039, decision D03 of phase 5). */
   let rootPicked = $state(false);

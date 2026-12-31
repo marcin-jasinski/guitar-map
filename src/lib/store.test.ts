@@ -387,6 +387,77 @@ test('parseSnapshot keeps every spelled root in a chord slot', () => {
   }
 });
 
+// ---- the capo (TICKET-041) -----------------------------------------------------
+
+const withCapo = (view: Snapshot, capo: number): Snapshot => ({ ...view, tuning: { ...view.tuning, capo } });
+
+test('parseSnapshot gives back each capo from 1 to 11', () => {
+  for (let capo = 1; capo <= 11; capo++) {
+    const view = withCapo(scaleView(), capo);
+    expect(parseSnapshot(view), `capo ${capo}`).toStrictEqual(view);
+  }
+});
+
+test('parseSnapshot reads an undefined capo as absent', () => {
+  expect(parseSnapshot({ ...scaleView(), tuning: { ...STANDARD, capo: undefined } })).toStrictEqual(scaleView());
+});
+
+test.each([[0], [12], [-1], [1.5], ['2'], [null], [true]])('parseSnapshot refuses the capo %j', (capo) => {
+  expect(parseSnapshot(broken(scaleView(), 'tuning.capo', capo))).toBeNull();
+});
+
+test('with capo 5 a window may reach fret 19 and not 20', () => {
+  const view = (startFret: number) => withCapo({ ...scaleView(), window: { startFret, width: 5 } }, 5);
+  expect(parseSnapshot(view(15))).toStrictEqual(view(15));
+  expect(parseSnapshot(view(16))).toBeNull();
+});
+
+test('with capo 5 an Identify fret may be 19 and not 20', () => {
+  const view = (fret: number) =>
+    withCapo({ tuning: STANDARD, content: { kind: 'identify', frets: [null, 3, 2, 0, 1, fret] } }, 5);
+  expect(parseSnapshot(view(19))).toStrictEqual(view(19));
+  expect(parseSnapshot(view(20))).toBeNull();
+});
+
+test('with capo 5 a pin beyond the neck is kept', () => {
+  const view = withCapo(progressionView({ ...FULL_CHORD, pin: [null, null, null, null, 22, 22, 22] }), 5);
+  expect(parseSnapshot(view)).toStrictEqual(view);
+});
+
+test('a favorite keeps its capo, and a preset with a capo is not collected', () => {
+  addFavorite(withCapo(scaleView(), 2));
+  expect(store.favorites[0].tuning).toStrictEqual({ ...STANDARD, capo: 2 });
+  expect(store.customTunings).toHaveLength(0);
+});
+
+test('new strings are collected once and without the capo, whatever capo they were saved with', () => {
+  for (const capo of [2, 5]) addFavorite(withCapo({ ...scaleView(), tuning: custom('Mine') }, capo));
+  addFavorite({ ...scaleView(), tuning: custom('Mine') });
+  expect(store.favorites.map((f) => f.tuning.capo)).toEqual([2, 5, undefined]);
+  expect(store.customTunings).toStrictEqual([custom('Mine')]);
+});
+
+test('collectTuning says a preset with a capo is a preset, and renames saved strings without keeping the capo', () => {
+  expect(collectTuning({ ...STANDARD, capo: 3 })).toBe(false);
+  expect(store.customTunings).toHaveLength(0);
+  collectTuning(custom('Mine'));
+  collectTuning({ ...custom('Renamed'), capo: 4 });
+  expect(store.customTunings).toStrictEqual([custom('Renamed')]);
+});
+
+test('a favorite name has the capo between the tuning and the frets', () => {
+  const view: Snapshot = { ...scaleView(), content: { kind: 'chord', slots: [{ root: 'A', type: 'major' }] } };
+  expect(favoriteName(withCapo(view, 2))).toBe('A — Standard — capo 2 — frets 5–9');
+  expect(favoriteName(view)).toBe('A — Standard — frets 5–9');
+  expect(favoriteName(withCapo(progressionView(), 2))).toBe('A minor — 7-string standard — capo 2');
+});
+
+test('the session brings a capo back', () => {
+  fakeStorage();
+  saveSession(withCapo(scaleView(), 2));
+  expect(loadSession()).toStrictEqual(withCapo(scaleView(), 2));
+});
+
 // ---- the session (TICKET-032 §3) -----------------------------------------------
 
 const SESSION_KEY = 'guitar-map/session';

@@ -40,7 +40,7 @@ interval formula and a tuning definition.
 | `src/lib/transport.ts` | The timing of one lap of a progression: `planLap` gives every beat, accent and strum, how long each strum rings, and the lap duration; `commitBpm` makes a typed tempo valid. Pure; no sound. |
 | `src/lib/view.ts` | Turns a `Content` selection into what the fretboard draws (`Dot`s, `Board` cells) and what audio plays. Keeps `Fretboard.svelte` dumb — it only renders what it's handed. `identifyDots` gives an Identify view the dots of its best chord match, or neutral ones. Also owns chord-voicing search (which frets are actually playable) and octave-path walking. |
 | `src/lib/neck.ts` | Where a fret lies across the drawn neck: `fretX` gives the centre of its cell, `fretAt` is the inverse, and `neckWidth` the width of the drawing. A left-handed neck is mirrored here, in the geometry. Takes the last fret as an argument. Pure. |
-| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the player's `Store.settings`, the last active view under its own `guitar-map/session` key, and `parseSnapshot` and `parseTuning`, which validate an untrusted view snapshot or tuning. Also words a view: `describeContent` from its content alone, `describeView` with the best chord match in front of an Identify view's frets, for favorite names and the exported title. |
+| `src/lib/store.svelte.ts` | The `Content`/`Favorite`/`Snapshot`/`Display` types, favorites + auto-collected custom tunings in `localStorage`, the player's `Store.settings`, the last active view under its own `guitar-map/session` key, and `parseSnapshot` and `parseTuning`, which validate an untrusted view snapshot or tuning, its capo included: a window or Identify fret beyond `lastFret(tuning)` refuses the view, while a pin is kept. `collectTuning` saves custom tunings without the capo. Also words a view: `describeContent` from its content alone, `describeView` with the best chord match in front of an Identify view's frets, for favorite names and the exported title. |
 | `src/lib/share.ts` | A view as a link: `encodeView` turns a `Snapshot` into a URL hash, `decodeView` reads one back through `parseSnapshot`, and `takeLink` reads the address bar's hash and removes it. |
 | `src/lib/export.ts` | The neck as a file: `standaloneSvg` copies the drawn neck with its styles inline and a title above it, `fitTitle` shrinks or cuts a long title, `svgBlob` and `pngBlob` make the files (the PNG at 2×), `fileSlug` makes the file name, and `downloadBlob` saves any blob. |
 | `src/lib/backup.ts` | The backup file: `backupText` and `backupFileName` write it, `parseBackup` reads an untrusted one, `mergeBackup` adds it to the saved favorites and custom tunings, and `importReport` words the result. |
@@ -154,7 +154,9 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   The rule lives in `chordNotes`, so scales and a bass foreign to the chord keep the plain number;
   roles and colours still follow the letter step ([TICKET-037](wayfinder/tickets/037-more-chords.md)).
 - **Favorite** — a full, self-contained view snapshot (tuning embedded, not referenced) saved
-  to `localStorage`. Progression and Identify favorites omit
+  to `localStorage`. A capo is kept in that tuning and named after it, `A — Standard — capo 2 — frets 5–9`,
+  but never enters the list of custom tunings ([TICKET-041](wayfinder/tickets/041-capo.md)).
+  Progression and Identify favorites omit
   `window`/`labelMode`/`display`, since those tabs don't use them.
 - **Settings** (`Store.settings`) — preferences of the player, not of a view, so favorites, the session,
   share links and backups never hold them. Optional, and absent until the player first sets one. `lefty`
