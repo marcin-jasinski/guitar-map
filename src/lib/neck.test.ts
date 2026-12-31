@@ -41,3 +41,10 @@ test('a shorter neck mirrors within its own width', () => {
   expect(fretAt(fretX(3, 20, true), 20, true)).toBe(3);
   expect(fretAt(-500, 20, true)).toBe(20);
 });
+
+test.each([false, true])('with last fret 19 every fret maps back, and the far end is fret 19 (lefty: %s)', (lefty) => {
+  const short = frets.slice(0, 20);
+  expect(short.map((f) => fretAt(fretX(f, 19, lefty), 19, lefty))).toEqual(short);
+  const [nut, end] = lefty ? [neckWidth(19), 0] : [0, neckWidth(19)];
+  expect([fretAt(nut, 19, lefty), fretAt(end, 19, lefty)]).toEqual([0, 19]);
+});

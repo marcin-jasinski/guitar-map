@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { render } from 'svelte/server';
 import Fretboard from './Fretboard.svelte';
-import { PRESET_TUNINGS } from './theory';
+import { PRESET_TUNINGS, type Tuning } from './theory';
 import { board, noteMap, type Barre, type Dot, type NeckSelection } from './view';
 import type { Content, Display } from './store.svelte';
 
@@ -107,7 +107,7 @@ test('a barred chord draws the bar and says so to a screen reader', () => {
 
 type NeckProps = {
   showWindow?: boolean; selection?: NeckSelection; muted?: number[]; barre?: Barre;
-  cells?: string[]; ghosts?: string[]; lines?: { from: string; to: string }[]; badge?: string;
+  cells?: string[]; ghosts?: string[]; lines?: { from: string; to: string }[]; badge?: string; tuning?: Tuning;
 };
 
 /** The same neck in one orientation, every pitch class with a dot to draw where `cells` asks. */
@@ -249,4 +249,86 @@ test('lefty mirrors every part of every note dot, open strings included', () => 
   expect(at(left, 'circle', 'cx')).toEqual(mirrored(at(right, 'circle', 'cx')));
   expect(nums(tags(left, 'text', 'lbl'), 'x')).toEqual(mirrored(nums(tags(right, 'text', 'lbl'), 'x')));
   expect(at(left, 'circle', 'cy')).toEqual(at(right, 'circle', 'cy'));
+});
+
+// ---- the neck with a capo (TICKET-041) ---------------------------------------------
+
+const withCapo = (capo: number): Tuning => ({ ...tuning, capo });
+const WHOLE_NECK = tuning.strings.flatMap((_, s) => Array.from({ length: 25 }, (_, f) => `${s}:${f}`));
+const edgeNames = (body: string) => [...body.matchAll(/<text\b[^>]*class="edge[^>]*>([^<]*)</g)].map((m) => m[1]);
+/** The frets, by the x of their numbers, that hold an inlay; a double one is there twice. */
+const inlayFrets = (body: string) => {
+  const frets = nums(tags(body, 'text', 'fretnum'), 'x');
+  return nums(tags(body, 'circle', 'var(--inlay)'), 'cx').map((x) => frets.indexOf(x));
+};
+const capoLabel = (body: string) => body.match(/<text\b[^>]*class="capo[^>]*>[^<]*(?:<!--.*?-->[^<]*)*</)?.[0];
+
+test.each([false, true])('with capo 5 the neck ends at fret 19 (lefty: %s)', (lefty) => {
+  const body = drawNeck(lefty, { tuning: withCapo(5), cells: WHOLE_NECK });
+  const width = 1214 - 5 * 46;
+  expect(body).toContain(`viewBox="0 0 ${width} `);
+  const numbers = tags(body, 'text', 'fretnum');
+  expect(numbers).toHaveLength(20);
+  expect([num(numbers[0], 'x'), num(numbers[19], 'x')]).toEqual(lefty ? [width - 46, 64] : [46, width - 64]);
+  expect(tags(body, 'rect', 'fretzone')).toHaveLength(20);
+  expect(tags(body, 'line', 'var(--wire)')).toHaveLength(19);
+  expect(tags(body, 'g', 'role="button"')).toHaveLength(6 * 20);
+  expect(body).toContain('fret 19"');
+  expect(body).not.toContain('fret 20"');
+
+  const [wood] = tags(body, 'rect', 'url(#wood)');
+  expect(fretsIn(body, wood)).toHaveLength(20);
+  expect(num(wood, 'width')).toBe(20 * 46);
+  // Every string stops inside the wood.
+  for (const end of nums(tags(body, 'line', 'var(--string)'), 'x2')) {
+    expect(end).toBeGreaterThan(num(wood, 'x'));
+    expect(end).toBeLessThan(num(wood, 'x') + num(wood, 'width'));
+  }
+});
+
+test.each([false, true])('with capo 2 a labelled bar lies at fret 0, behind its dots (lefty: %s)', (lefty) => {
+  const body = drawNeck(lefty, { tuning: withCapo(2), cells: ['0:0'] });
+  const nut = num(tags(body, 'text', 'fretnum')[0], 'x');
+  const [bar] = tags(body, 'rect', 'rx="8"');
+  expect(num(bar, 'x') + num(bar, 'width') / 2).toBe(nut);
+  // Across all six strings.
+  const strings = nums(tags(body, 'line', 'var(--string)'), 'y1');
+  expect(num(bar, 'y')).toBeLessThan(Math.min(...strings));
+  expect(num(bar, 'y') + num(bar, 'height')).toBeGreaterThan(Math.max(...strings));
+  // Drawn first, so the dot and the click zone are on top.
+  expect(body.indexOf(bar)).toBeLessThan(body.indexOf(tags(body, 'rect', 'fretzone')[0]));
+  expect(body.indexOf(bar)).toBeLessThan(body.indexOf(tags(body, 'g', 'role="button"')[0]));
+
+  const label = capoLabel(body)!;
+  expect(label.replace(/<[^>]*>|<$/g, '')).toBe('Capo 2');
+  expect(num(label, 'x')).toBe(nut);
+  expect(num(label, 'y')).toBeLessThan(num(bar, 'y'));
+});
+
+test.each([false, true])('with capo 2 the open strings have their sounding names (lefty: %s)', (lefty) => {
+  const body = drawNeck(lefty, { tuning: withCapo(2) });
+  expect(edgeNames(body)).toEqual(['F♯', 'B', 'E', 'A', 'C♯', 'F♯']);
+  const nut = num(tags(body, 'text', 'fretnum')[0], 'x');
+  for (const x of nums(tags(body, 'text', 'edge'), 'x')) expect(x > nut).toBe(lefty);
+});
+
+test.each([false, true])('inlays stay at their physical frets, none on or behind the capo (lefty: %s)', (lefty) => {
+  const inlays = (capo: number) => inlayFrets(drawNeck(lefty, { tuning: withCapo(capo) }));
+  expect(inlays(2)).toEqual([1, 3, 5, 7, 13, 15, 17, 19, 10, 10, 22, 22]);
+  expect(inlays(5)).toEqual([2, 4, 10, 12, 14, 16, 7, 7, 19, 19]);
+});
+
+test('a capo scales the drawing by its share of the whole neck', () => {
+  const scale = drawNeck(false, { tuning: withCapo(5) }).match(/<svg\b[^>]*style="--neck-scale: ([\d.]+)/);
+  expect(Number(scale![1])).toBeCloseTo((WIDTH - 5 * 46) / WIDTH);
+});
+
+test('without a capo there is no bar and no scale, and the open strings keep their own spelling', () => {
+  const flats = PRESET_TUNINGS.find((t) => t.name === 'Half-step down')!;
+  const body = drawNeck(false, { tuning: flats });
+  expect(edgeNames(body)).toEqual(['E♭', 'A♭', 'D♭', 'G♭', 'B♭', 'E♭']);
+  expect(capoLabel(body)).toBeUndefined();
+  expect(tags(body, 'rect', 'rx="8"')).toEqual([]);
+  expect(body).not.toContain('style=');
+  expect(inlayFrets(body)).toEqual([3, 5, 7, 9, 15, 17, 19, 21, 12, 12, 24, 24]);
 });

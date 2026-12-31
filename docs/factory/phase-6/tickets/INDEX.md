@@ -8,7 +8,7 @@ In execution order, one after another. Briefs: `wayfinder/tickets/040-left-hande
 | [P6-02](P6-02-left-handed-setting.md) | Add the "Left-handed neck" setting with stepping in screen direction, and close TICKET-040 | P6-01 | M | done |
 | [P6-03](P6-03-capo-in-theory.md) | Put the capo on the tuning and limit every search to the last fret | — | M | done |
 | [P6-04](P6-04-capo-in-saved-data.md) | Read, save and name views that have a capo | P6-03 | S | done |
-| [P6-05](P6-05-neck-with-capo.md) | Draw the neck with a capo | P6-01, P6-03 | M | ready |
+| [P6-05](P6-05-neck-with-capo.md) | Draw the neck with a capo | P6-01, P6-03 | M | done |
 | [P6-06](P6-06-identify-and-practice-last-fret.md) | Fit the Identify frets and the Practice ranges to the last fret | P6-03, P6-04 | M | ready |
 | [P6-07](P6-07-capo-select.md) | Add the "Capo" select on every tab | P6-02, P6-04, P6-05, P6-06 | M | ready |
 | [P6-08](P6-08-shape-names.md) | Show the shape name with a capo, and close TICKET-041 | P6-07 | S | ready |

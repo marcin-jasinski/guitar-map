@@ -29,3 +29,8 @@
 2026-12-31T13:04:10+01:00 P6-04 implement DONE
 2026-12-31T13:05:52+01:00 P6-04 r1 tester@sonnet PASS 957/68; reviews correctness@opus standards@sonnet spec-security@opus; triage {"accepted":[],"deferred_count":0,"counts":{}}
 2026-12-31T13:05:52+01:00 P6-04 gate PASS, committing
+2026-12-31T13:05:53+01:00 P6-04 committed 1eb48f6
+2026-12-31T13:09:05+01:00 P6-05 implement DONE
+2026-12-31T13:11:04+01:00 P6-05 deferred C1 (cellAt with a capo untested) is covered by the tester's browser test in the same round
+2026-12-31T13:11:04+01:00 P6-05 r1 tester@sonnet PASS 969/69; reviews correctness@opus standards@sonnet spec-security@opus; triage {"accepted":[],"deferred_count":1,"counts":{"minor":1}}
+2026-12-31T13:11:04+01:00 P6-05 gate PASS, committing
