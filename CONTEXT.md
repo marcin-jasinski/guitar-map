@@ -33,7 +33,7 @@ interval formula and a tuning definition.
 
 | Module | Owns |
 |---|---|
-| `src/lib/theory.ts` | Pure music theory: scales, chords, the diatonic chords (triads or sevenths) of a 7-note scale, the scales that fit a chord, the key-correct spelling engine, tunings, pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
+| `src/lib/theory.ts` | Pure music theory: scales, chords, the diatonic chords (triads or sevenths) of a 7-note scale, the scales that fit a chord, the key-correct spelling engine, tunings, whether a tuning is a guitar or a bass (`instrumentFor`), pitch ↔ MIDI ↔ Hz. No knowledge of the UI. |
 | `src/lib/progression.ts` | The chord-progression model: a `Key` + ordered `Chord[]`, Roman-numeral ↔ symbol conversion, preset progressions. Builds on `theory.ts`. |
 | `src/lib/identify.ts` | Names a set of notes: `identifyChord` gives the chords that fit, best first, and `identifyFrets` does the same for one fret per string in a tuning, whose notes `fretMidis` gives. `defaultFrets` gives the frets the Identify tab starts from, and `fitFrets` mutes the strings set above a given last fret. Pure; imports only `theory.ts`. |
 | `src/lib/quiz.ts` | The three practice quizzes, in any tuning: `newRound` and `nextRound` make a question from an injected `rng`, never the last one again; `fretRanges` gives the ranges on offer, 0–4, 0–12 and the whole neck up to `lastFret(tuning)`, and `nextRound` keeps a player on the whole neck there when a capo changes its length; `checkAnswer` judges an answer and `answerRound` scores the first one. `answerCells` gives the right cells of "Find the interval", never the shown root. Also the labels of the note and interval buttons. Pure; imports only `theory.ts`. |
@@ -51,7 +51,7 @@ interval formula and a tuning definition.
 | `src/lib/Practice.svelte` | The Practice tab, with the quizzes "Name the note", "Find the interval" and "Hear the interval": the quiz picker, the question on the neck or, for the last, played as a run that `stopSequence` cuts, the answer buttons or the string and fret selects, the settings, the score, and the timer and focus between questions. The rules are in `quiz.ts`. Its state lasts only while the tab is open, and it offers no favorites or links. |
 | `src/lib/ScalesThatFit.svelte` | The "Scales that fit" list of the Chord tab (one chord) and the Arpeggio tab: what `scalesFor` in `theory.ts` returns, the first 5 until "Show all". An entry opens its scale on the Scale tab, on the chord's root taken through `menuRoot`. |
 | `src/lib/ChordNames.svelte` | The chord matches of the Identify tab, under the neck: the best one large, the others as "also", each opening in the Chord tab; or what is missing for a name. On paper only the best name stays. |
-| `src/lib/TuningPicker.svelte` | Preset + custom tuning selection, the custom tuning builder, the "Capo" select and the "Left-handed neck" checkbox, here because every tab shows this component. Every change of the strings keeps the capo, through `withCapo` in `theory.ts`. |
+| `src/lib/TuningPicker.svelte` | Preset + custom tuning selection, grouped as Guitar, Bass and Yours, the custom tuning builder, the "Capo" select and the "Left-handed neck" checkbox, here because every tab shows this component. Every change of the strings keeps the capo, through `withCapo` in `theory.ts`. |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. Its Export and Import buttons save and merge a backup file. |
 
 Data flow is one-directional: `App.svelte` holds the selection state (`content`, `tuning`,
@@ -98,6 +98,10 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   Changing it goes through `App.svelte`'s `setTuning` on every tab, which clamps the window to `lastFret(tuning)`,
   resets the voicing or octave step and clears a dragged region; a plain tuning change does none of these
   ([TICKET-041](wayfinder/tickets/041-capo.md)).
+- **Instrument** (`instrumentFor(tuning)`) — `'bass'` if the highest open string, by pitch, is below G3, else
+  `'guitar'`. It follows from the tuning alone, custom ones included, and is never stored; a capo does not change it.
+  It groups the presets in the tuning list; shapes are found the same way for both
+  ([TICKET-043](wayfinder/tickets/043-bass-support.md)).
 - **Shape name** — what the player holds with a capo: `G shape` for an A major chord with capo 2. Its root is
   `shapeRoot`, the sounding root minus the capo, spelled as tunings are. Chords and arpeggios get the full chord symbol,
   a slash bass included, and scales the root alone. It stands in the heading of the Scale, Chord and Arpeggio tabs,

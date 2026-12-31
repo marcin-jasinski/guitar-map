@@ -132,11 +132,15 @@ a bass note from outside the chord, the numbers are always the plain ones.
 
 ## Tuning
 
-Pick a preset (standard, drop D, DADGAD, open tunings, 7-string, all-fourths, …) or build a
-custom one: per string, choose a note and octave. Strings are numbered as on the neck: string 1
-is the highest. Any pitch set is accepted — odd tunings get a
+Pick a preset or build a custom tuning. The list has the groups **Guitar** (standard, drop D, DADGAD, open
+tunings, 7-string, all-fourths, …), **Bass** (standard, drop D, 5-string and 6-string) and, once you have
+saved a tuning of your own, **Yours**. In a custom tuning, choose a note and
+octave per string. Strings are numbered as on the neck: string 1 is the highest. Any pitch set is accepted — odd tunings get a
 non-blocking warning, never a block. String count follows the tuning (4–8 strings), so basses
 and 7/8-string guitars work the same way.
+
+On a bass with 4 or 5 strings, three octaves do not fit above every root, so the path may then stop early. Four
+strings cannot sound all five notes of a 6/9 chord: the text below the neck names what a shape leaves out.
 
 **Capo**, under the tuning on every tab, puts a capo on fret 1 to 11, or none. It stays on when you choose
 or edit a tuning. With a capo:

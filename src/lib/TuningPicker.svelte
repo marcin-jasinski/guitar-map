@@ -4,6 +4,7 @@
     PRESET_TUNINGS,
     ROOTS,
     autoLabel,
+    instrumentFor,
     midiOf,
     pitchFromMidi,
     tuningWarnings,
@@ -18,6 +19,14 @@
   let name = $state('');
   let saved = $state('');
   let all = $derived([...PRESET_TUNINGS, ...store.customTunings]);
+  // An empty group is left out (TICKET-043).
+  let groups = $derived(
+    [
+      { label: 'Guitar', tunings: PRESET_TUNINGS.filter((t) => instrumentFor(t) === 'guitar') },
+      { label: 'Bass', tunings: PRESET_TUNINGS.filter((t) => instrumentFor(t) === 'bass') },
+      { label: 'Yours', tunings: store.customTunings },
+    ].filter((g) => g.tunings.length),
+  );
   let warnings = $derived(tuningWarnings(tuning));
   let label = $derived(tuning.name || autoLabel(tuning));
 
@@ -65,9 +74,13 @@
     if (found) tuning = withCapo(structuredClone($state.snapshot(found)), tuning.capo);
   }}
 >
-  {#each all as t}
-    {@const n = t.name || autoLabel(t)}
-    <option value={n}>{n} — {autoLabel(t)}</option>
+  {#each groups as { label, tunings }}
+    <optgroup {label}>
+      {#each tunings as t}
+        {@const n = t.name || autoLabel(t)}
+        <option value={n}>{n} — {autoLabel(t)}</option>
+      {/each}
+    </optgroup>
   {/each}
   {#if !all.some((t) => (t.name || autoLabel(t)) === label)}
     <option value={label}>{label} (unsaved)</option>

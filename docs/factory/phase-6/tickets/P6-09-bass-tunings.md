@@ -1,7 +1,7 @@
 ---
 id: P6-09
 title: Add bass tunings, a grouped picker and instrumentFor
-status: ready
+status: done
 plan_tasks: [6.5]
 decisions: []
 spec: []
@@ -51,13 +51,13 @@ Brief: `wayfinder/tickets/043-bass-support.md`.
 - "every extended or altered type has a shape in %s, and none omits a required tone": `6/9` has five required tones and four strings cannot sound them, so the shapes are found by the fallback and `omits` names the rest. All other types are complete, and every type has a shape on every root, on all four.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-043): `midiOf` tests: B0 = 23, E1 = 28.
-- [ ] AC2 (TICKET-043): `instrumentFor` returns bass for all four presets, with any capo, and guitar for every existing preset. A highest string of F♯3 gives bass and G3 guitar.
-- [ ] AC3 (TICKET-043): scale, chord, arpeggio and progression views work on 4, 5 and 6 bass strings: position, octave and whole-neck views draw notes of the content only; every chord type has a shape on every root; `solveChain` gives one fret per string for each chord.
-- [ ] AC4 (TICKET-043): the indices of the existing presets are unchanged.
-- [ ] AC5 (TICKET-043): the picker shows the groups as described, the current tuning is selected, and an unsaved one stays last.
-- [ ] AC6 (brief, "Done when"): `docs/USER_GUIDE.md` (Tuning), `CONTEXT.md` and `README.md` match, and task 6.5 is ticked in `docs/plan.md`. They do not yet promise a bass sound.
-- [ ] AC7: `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-043): `midiOf` tests: B0 = 23, E1 = 28.
+- [x] AC2 (TICKET-043): `instrumentFor` returns bass for all four presets, with any capo, and guitar for every existing preset. A highest string of F♯3 gives bass and G3 guitar.
+- [x] AC3 (TICKET-043): scale, chord, arpeggio and progression views work on 4, 5 and 6 bass strings: position, octave and whole-neck views draw notes of the content only; every chord type has a shape on every root; `solveChain` gives one fret per string for each chord.
+- [x] AC4 (TICKET-043): the indices of the existing presets are unchanged.
+- [x] AC5 (TICKET-043): the picker shows the groups as described, the current tuning is selected, and an unsaved one stays last.
+- [x] AC6 (brief, "Done when"): `docs/USER_GUIDE.md` (Tuning), `CONTEXT.md` and `README.md` match, and task 6.5 is ticked in `docs/plan.md`. They do not yet promise a bass sound.
+- [x] AC7: `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1, AC2, AC4: `src/lib/theory.test.ts`. AC5: server render, `src/lib/TuningPicker.test.ts`.
@@ -74,3 +74,15 @@ Brief: `wayfinder/tickets/043-bass-support.md`.
 - Changing `usableAnchors`, the voicing search or `defaultFrets` for the bass. The Identify tab starts as TICKET-036 says: an open C shape on 6 strings, all muted on 4 and 5.
 
 ## Notes
+
+- Existing tests changed, all in `src/lib/view.test.ts`, by limiting their loops to the guitar presets and saying so in the names, because they pin what only a guitar neck has room for: "%s is complete from every root offered, in every preset guitar tuning", "the %s arpeggio runs through three octaves in every preset guitar tuning", "every extended or altered type has a shape in the guitar tuning %s, and none omits a required tone". `TuningPicker.test.ts` also resets `store.customTunings` in its `afterEach`; no expectation changed.
+- Decided: the user guide says that three octaves may stop early on 4 and 5 bass strings and that `6/9` is incomplete on four, because the player sees both.
+- Decided: the guitar and bass presets are filtered with `instrumentFor` in the picker, and an empty group is left out by one rule for all three.
+- AC → test mapping (tester, round 1):
+  - AC1: `theory.test.ts`, the `midiOf` test (B0 = 23, E1 = 28).
+  - AC2: `theory.test.ts` "bass tunings (TICKET-043)": every preset with capo 0–11; F♯3/G3 boundary, highest by pitch.
+  - AC3: `view.test.ts` per bass preset (position/octave/whole notes, complete octave paths, every chord type on every root); `progression.test.ts` "the chain gives one fret per string"; `ProgressionTab.test.ts` "the neck of the tab draws the notes of the progression" (added).
+  - AC4: `theory.test.ts` "the bass presets come after the guitar ones, whose indices stay".
+  - AC5: `TuningPicker.test.ts` "the tuning list (TICKET-043)".
+  - AC6: by reading the diff of `USER_GUIDE.md`, `CONTEXT.md`, `README.md`, `docs/plan.md`; no bass sound is promised.
+  - AC7: gate run `.tmp/P6-09.r1`: check ok, 1147 unit and 73 browser tests pass.

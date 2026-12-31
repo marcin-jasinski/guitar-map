@@ -13,6 +13,7 @@ import {
   diatonicTriads,
   freq,
   fretMidi,
+  instrumentFor,
   lastFret,
   menuRoot,
   midiOf,
@@ -395,6 +396,9 @@ describe('pitch, tuning and audio frequency (§6)', () => {
     expect(midiOf({ note: 'C', octave: 4 })).toBe(60);
     expect(midiOf({ note: 'A', octave: 4 })).toBe(69);
     expect(midiOf({ note: 'E', octave: 2 })).toBe(40);
+    // The low strings of a bass (TICKET-043).
+    expect(midiOf({ note: 'B', octave: 0 })).toBe(23);
+    expect(midiOf({ note: 'E', octave: 1 })).toBe(28);
   });
 
   test('A4 = 440 Hz', () => {
@@ -462,5 +466,36 @@ describe('capo (TICKET-041)', () => {
     expect(tuningTitle({ strings: standard.strings, capo: 11 })).toBe('E A D G B E — capo 11');
     expect(tuningTitle(standard)).toBe('Standard');
     expect(tuningTitle({ name: '', strings: standard.strings })).toBe('E A D G B E');
+  });
+});
+
+describe('bass tunings (TICKET-043)', () => {
+  const GUITARS = [
+    'Standard', 'Drop D', 'Half-step down', 'DADGAD', 'Open G', 'Open D', 'All-fourths', '7-string standard',
+  ];
+  const BASSES: [string, number[]][] = [
+    ['Bass — standard', [28, 33, 38, 43]],
+    ['Bass — drop D', [26, 33, 38, 43]],
+    ['Bass — 5-string', [23, 28, 33, 38, 43]],
+    ['Bass — 6-string', [23, 28, 33, 38, 43, 48]],
+  ];
+
+  test('the bass presets come after the guitar ones, whose indices stay', () => {
+    expect(PRESET_TUNINGS.map((t) => t.name)).toEqual([...GUITARS, ...BASSES.map(([name]) => name)]);
+    expect(PRESET_TUNINGS.slice(GUITARS.length).map((t) => t.strings.map(midiOf))).toEqual(BASSES.map(([, midis]) => midis));
+  });
+
+  test('every bass preset is a bass and every other one a guitar, with any capo', () => {
+    PRESET_TUNINGS.forEach((t, i) => {
+      for (let capo = 0; capo <= 11; capo++) {
+        expect(instrumentFor(withCapo(t, capo)), `${t.name}, capo ${capo}`).toBe(i < GUITARS.length ? 'guitar' : 'bass');
+      }
+    });
+  });
+
+  test('G3 as the highest string by pitch, wherever it is, makes a guitar, and F♯3 a bass', () => {
+    const top = (midi: number) => [[28, 33, 38, midi], [midi, 28, 33, 38]].map((m) => instrumentFor({ strings: m.map(pitchFromMidi) }));
+    expect(top(54)).toEqual(['bass', 'bass']);
+    expect(top(55)).toEqual(['guitar', 'guitar']);
   });
 });

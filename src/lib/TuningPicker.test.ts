@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import { render } from 'svelte/server';
 import TuningPicker from './TuningPicker.svelte';
 import { setLefty, store } from './store.svelte';
@@ -6,6 +6,7 @@ import { PRESET_TUNINGS, type Tuning } from './theory';
 
 afterEach(() => {
   delete store.settings;
+  store.customTunings = [];
 });
 
 const grid = (tuning = PRESET_TUNINGS[0]) => {
@@ -78,4 +79,55 @@ test('the "Capo" select is under the tuning select, offers None and 1 to 11, and
   };
   expect(capo(PRESET_TUNINGS[0])).toEqual(['None']);
   expect(capo({ ...PRESET_TUNINGS[0], capo: 11 })).toEqual(['11']);
+});
+
+describe('the tuning list (TICKET-043)', () => {
+  const GUITAR = [
+    'Standard', 'Drop D', 'Half-step down', 'DADGAD', 'Open G', 'Open D', 'All-fourths', '7-string standard',
+  ];
+  const BASS = ['Bass — standard', 'Bass — drop D', 'Bass — 5-string', 'Bass — 6-string'];
+  const FIFTHS: Tuning = { name: 'Fifths', strings: ['C', 'G', 'D', 'A'].map((note, i) => ({ note, octave: [1, 1, 2, 2][i] })) };
+
+  /** The groups with their options, the options after the last group, and the selected ones. */
+  const list = (tuning: Tuning) => {
+    const [select] = grid(tuning).body.match(/<select aria-label="Tuning preset"[^]*?<\/select>/)!;
+    const values = (html: string) => [...html.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);
+    const groups = [...select.matchAll(/<optgroup[^>]*label="([^"]*)"[^]*?<\/optgroup>/g)];
+    return {
+      groups: groups.map((m) => [m[1], values(m[0])]),
+      ungrouped: values(select.replace(/<optgroup[^]*?<\/optgroup>/g, '')),
+      last: values(select).at(-1),
+      selected: [...select.matchAll(/<option value="([^"]*)" selected/g)].map((m) => m[1]),
+    };
+  };
+
+  test('presets are grouped as Guitar and Bass, and there is no group Yours without custom tunings', () => {
+    for (const tuning of PRESET_TUNINGS) {
+      expect(list(tuning)).toMatchObject({
+        groups: [['Guitar', GUITAR], ['Bass', BASS]],
+        ungrouped: [],
+        selected: [tuning.name],
+      });
+    }
+  });
+
+  test('custom tunings are in Yours, a bass too', () => {
+    store.customTunings = [FIFTHS];
+    expect(list(FIFTHS)).toMatchObject({
+      groups: [['Guitar', GUITAR], ['Bass', BASS], ['Yours', ['Fifths']]],
+      ungrouped: [],
+      selected: ['Fifths'],
+    });
+  });
+
+  test('an unsaved tuning is selected and last, outside the groups', () => {
+    store.customTunings = [FIFTHS];
+    const unsaved: Tuning = { strings: [{ note: 'C', octave: 1 }, ...PRESET_TUNINGS[8].strings.slice(1)] };
+    expect(list(unsaved)).toMatchObject({
+      groups: [['Guitar', GUITAR], ['Bass', BASS], ['Yours', ['Fifths']]],
+      ungrouped: ['C A D G'],
+      last: 'C A D G',
+      selected: ['C A D G'],
+    });
+  });
 });

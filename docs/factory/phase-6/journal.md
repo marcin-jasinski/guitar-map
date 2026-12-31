@@ -48,3 +48,7 @@
 2026-12-31T13:30:06+01:00 P6-08 fix round 1 @inherit: C1/S1 FIXED, S2 FIXED
 2026-12-31T13:31:32+01:00 P6-08 r2 tester@sonnet PASS 993/73; reviews correctness@opus standards@sonnet spec-security@opus; triage {"accepted":[],"deferred_count":0,"counts":{}}
 2026-12-31T13:31:32+01:00 P6-08 gate PASS, committing
+2026-12-31T13:31:33+01:00 P6-08 committed 17cea51
+2026-12-31T13:36:42+01:00 P6-09 implement DONE
+2026-12-31T13:40:04+01:00 P6-09 r1 tester@sonnet PASS 1147/73; reviews correctness@opus standards@sonnet spec-security@opus; triage {"accepted":[],"deferred_count":0,"counts":{}}
+2026-12-31T13:40:05+01:00 P6-09 gate PASS, committing

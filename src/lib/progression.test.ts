@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { CHORDS, PRESET_TUNINGS, ROOTS, SPELLED_ROOTS, fretMidi, midiOf, notePc, pitchFromMidi, requiredTones, type Tuning } from './theory';
+import { CHORDS, PRESET_TUNINGS, ROOTS, SPELLED_ROOTS, fretMidi, instrumentFor, midiOf, notePc, pitchFromMidi, requiredTones, type Tuning } from './theory';
 import {
   PARENT_SCALES,
   PRESET_PROGRESSIONS,
@@ -455,6 +455,20 @@ test('with capo 5 the chain has no candidate above fret 19 and sounds the chords
   expect(top(RAISED_5)).toBeGreaterThan(19);
   solveChain(p, CAPO_5).forEach((v, i) => expectAuto(v, p, i, CAPO_5));
 });
+
+test.each(PRESET_TUNINGS.filter((t) => instrumentFor(t) === 'bass').map((t) => [t.name, t] as const))(
+  'the chain gives one fret per string for each chord on %s (TICKET-043)',
+  (_, tuning) => {
+    for (const root of ['C', 'E', 'F♯', 'B♭']) {
+      const p = prog({ root, tonality: 'major' }, [
+        { degree: 2, quality: 'min7' }, dom7(5), { degree: 1, quality: 'maj7' }, maj(4), { degree: 1, quality: '6/9' },
+      ]);
+      const chain = solveChain(p, tuning);
+      expect(chain).toHaveLength(p.chords.length);
+      chain.forEach((v, i) => expectAuto(v, p, i, tuning));
+    }
+  },
+);
 
 // ---- connection layers (spec §4.5, §6, TICKET-025) ------------------------------
 

@@ -1,8 +1,8 @@
 # Guitar Map
 
-Find scale, chord and arpeggio shapes across arbitrary guitar tunings. Every shape is
+Find scale, chord and arpeggio shapes across arbitrary guitar and bass tunings. Every shape is
 computed client-side from an interval formula plus a tuning definition, so standard,
-all-fourths, DADGAD and any custom tuning, with or without a capo, work from the same engine — no
+all-fourths, DADGAD, 4- to 6-string bass and any custom tuning, with or without a capo, work from the same engine — no
 per-tuning authoring.
 
 Six tabs — **Scale**, **Chord**, **Arpeggio**, **Progression**, **Identify**, **Practice** — share one fretboard:
@@ -27,7 +27,7 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 
 | File | What lives there |
 |---|---|
-| `src/lib/theory.ts` | Scales, chords, the key-correct spelling engine, tunings, pitch → MIDI → Hz |
+| `src/lib/theory.ts` | Scales, chords, the key-correct spelling engine, tunings and whether one is a guitar or a bass, pitch → MIDI → Hz |
 | `src/lib/progression.ts` | Chord-progression model: key + Roman-numeral chords, presets |
 | `src/lib/identify.ts` | Chord names for a set of notes or frets, best first; the default frets of the Identify tab |
 | `src/lib/quiz.ts` | The practice quizzes: questions, answers and score |

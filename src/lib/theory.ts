@@ -350,11 +350,23 @@ export const PRESET_TUNINGS: Tuning[] = [
   { name: 'Open D', strings: pitches('D2 A2 D3 F♯3 A3 D4') },
   { name: 'All-fourths', strings: pitches('E2 A2 D3 G3 C4 F4') },
   { name: '7-string standard', strings: pitches('B1 E2 A2 D3 G3 B3 E4') },
+  { name: 'Bass — standard', strings: pitches('E1 A1 D2 G2') },
+  { name: 'Bass — drop D', strings: pitches('D1 A1 D2 G2') },
+  { name: 'Bass — 5-string', strings: pitches('B0 E1 A1 D2 G2') },
+  { name: 'Bass — 6-string', strings: pitches('B0 E1 A1 D2 G2 C3') },
 ];
 
 function pitches(spec: string): Pitch[] {
   return spec.split(' ').map((s) => ({ note: s.slice(0, -1), octave: Number(s.slice(-1)) }));
 }
+
+export type Instrument = 'guitar' | 'bass';
+/**
+ * A bass if the highest open string is below G3. Told by the tuning, not by the note, so that a
+ * 7-string guitar never changes timbre mid-scale; a capo changes nothing (TICKET-043).
+ */
+export const instrumentFor = (tuning: Tuning): Instrument =>
+  Math.max(...tuning.strings.map(midiOf)) < 55 ? 'bass' : 'guitar';
 
 /** Auto-label a tuning from its pitches, e.g. "E A D G C F" (§5). */
 export const autoLabel = (t: Tuning) => t.strings.map((s) => s.note).join(' ');

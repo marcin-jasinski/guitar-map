@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { render } from 'svelte/server';
 import Progression from './Progression.svelte';
-import { PRESET_TUNINGS } from './theory';
+import { PRESET_TUNINGS, fretMidi, instrumentFor } from './theory';
 import type { Chord } from './progression';
 import type { ProgressionContent } from './store.svelte';
 
@@ -97,3 +97,22 @@ test('with a capo the rail names the shape beside the sounding chord (TICKET-041
   expect(rail(2)).toEqual([['Am7', 'Gm7 shape'], ['B♭', 'A♭ shape']]);
   expect(rail()).toEqual([['Am7'], ['B♭']]);
 });
+
+test.each(PRESET_TUNINGS.filter((t) => instrumentFor(t) === 'bass').map((t) => [t.name, t] as const))(
+  'on %s the neck of the tab draws the notes of the progression on every string, and nothing else (TICKET-043)',
+  (_, tuning) => {
+    const chords: Chord[] = [ii, { ...V, pin: undefined }, { ...I, pin: undefined }];
+    const body = html({ kind: 'progression', key: { root: 'C', tonality: 'major' }, chords, step: 0 }, tuning);
+    const drawn = [...body.matchAll(/aria-label="([A-G][♯♭]?), [^"]*?(open )?string (\d+)(?: fret (\d+))?/g)].map(
+      (m) => `${m[3]}:${m[2] ? 0 : m[4]} ${m[1]}`,
+    );
+    // ii–V–I in C major stays inside C major, so these are all the notes there are to show.
+    const C_MAJOR: Record<number, string> = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B' };
+    const expected = tuning.strings.flatMap((_, s) =>
+      Array.from({ length: 25 }, (_, f) => [f, C_MAJOR[fretMidi(tuning, s, f) % 12]] as const)
+        .filter(([, name]) => name)
+        .map(([f, name]) => `${tuning.strings.length - s}:${f} ${name}`),
+    );
+    expect(drawn.sort()).toEqual(expected.sort());
+  },
+);

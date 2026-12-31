@@ -146,7 +146,7 @@ owner, so classify it as `answered` and cite the brief. Copy their acceptance cr
 - [x] 6.2 Add the left-handed setting and screen-direction stepping — TICKET-040
 - [x] 6.3 Put the capo on the tuning and limit every search to `lastFret` — TICKET-041
 - [x] 6.4 Add the capo control, neck bar and shape names — TICKET-041
-- [ ] 6.5 Add bass tunings and `instrumentFor` — TICKET-043
+- [x] 6.5 Add bass tunings and `instrumentFor` — TICKET-043
 - [ ] 6.6 Load licensed bass samples when a bass tuning is first used — TICKET-043
 
 ### Done when
