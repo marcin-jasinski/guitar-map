@@ -1,7 +1,7 @@
 ---
 id: P7-02
 title: Precache the app with a service worker, so it loads and plays offline
-status: ready
+status: done
 plan_tasks: [7.2]
 decisions: [D01]
 spec: []
@@ -71,15 +71,15 @@ On every `activate`, delete the app's old caches and then call `clients.claim()`
 **Browser tests**: `serviceWorkers: 'block'` in `use` of `playwright.config.ts`, and `test.use({ serviceWorkers: 'allow' })` only in `e2e/offline.spec.ts`. Once a worker controls a page, `page.route` no longer sees what the worker answers, and tests in `e2e/playback.spec.ts` count and hold sample requests. It also spares every other test a 2.5 MB precache.
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-044): a test of the plugin's pure part: the list has every bundle file and sample, and the cache name changes when any content changes. Also: it changes with a file name and with the template, stays the same when the input order changes, and names are encoded.
-- [ ] AC2 (TICKET-044): after `npm run build`, `dist/sw.js` lists the `tone` chunk and all samples, and every listed file exists in `dist/`. The list equals the files of `dist/` without `sw.js`, so nothing is missing either.
-- [ ] AC3 (TICKET-044): `sw.js` contains no `skipWaiting`.
-- [ ] AC4 (TICKET-044, in the browser): no service worker is registered by the dev server.
-- [ ] AC5 (TICKET-044, in the browser): on the production build, after one visit, the page loads and plays notes with the network off.
-- [ ] AC6 (D01, in the browser): after the first visit, with no reload, the open tab goes offline before its first gesture; then the sounds load and a note plays.
-- [ ] AC7: the worker does not answer `/_vercel/`, other origins or methods other than GET; it stores no network answer; on `activate` it deletes only caches with the prefix `guitar-map-` other than its own.
-- [ ] AC8: with `--base /sub/`, the built app registers `/sub/sw.js`, and `sw.js` has only relative URLs in its list.
-- [ ] AC9: existing tests pass unmodified, with the single new setting in `playwright.config.ts`, and so does the whole gate.
+- [x] AC1 (TICKET-044): a test of the plugin's pure part: the list has every bundle file and sample, and the cache name changes when any content changes. Also: it changes with a file name and with the template, stays the same when the input order changes, and names are encoded.
+- [x] AC2 (TICKET-044): after `npm run build`, `dist/sw.js` lists the `tone` chunk and all samples, and every listed file exists in `dist/`. The list equals the files of `dist/` without `sw.js`, so nothing is missing either.
+- [x] AC3 (TICKET-044): `sw.js` contains no `skipWaiting`.
+- [x] AC4 (TICKET-044, in the browser): no service worker is registered by the dev server.
+- [x] AC5 (TICKET-044, in the browser): on the production build, after one visit, the page loads and plays notes with the network off.
+- [x] AC6 (D01, in the browser): after the first visit, with no reload, the open tab goes offline before its first gesture; then the sounds load and a note plays.
+- [x] AC7: the worker does not answer `/_vercel/`, other origins or methods other than GET; it stores no network answer; on `activate` it deletes only caches with the prefix `guitar-map-` other than its own.
+- [x] AC8: with `--base /sub/`, the built app registers `/sub/sw.js`, and `sw.js` has only relative URLs in its list.
+- [x] AC9: existing tests pass unmodified, with the single new setting in `playwright.config.ts`, and so does the whole gate.
 
 ## Test plan
 - AC1: Vitest, `pwa/precache.test.ts`, with small made-up inputs.
@@ -108,3 +108,21 @@ On every `activate`, delete the app's old caches and then call `clients.claim()`
 
 ## Notes
 Known limits: going offline before the install finishes still leaves the first tab without sound. An uncontrolled page (hard reload) that is older than a newly activated worker can be claimed by it; its old `tone` URL then goes to the network, as it would without a worker (D01).
+
+Decided: list entries are encoded with `encodeURI` plus `?` and `#`, not `encodeURIComponent`, because the cache key must be spelled as Vite and the browser spell the request: `%40` for an `@` would never match.
+Decided: if `public/` and the bundle hold the same name, the list has it once and the bundle's content counts, because `addAll` rejects duplicates.
+
+By hand, D01: with the `clients.claim()` call removed, both offline tests stop at the wait for control. With that wait also changed to `serviceWorker.ready`, only the same-tab test fails, on the sounds that never load. So the HTTP cache is not what makes it pass. Both changes were put back.
+By hand, more mutations: without `ignoreVary` both offline tests fail; without the `PROD` check the dev server test fails. Put back.
+By hand, AC8: `--base /sub/` gives `register('/sub/sw.js')`, `--base ./` gives `register('./sw.js')`; in both, no entry of `FILES` starts with `/` or has a scheme.
+
+Tester, round 1 (AC to test):
+- AC1: `pwa/precache.test.ts` (all six tests).
+- AC2: `e2e/build.spec.ts` "the service worker stores every file of the build".
+- AC3: the same test, its last assertion.
+- AC4: `e2e/offline.spec.ts` "the production app registers a service worker, the dev server none".
+- AC5: `e2e/offline.spec.ts` "after one visit the app loads and plays offline".
+- AC6: `e2e/offline.spec.ts` "the tab of the first visit plays offline, without a reload".
+- AC7: `pwa/sw.test.ts` (added by the tester: the worker run against fake `caches` and `fetch`; each rule was broken once and a test failed).
+- AC8: by hand (rebuilt by the tester: `/sub/sw.js` registered, no absolute entry in `FILES`); relative entries also follow from the list comparison in `e2e/build.spec.ts`.
+- AC9: the whole gate (svelte-check, tsc, 1159 unit tests, 82 browser tests); the diff of existing tests only adds.

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures';
 
@@ -54,4 +54,22 @@ test('the page links the manifest, its icons and a theme colour for each colour 
   expect(pngSize(attribute('rel="apple-touch-icon"', 'href')!)).toBe('180x180');
   expect(attribute('(prefers-color-scheme: light)', 'content')).toBe('#edeae3');
   expect(attribute('(prefers-color-scheme: dark)', 'content')).toBe('#16130f');
+});
+
+test('the service worker stores every file of the build', () => {
+  const sw = readFileSync(join(dist, 'sw.js'), 'utf8');
+  expect(sw).toMatch(/^const CACHE = "guitar-map-[0-9a-f]+";$/m);
+  const files: string[] = JSON.parse(sw.match(/^const FILES = (\[.*\]);$/m)![1]);
+  const built = readdirSync(dist, { recursive: true, encoding: 'utf8' })
+    .filter((path) => statSync(join(dist, path)).isFile())
+    .map((path) => path.replaceAll('\\', '/'));
+  expect(files.map(decodeURIComponent).sort()).toEqual(built.filter((path) => path !== 'sw.js').sort());
+
+  const main = attribute('type="module"', 'src')!;
+  const lazy = files.filter((file) => /^assets\/.*\.js$/.test(file) && !main.endsWith(file));
+  expect(lazy, 'the tone chunk').not.toHaveLength(0);
+  expect(files.filter((file) => file.endsWith('.mp3'))).toHaveLength(14);
+
+  // An open page may still need its old tone chunk, so a new version has to wait.
+  expect(sw).not.toContain('skipWaiting');
 });
