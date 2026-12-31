@@ -87,7 +87,7 @@ test('a capo moves the sound and the shapes, stays on through every tuning chang
   expect(saved).not.toHaveProperty('capo');
 });
 
-test('another capo fits the window, starts the step over and clears a dragged region, whatever tab is open', async ({ app }) => {
+test('another capo fits the window, starts the step over and clears a dragged region, as another string count does, whatever tab is open', async ({ app }) => {
   const heading = app.getByRole('heading', { level: 2 });
   const region = app.getByText(/^Showing strings/);
   const frets = (range: string) => app.getByText(`frets ${range}`, { exact: true });
@@ -138,6 +138,11 @@ test('another capo fits the window, starts the step over and clears a dragged re
   await expect(region).toBeVisible();
   await capo(app).selectOption('None');
   await expect(region).toBeHidden();
+  // Another string count clears it with the same capo: its strings may be gone.
+  await drag(app, 'string 2 fret 15', 'string 1 fret 19');
+  await expect(region).toBeVisible();
+  await app.getByLabel('Tuning preset').selectOption('Bass — standard');
+  await expect(region).toBeHidden();
 
   // The Progression tab has a region of its own.
   await app.getByLabel('Tuning preset').selectOption('Standard');
@@ -145,5 +150,10 @@ test('another capo fits the window, starts the step over and clears a dragged re
   await drag(app, 'string 4 fret 2', 'string 2 fret 5');
   await expect(region).toBeVisible();
   await capo(app).selectOption('2');
+  await expect(region).toBeHidden();
+  await capo(app).selectOption('None');
+  await drag(app, 'string 4 fret 2', 'string 2 fret 5');
+  await expect(region).toBeVisible();
+  await app.getByLabel('Tuning preset').selectOption('Bass — standard');
   await expect(region).toBeHidden();
 });

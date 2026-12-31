@@ -228,10 +228,10 @@
   /** Every change of the tuning comes through here. Identify holds one fret per string, so
    *  another string count takes it back to its default (TICKET-036), and a capo mutes the strings
    *  set above the new last fret (TICKET-041), parked or not. Another capo also moves the window
-   *  onto the neck that is left, whatever tab is open, starts the step over and clears a dragged
-   *  region, which may reach past the last fret. The instrument is told here too: Practice plays
-   *  its next question straight after (TICKET-043). In the same update, not in an effect: a view
-   *  that does not fit must never be drawn or saved. */
+   *  onto the neck that is left, whatever tab is open, and starts the step over. Either one clears
+   *  a dragged region, which may reach past the last fret or the last string. The instrument is
+   *  told here too: Practice plays its next question straight after (TICKET-043). In the same
+   *  update, not in an effect: a view that does not fit must never be drawn or saved. */
   function setTuning(next: Tuning) {
     const recount = next.strings.length !== tuning.strings.length;
     const recapo = next.capo !== tuning.capo;
@@ -240,6 +240,8 @@
     if (recapo) {
       win.startFret = clamp(win.startFret);
       resetStep();
+    }
+    if (recapo || recount) {
       selection = null;
       progressionTab?.reset();
     }

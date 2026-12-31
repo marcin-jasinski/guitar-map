@@ -97,7 +97,8 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   shapes, paths and pins may use. The picked root is always the *sounding* one: with capo 2, an A major
   chord is held as a G shape. `midiOf` and `Tuning.strings` are about the open strings and know no capo.
   Changing it goes through `App.svelte`'s `setTuning` on every tab, which clamps the window to `lastFret(tuning)`,
-  resets the voicing or octave step and clears a dragged region; a plain tuning change does none of these
+  resets the voicing or octave step and clears a dragged region; a plain tuning change does none of these,
+  except that another string count also clears the region
   ([TICKET-041](wayfinder/tickets/041-capo.md)).
 - **Instrument** (`instrumentFor(tuning)`) — `'bass'` if the highest open string, by pitch, is below G3, else
   `'guitar'`. It follows from the tuning alone, custom ones included, and is never stored; a capo does not change it.

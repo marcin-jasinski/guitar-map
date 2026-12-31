@@ -60,3 +60,6 @@
 2026-12-31T13:52:55+01:00 P6-11 implement DONE
 2026-12-31T14:02:31+01:00 P6-11 r1 tester@sonnet PASS 1147/76; reviews correctness@opus standards@sonnet spec-security@opus; triage {"accepted":[],"deferred_count":0,"counts":{}}
 2026-12-31T14:02:31+01:00 P6-11 gate PASS, committing
+2026-12-31T14:02:32+01:00 P6-11 committed e39a3b0
+2026-12-31T14:07:01+01:00 - review/holistic@opus: 1 accepted (H1 major, a dragged region survives a tuning with fewer strings), 1 minor deferred
+2026-12-31T14:12:26+01:00 - fix/holistic@inherit r1: H1 FIXED, regression check added (fails without the fix), gate PASS (1147 unit, 76 e2e)
