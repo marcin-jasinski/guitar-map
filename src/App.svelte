@@ -799,6 +799,7 @@
 <footer>
   <span>© {new Date().getFullYear()} DevAurora</span>
   <a class="button" href="mailto:hello@devaurora.io">Contact us!</a>
+  <a class="button" href="/privacy">Privacy</a>
 </footer>
 
 <style>

@@ -7,6 +7,7 @@
     { "source": "/arpeggio", "destination": "/arpeggio.html" },
     { "source": "/progression", "destination": "/progression.html" },
     { "source": "/identify-chords", "destination": "/identify-chords.html" },
-    { "source": "/practice", "destination": "/practice.html" }
+    { "source": "/practice", "destination": "/practice.html" },
+    { "source": "/privacy", "destination": "/privacy.html" }
   ]
 }

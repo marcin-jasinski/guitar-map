@@ -28,4 +28,7 @@ same name describe what they do. How does the site tell search engines what it o
   in the tuning last used. A share link beats the address.
 - Offline, the worker answers an address with its own stored file, or else with `index.html`.
 
+`/privacy` is a plain file, `public/privacy.html`, without the app, linked from the footer. It says what the site
+stores and what Vercel sees, so **change it with any new storage, analytics or outside service**.
+
 A page per tuning (`/tunings/dadgad`, …) was left for later.

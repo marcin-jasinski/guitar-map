@@ -71,5 +71,9 @@ test('the sitemap lists every page, and robots.txt names the sitemap', () => {
 
 test('the host maps every address to its file', () => {
   const { rewrites } = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
-  expect(rewrites).toEqual(PAGES.slice(1).map((page) => ({ source: page.path, destination: `/${fileOf(page)}` })));
+  expect(rewrites).toEqual([
+    ...PAGES.slice(1).map((page) => ({ source: page.path, destination: `/${fileOf(page)}` })),
+    // A plain file in public/, without the app.
+    { source: '/privacy', destination: '/privacy.html' },
+  ]);
 });

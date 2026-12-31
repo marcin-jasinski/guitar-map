@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { PAGES, aboutHtml, pageOf } from '../src/lib/pages';
-import { STANDARD, expect, hashOf, openInTab, tab, test } from './fixtures';
+import { STANDARD, expect, hashOf, loadAudio, openInTab, tab, test } from './fixtures';
 
 // The addresses of the tabs (TICKET-046).
 
@@ -79,4 +79,21 @@ test('the text below the app does not widen a phone screen', async ({ app }) => 
     await expect(app.locator('.about')).toBeVisible();
     expect(await app.evaluate(() => document.documentElement.scrollWidth), page.path).toBeLessThanOrEqual(360);
   }
+});
+
+test('the footer leads to the privacy page, and that page back to the app', async ({ app }) => {
+  await app.getByRole('link', { name: 'Privacy' }).click();
+  await expect(app).toHaveURL(/\/privacy$/);
+  await expect(app.getByRole('heading', { level: 1 })).toHaveText('Privacy');
+  await app.getByRole('link', { name: '← Guitar Map' }).click();
+  await expect(app.getByRole('tab', { selected: true })).toBeVisible();
+});
+
+test('the page keeps the promise of the privacy page: no cookies, and nothing from other hosts', async ({ app, context }) => {
+  const hosts = new Set<string>();
+  app.on('request', (r) => hosts.add(new URL(r.url()).hostname));
+  await app.reload();
+  await loadAudio(app);
+  expect([...hosts]).toEqual(['localhost']);
+  expect(await context.cookies()).toEqual([]);
 });
