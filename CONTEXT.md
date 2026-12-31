@@ -22,13 +22,20 @@ interval formula and a tuning definition.
 - **SVG** fretboard rendering — every note is a real, focusable, ARIA-labelled element.
 - **Tone.js** (`Tone.Sampler`) for audio, dynamically imported on first sound so it's not in
   the initial bundle. Recorded guitar samples under `public/samples/guitar-acoustic/` and bass
-  samples under `public/samples/bass-electric/`, pitch-shifted to cover the full range. Each set is
-  downloaded when a tuning of that instrument is first used.
+  samples under `public/samples/bass-electric/`, pitch-shifted to cover the full range. The page asks for
+  a set only when a tuning of that instrument is first used.
+- **Web app manifest** (`public/manifest.webmanifest`, icons in `public/icons/`), which makes the app installable, and a
+  **service worker** (`sw.js`, in production only) for use offline, with no library. The build lists every file in it, and the worker
+  stores them all on the first visit, both sample sets included. A page comes from the network first, and from the stored
+  `index.html` if the network fails, takes over 3 s or answers with a server error; the app's other files come from the
+  cache first. A new version waits until all pages of the old one are closed
+  ([TICKET-044](wayfinder/tickets/044-offline-pwa.md)).
 - **`localStorage`** for persistence — favorites and custom tunings under `guitar-map/v1`, and the
   last active view under `guitar-map/session`. No backend, no accounts; the build output in
   `dist/` is a static bundle deployable anywhere.
-- **Vitest** for tests (`*.test.ts` files next to the modules they cover), and **Playwright**
-  (`e2e/`, Chromium, against the production build) for behaviour that needs a real browser.
+- **Vitest** for tests (`*.test.ts` files next to the modules they cover, in `src/` and `pwa/`), and **Playwright**
+  (`e2e/`, Chromium, against the production build) for behaviour that needs a real browser. Only
+  `e2e/offline.spec.ts` allows service workers; the other specs block them.
 
 ## Module map
 
@@ -54,6 +61,8 @@ interval formula and a tuning definition.
 | `src/lib/ChordNames.svelte` | The chord matches of the Identify tab, under the neck: the best one large, the others as "also", each opening in the Chord tab; or what is missing for a name. On paper only the best name stays. |
 | `src/lib/TuningPicker.svelte` | Preset + custom tuning selection, grouped as Guitar, Bass and Yours, the custom tuning builder, the "Capo" select and the "Left-handed neck" checkbox, here because every tab shows this component. Every change of the strings keeps the capo, through `withCapo` in `theory.ts`. |
 | `src/lib/Favorites.svelte` | Save/load/rename/delete favorites panel, and "Copy link", which copies a share link to the current view. Its Export and Import buttons save and merge a backup file. |
+| `pwa/precache.ts` | The pure part of the plugin in `vite.config.ts` that emits `sw.js`: `precacheList` gives the relative URLs to store, `cacheName` a name that changes with any file or the template, and `serviceWorker` fills both into the template. Runs in Node at build time, never in the app. |
+| `pwa/sw.js` | The template of the service worker: stores the app on install, deletes its old caches and claims the open pages on activation, and answers the page's requests. `src/main.ts` registers the result. |
 
 Data flow is one-directional: `App.svelte` holds the selection state (`content`, `tuning`,
 `display`, `win`) → `view.ts` derives `Dot`s and `Board` cells (pure functions, no Svelte) →

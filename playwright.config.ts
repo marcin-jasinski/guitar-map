@@ -14,6 +14,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1600, height: 1000 },
     trace: 'retain-on-failure',
+    // A page's requests that a worker answers escape page.route; only offline.spec.ts allows one (TICKET-044).
+    serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 1000 } } }],
   webServer: {

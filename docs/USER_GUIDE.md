@@ -263,6 +263,18 @@ bar and lengths are saved with favorites and links; loading a preset keeps the t
 **Stop** cuts a scale, arpeggio or progression at once, including what is still sounding, and so
 does switching tabs or loading a favorite. Notes and chords you click yourself ring on.
 
+## Install and offline use
+
+After one visit online, the app also loads and plays without a network, guitar and bass alike. It first has to
+finish downloading: about 3 MB, in the background, while you use it.
+
+You can install it like any other app, from the browser's own menu: look for "Install app" or "Add to Home Screen".
+The wording varies, and not every browser offers it.
+
+On a very weak signal, or when the server has a problem, the app opens its saved copy: after a few seconds if the page
+does not arrive. That copy can be one version behind. A new version replaces it once it has downloaded and all of the
+app's tabs and windows are closed.
+
 ## Keyboard
 
 - **← / →** — nudge the current position/voicing/octave-root, same as the on-screen arrows. The position

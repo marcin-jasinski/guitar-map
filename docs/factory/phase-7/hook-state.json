@@ -1,0 +1,19 @@
+{
+  "run_id": "phase-7",
+  "owner_session": "84c102a6-d986-4e0f-befd-578856259639",
+  "continuations": 2,
+  "stalled": 0,
+  "agent_calls": 23,
+  "by_agent": {
+    "dark-factory:planner@opus": 1,
+    "dark-factory:solver@sonnet": 5,
+    "dark-factory:judge@opus": 2,
+    "dark-factory:ticket-writer@opus": 1,
+    "dark-factory:implementer@default": 3,
+    "dark-factory:tester@sonnet": 3,
+    "dark-factory:reviewer@opus": 6,
+    "dark-factory:reviewer@sonnet": 1,
+    "dark-factory:scribe@sonnet": 1
+  },
+  "last_mark": "8:ccc9d8f33afe15a391f5daad810f1e9d3a67a653"
+}

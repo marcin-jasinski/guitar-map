@@ -11,6 +11,8 @@ it played back through a sampled guitar or bass tone, and save the whole view as
 [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) for how to use it, and [`CONTEXT.md`](CONTEXT.md)
 for the tech stack, module map, and domain glossary.
 
+The app can be installed from the browser's menu, and after one online visit it loads and plays offline.
+
 Built to [`wayfinder/guitar-map/spec.md`](wayfinder/guitar-map/spec.md); section numbers
 in the code comments refer to it.
 
@@ -47,6 +49,8 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 | `src/lib/ScalesThatFit.svelte` | The list of scales that fit a chord, on the Chord and Arpeggio tabs |
 | `src/lib/ChordNames.svelte` | The chord names that fit the frets, on the Identify tab |
 | `src/App.svelte` | Tabs, sidebar controls and view state |
+| `pwa/precache.ts` | Which files the service worker stores and under which cache name, worked out at build time |
+| `pwa/sw.js` | Template of the service worker that makes the app work offline |
 
 The spelling engine is the one piece of non-trivial pure logic, so its tricky cases
 (F♯ major → E♯, C blues' repeated G, Cdim7's B𝄫) are pinned in `theory.test.ts`.
