@@ -72,7 +72,7 @@ set yourself, in whatever tuning you play, and quizzes you on the notes and inte
   **Natural notes only**.
   **Hear the interval**: a root and then a higher note are played, with nothing on the neck, and you pick the
   interval from 12 buttons, `♭2` to `8`. **Replay** or the `R` key plays the two notes again, as often as you
-  like, also after your answer; press it too if the first question came while the guitar sounds were still
+  like, also after your answer; press it too if the first question came while the sounds were still
   loading. After your answer the neck shows both notes. **Fret range** sets where the notes come from, and
   there is no **Natural notes only** here either. Changing the quiz or leaving the tab stops the sound. Settings and score are not saved: they
   start over when you leave the tab. There are no favorites or links here.
@@ -141,6 +141,10 @@ and 7/8-string guitars work the same way.
 
 On a bass with 4 or 5 strings, three octaves do not fit above every root, so the path may then stop early. Four
 strings cannot sound all five notes of a 6/9 chord: the text below the neck names what a shape leaves out.
+
+A bass sounds like a bass: it plays recordings of an electric bass, and a guitar those of an acoustic guitar. The
+tuning decides, custom ones included: it is a bass if its highest open string is below G3. The bass sounds load
+the first time you use such a tuning. Until "Loading bass sounds…" goes away, the notes you play are silent.
 
 **Capo**, under the tuning on every tab, puts a capo on fret 1 to 11, or none. It stays on when you choose
 or edit a tuning. With a capo:
@@ -223,6 +227,9 @@ them, and they are not saved with favorites or links:
 
 A change made while a run repeats, whether to the tempo, **↑↓**, the notes shown, the tuning or the capo, is heard
 from the next lap. If no notes are left to play, playback ends with the lap under way.
+
+A switch between a guitar and a bass tuning, here or in a progression, is also heard from the next lap. That lap is
+silent until the new sounds have loaded; the time and the highlighted chord go on, and the sound joins in.
 
 **Play progression** plays the chords in time, and the highlighted chord follows the sound. A chord
 longer than a bar is strummed again at every bar's length. With **⟳** on, the progression repeats

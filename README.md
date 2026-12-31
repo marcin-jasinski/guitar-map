@@ -7,7 +7,7 @@ per-tuning authoring.
 
 Six tabs — **Scale**, **Chord**, **Arpeggio**, **Progression**, **Identify**, **Practice** — share one fretboard:
 pick a root/key, or on Identify set the frets yourself and get the chord's name, see the shape drawn (with diatonic triad or seventh and multi-chord-overlay highlighting), hear
-it played back through a sampled guitar tone, and save the whole view as a favorite. Practice asks you to name notes and find intervals on the neck, and to name intervals by ear. See
+it played back through a sampled guitar or bass tone, and save the whole view as a favorite. Practice asks you to name notes and find intervals on the neck, and to name intervals by ear. See
 [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) for how to use it, and [`CONTEXT.md`](CONTEXT.md)
 for the tech stack, module map, and domain glossary.
 
@@ -38,7 +38,7 @@ npm run build    # static bundle in dist/ — deploy anywhere, no backend
 | `src/lib/share.ts` | A view as a URL hash and back, for share links |
 | `src/lib/export.ts` | The neck as a standalone SVG or a PNG, and the file download |
 | `src/lib/backup.ts` | Favorites and custom tunings as a backup file, and merging one back in |
-| `src/lib/audio.svelte.ts` | Tone.js sampler playback: single note, strum, and looping scale, arpeggio and progression runs |
+| `src/lib/audio.svelte.ts` | Tone.js sampler playback on guitar or bass samples: single note, strum, and looping scale, arpeggio and progression runs |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render with the position window in place |
 | `src/lib/Progression.svelte` | Progression tab UI |
 | `src/lib/Practice.svelte` | Practice tab UI |

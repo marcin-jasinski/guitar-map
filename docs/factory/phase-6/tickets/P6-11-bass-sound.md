@@ -1,7 +1,7 @@
 ---
 id: P6-11
 title: Play bass tunings with the bass samples, and close TICKET-043
-status: ready
+status: done
 plan_tasks: [6.6]
 decisions: [D03, D04]
 spec: []
@@ -69,15 +69,15 @@ The run goes on. The lap under way ends on the old instrument, and the next lap 
 - AC1, AC7 (without the bass sound), AC8 and AC9 apply; mark the others "n/a (fallback)".
 
 ## Acceptance criteria
-- [ ] AC1 (TICKET-043, in the browser): no bass sample is requested while only guitar tunings are used.
-- [ ] AC2 (TICKET-043, in the browser): the first bass tuning requests each of the six bass samples once; switching to guitar and back requests nothing again. A refresh on a bass tuning requests, after the first gesture, the bass samples and no guitar sample.
-- [ ] AC3 (TICKET-043): with a bass tuning a clicked note, a strum and a run play the bass samples at the right pitch. Until they are ready notes are dropped and "Loading bass sounds…" shows.
-- [ ] AC4 (D03, in the browser): with the bass requests held, a looping progression switched to a bass tuning finishes its lap with sound. In the next lap no sample starts, the highlight still moves, Stop is still offered and there is no page error. After the release strums return, on the grid.
-- [ ] AC5 (D03, in the browser): with both sets loaded, a looping scale changes instrument at the lap boundary, and Stop silences it.
-- [ ] AC6 (D03, in the browser): switching back to guitar while the bass requests are held, the guitar sounds from the next lap.
-- [ ] AC7 (brief, "Done when"): `docs/USER_GUIDE.md` says how basses sound and, under Playback, that a switch between guitar and bass is heard from the next lap, which is silent until the new sounds have loaded. `CONTEXT.md` (tech stack, the `audio.svelte.ts` row) and `README.md` match.
-- [ ] AC8 (brief, "Done when"): every criterion of TICKET-043 is met. `wayfinder/tickets/043-bass-support.md` has its proven boxes ticked but not its manual check, ends with `## Resolution` (what changed, decisions taken, manual checks still open: see Notes) and has `status: closed`. Task 6.6 is ticked in `docs/plan.md`.
-- [ ] AC9: existing tests pass unmodified, `src/lib/audio.test.ts` included; `npm run check`, `npm test` and `npm run test:e2e` all pass.
+- [x] AC1 (TICKET-043, in the browser): no bass sample is requested while only guitar tunings are used.
+- [x] AC2 (TICKET-043, in the browser): the first bass tuning requests each of the six bass samples once; switching to guitar and back requests nothing again. A refresh on a bass tuning requests, after the first gesture, the bass samples and no guitar sample.
+- [x] AC3 (TICKET-043): with a bass tuning a clicked note, a strum and a run play the bass samples at the right pitch. Until they are ready notes are dropped and "Loading bass sounds…" shows.
+- [x] AC4 (D03, in the browser): with the bass requests held, a looping progression switched to a bass tuning finishes its lap with sound. In the next lap no sample starts, the highlight still moves, Stop is still offered and there is no page error. After the release strums return, on the grid.
+- [x] AC5 (D03, in the browser): with both sets loaded, a looping scale changes instrument at the lap boundary, and Stop silences it.
+- [x] AC6 (D03, in the browser): switching back to guitar while the bass requests are held, the guitar sounds from the next lap.
+- [x] AC7 (brief, "Done when"): `docs/USER_GUIDE.md` says how basses sound and, under Playback, that a switch between guitar and bass is heard from the next lap, which is silent until the new sounds have loaded. `CONTEXT.md` (tech stack, the `audio.svelte.ts` row) and `README.md` match.
+- [x] AC8 (brief, "Done when"): every criterion of TICKET-043 is met. `wayfinder/tickets/043-bass-support.md` has its proven boxes ticked but not its manual check, ends with `## Resolution` (what changed, decisions taken, manual checks still open: see Notes) and has `status: closed`. Task 6.6 is ticked in `docs/plan.md`.
+- [x] AC9: existing tests pass unmodified, `src/lib/audio.test.ts` included; `npm run check`, `npm test` and `npm run test:e2e` all pass.
 
 ## Test plan
 - AC1–AC6: Playwright, `e2e/playback.spec.ts`, at most three new tests: one for requests, loading line and pitch (AC1–AC3), one with held bass requests (AC4 and AC6), one for the lap boundary (AC5).
@@ -101,3 +101,14 @@ The run goes on. The lap under way ends on the old instrument, and the next lap 
 - Listen to one note from each bass file, and to a slow 4 s chord high on the top strings of the 6-string bass (D04).
 
 Risks named in the decisions: the first switch to an instrument can leave part of a loop silent, and if its samples fail to load the loop stays silent until Stop or a switch back (D03). On a custom bass with a string above C3 the highest notes stop before 4 s, silently (D04).
+
+- Decided: the loading line takes its word from `instrumentFor(tuning)` in `App.svelte`, because the tuning already says it and `audioStatus` needs no new field.
+- Decided: the browser test finds the pitch of a sample by autocorrelation of its recording (`pitches()` in the fixtures), because rates alone cannot tell one 6 s file from another.
+- Decided: failed samples are not requested again until a refresh, because D03 loads each set once.
+
+**AC → test (tester, round 1; `e2e/playback.spec.ts`)**
+- AC1, AC2, AC3: "the bass samples load with the first bass tuning, once, and play at the right pitch" (ADDED by tester: after the restored bass session, the guitar samples follow a guitar tuning and a clicked note plays them).
+- AC4, AC6: "a progression goes on in silence while the bass samples load, and the guitar comes back without them" (tightened by tester: the guitar is heard by the start of the next lap).
+- AC5: "a scale changes instrument between two laps, its closing note included, and Stop silences it" (ADDED by tester: D03 closing note of an up-and-down run stays on its lap's instrument; test renamed).
+- AC7, AC8: read the diff of `docs/USER_GUIDE.md`, `CONTEXT.md`, `README.md`, `docs/plan.md` and TICKET-043.
+- AC9: the gate; the diff of `e2e/` only adds (`played()` gained `seconds`), `src/lib/audio.test.ts` is unchanged.

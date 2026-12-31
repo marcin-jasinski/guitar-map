@@ -14,4 +14,4 @@ In execution order, one after another. Briefs: `wayfinder/tickets/040-left-hande
 | [P6-08](P6-08-shape-names.md) | Show the shape name with a capo, and close TICKET-041 | P6-07 | S | done |
 | [P6-09](P6-09-bass-tunings.md) | Add bass tunings, a grouped picker and instrumentFor | P6-07 | S | done |
 | [P6-10](P6-10-bass-samples.md) | Check the licence of the bass samples and add them in under 1 MB | — | S | done |
-| [P6-11](P6-11-bass-sound.md) | Play bass tunings with the bass samples, and close TICKET-043 | P6-09, P6-10 | L | ready |
+| [P6-11](P6-11-bass-sound.md) | Play bass tunings with the bass samples, and close TICKET-043 | P6-09, P6-10 | L | done |

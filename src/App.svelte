@@ -6,7 +6,7 @@
   import Progression from './lib/Progression.svelte';
   import ScalesThatFit from './lib/ScalesThatFit.svelte';
   import TuningPicker from './lib/TuningPicker.svelte';
-  import { audioStatus, playNote, playSequence, preloadAudio, stopSequence, strum } from './lib/audio.svelte';
+  import { audioStatus, playNote, playSequence, preloadAudio, setInstrument, stopSequence, strum } from './lib/audio.svelte';
   import {
     CHORD_GROUPS,
     PRESET_TUNINGS,
@@ -16,6 +16,7 @@
     chordSymbol,
     defaultBass,
     diatonicChords,
+    instrumentFor,
     lastFret,
     menuRoot,
     notePc,
@@ -87,6 +88,7 @@
   const initial = link ?? loadSession();
   let linkUnreadable = $state(link === null);
   let tuning = $state<Tuning>(initial?.tuning ?? structuredClone(PRESET_TUNINGS[0]));
+  setInstrument(instrumentFor(initial?.tuning ?? PRESET_TUNINGS[0]));
   let tab = $state<Tab>(initial?.content.kind ?? 'scale');
   let content = $state<Content>(initial?.content ?? structuredClone(DEFAULT_CONTENT.scale));
   // Inactive tabs park their content here; the active tab's lives in `content`. Parked by
@@ -227,12 +229,14 @@
    *  another string count takes it back to its default (TICKET-036), and a capo mutes the strings
    *  set above the new last fret (TICKET-041), parked or not. Another capo also moves the window
    *  onto the neck that is left, whatever tab is open, starts the step over and clears a dragged
-   *  region, which may reach past the last fret. In the same update, not in an effect: a view
+   *  region, which may reach past the last fret. The instrument is told here too: Practice plays
+   *  its next question straight after (TICKET-043). In the same update, not in an effect: a view
    *  that does not fit must never be drawn or saved. */
   function setTuning(next: Tuning) {
     const recount = next.strings.length !== tuning.strings.length;
     const recapo = next.capo !== tuning.capo;
     tuning = next;
+    setInstrument(instrumentFor(next));
     if (recapo) {
       win.startFret = clamp(win.startFret);
       resetStep();
@@ -403,7 +407,7 @@
   <p>Scale, chord and arpeggio shapes in any tuning — computed, never authored.</p>
   <!-- Always laid out: the preload fires on pointerdown, and a line appearing
        mid-click would shift the page and make that click miss its target. -->
-  <p class="loading-note" style:visibility={audioStatus.loading ? 'visible' : 'hidden'}>Loading guitar sounds…</p>
+  <p class="loading-note" style:visibility={audioStatus.loading ? 'visible' : 'hidden'}>Loading {instrumentFor(tuning)} sounds…</p>
 </header>
 
 {#if linkUnreadable}

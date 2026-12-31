@@ -2,7 +2,7 @@
 id: TICKET-043
 title: Proper bass support — tunings and low samples
 label: wayfinder:task
-status: open
+status: closed
 assignee: null
 blocked_by: []
 map: null
@@ -44,14 +44,14 @@ Choosing timbres by hand, slap/fretless sounds, bass-specific voicing rules.
 
 ## Acceptance criteria
 
-- [ ] `midiOf` tests: B0 = 23, E1 = 28
-- [ ] `instrumentFor` returns bass for all four presets and guitar for every existing preset
-- [ ] Scale, chord, arpeggio and progression views work on 4, 5 and 6 bass strings
-- [ ] Preset indices of existing tunings are unchanged
+- [x] `midiOf` tests: B0 = 23, E1 = 28
+- [x] `instrumentFor` returns bass for all four presets and guitar for every existing preset
+- [x] Scale, chord, arpeggio and progression views work on 4, 5 and 6 bass strings
+- [x] Preset indices of existing tunings are unchanged
 
 ### Proven in the browser (`e2e/`)
 
-- [ ] No bass sample is requested while only guitar tunings are used
+- [x] No bass sample is requested while only guitar tunings are used
 
 ## Manual checks
 
@@ -74,9 +74,45 @@ Choosing timbres by hand, slap/fretless sounds, bass-specific voicing rules.
 
 ## Done when
 
-- [ ] Every acceptance criterion above is met and proven by a test or a command
-- [ ] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
-- [ ] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
+- [x] Every acceptance criterion above is met and proven by a test or a command
+- [x] `npm run check`, `npm test` and `npm run test:e2e` (which builds the app) all pass
+- [x] `docs/USER_GUIDE.md` describes any user-visible change; `CONTEXT.md` is updated if a module,
       type or domain term changed
-- [ ] The last change that completes this brief appends `## Resolution` here (what changed,
+- [x] The last change that completes this brief appends `## Resolution` here (what changed,
       decisions taken, manual checks still open) and sets `status: closed`
+
+## Resolution
+
+Basses have their own tunings and their own recorded sound. The licence allowed the samples, so the fallback was not
+needed. Three commits (factory run Phase 6, tickets P6-09 to P6-11).
+
+**What changed**
+
+- **Tunings** `src/lib/theory.ts`: the four bass presets at the end of `PRESET_TUNINGS`, and `instrumentFor(tuning)`.
+  `TuningPicker.svelte` groups the list as Guitar, Bass and Yours.
+- **Samples** `public/samples/bass-electric/`: C♯1, G1, C♯2, G2, C♯3 and G3 with `LICENSE.md`, 967,071 bytes in all.
+- **Sound** `src/lib/audio.svelte.ts`: one sample set per instrument, each loaded once, when a tuning of that instrument
+  is first used and after the first gesture. `setInstrument`, called by `App.svelte` with every tuning, chooses it.
+  `playNote`, `strum` and `playSequence` keep their signatures. The loading line names the instrument.
+
+**Decisions taken**
+
+- D03 (`docs/factory/phase-6/decisions/`): a run goes on when the instrument changes. The lap under way ends on the old
+  one and the next lap takes the new one, silent until its samples are ready. Clicks and the highlight go on meanwhile.
+- D04 (same place): the samples are shortened copies of the source's MP3s, faded at the end and not encoded again. G3 is
+  longer, because it serves every higher note.
+- With a bass tuning only the bass samples load; the guitar's follow when a guitar tuning is chosen.
+- A capo does not change the instrument.
+
+**Known limits**
+
+- If an instrument's samples fail to load, it stays silent until the page is refreshed. The other instrument still plays.
+- On a custom bass with a string above C3 the highest notes stop before 4 s, silently.
+- On 4 or 5 bass strings three octaves do not fit above every root, and four strings cannot sound all of a 6/9 chord.
+
+**Manual checks still open**
+
+- The licence was checked at the source and ships with the samples (the evidence is in the notes of P6-10); a human
+  confirms it.
+- Listen to one note from each bass file, and to a slow 4 s chord high on the top strings of the 6-string bass. Nobody
+  has listened to them yet.

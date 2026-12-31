@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import {
   clicks,
   dot,
@@ -8,6 +9,7 @@ import {
   litAt,
   loadAudio,
   openProgression,
+  pitches,
   played,
   press,
   runOut,
@@ -489,4 +491,177 @@ test('a progression needs loaded samples to start, and "Solo on" stops it', asyn
   await expect(button).toHaveText('▶ Play scale');
   await tab(app, 'progression').click();
   await expect(entries.nth(0)).toHaveClass(/\bon\b/);
+});
+
+const pickTuning = (app: Page, name: string) => app.getByLabel('Tuning preset').selectOption(name);
+/** A bass sample lasts 6 s, or 10.3 s for the highest one. */
+const isBass = ({ seconds }: { seconds: number }) => [6.01, 10.27].some((s) => Math.abs(s - seconds) < 0.02);
+
+/** Holds back the bass samples until the returned function is called. */
+async function holdBass(app: Page) {
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await app.route('**/bass-electric/*.mp3', async (r) => {
+    await held;
+    await r.continue();
+  });
+  return release;
+}
+
+test('the bass samples load with the first bass tuning, once, and play at the right pitch', async ({ app }) => {
+  const samples: string[] = [];
+  app.on('request', (r) => {
+    if (r.url().endsWith('.mp3')) samples.push(r.url().split('/').slice(-2).join('/'));
+  });
+  const BASS = ['Cs1', 'Cs2', 'Cs3', 'G1', 'G2', 'G3'].map((n) => `bass-electric/${n}.mp3`);
+  const release = await holdBass(app);
+  await loadAudio(app);
+  await pickTuning(app, 'Drop D');
+  await pickTuning(app, '7-string standard');
+  expect(samples).toHaveLength(8);
+  expect(samples.filter((s) => s.startsWith('bass'))).toEqual([]);
+
+  await pickTuning(app, 'Bass — standard');
+  const loading = app.getByText('Loading bass sounds…');
+  await expect(loading).toBeVisible();
+  await app.getByRole('button', { name: 'Whole neck' }).click();
+  await dot(app, 'open string 4').click();
+  release();
+  await expect(loading).toBeHidden();
+  expect(await played(app), 'dropped, not queued').toHaveLength(0);
+
+  /** What an action plays: bass samples only, at these pitches. */
+  const plays = async (act: () => Promise<void>, midis: number[]) => {
+    const n = (await played(app)).length;
+    await act();
+    await expect.poll(async () => (await pitches(app, n)).map(Math.round)).toEqual(midis);
+    for (const pitch of await pitches(app, n)) expect(Math.abs(pitch - Math.round(pitch))).toBeLessThan(0.3);
+    expect((await played(app)).slice(n).every(isBass)).toBe(true);
+  };
+  await plays(() => dot(app, 'open string 4').click(), [28]); // E1
+  await plays(() => dot(app, 'open string 3').click(), [33]); // A1
+  await plays(() => dot(app, 'open string 1').click(), [43]); // G2
+  await drag(app, 'open string 4', 'string 4 fret 3'); // E F G
+  await plays(() => app.getByRole('button', { name: '▶ Play scale' }).click(), [28, 29, 31]);
+  await expect(app.getByRole('button', { name: '▶ Play scale' })).toBeVisible();
+  await tab(app, 'chord').click();
+  await app.getByRole('button', { name: 'Whole neck' }).click(); // clears the dragged region
+  await drag(app, 'string 4 fret 3', 'string 2 fret 2'); // G C E
+  await plays(() => app.getByRole('button', { name: 'Play C', exact: true }).click(), [31, 36, 40]);
+
+  await pickTuning(app, 'Standard');
+  await pickTuning(app, 'Bass — 5-string');
+  await expect(loading).toBeHidden();
+  expect(samples.slice(8).sort(), 'each once').toEqual(BASS);
+
+  // Restored on a bass tuning, the session loads the bass alone, and only after a gesture.
+  await expect.poll(() => app.evaluate(() => localStorage.getItem('guitar-map/session'))).toContain('Bass — 5-string');
+  samples.length = 0;
+  await app.reload();
+  await expect(app.getByLabel('Tuning preset')).toHaveValue('Bass — 5-string');
+  expect(samples).toEqual([]);
+  await app.getByRole('heading', { name: 'Guitar Map' }).click();
+  await expect.poll(() => [...samples].sort()).toEqual(BASS);
+  await expect(loading).toBeHidden();
+  await plays(() => dot(app, 'string 3 fret 3').click(), [36]); // C2
+  expect(samples).toHaveLength(6);
+
+  // The guitar's samples follow when a guitar tuning is chosen.
+  await pickTuning(app, 'Standard');
+  await expect.poll(() => samples.filter((s) => s.startsWith('guitar')).length).toBe(8);
+  await expect(app.getByText('Loading guitar sounds…')).toBeHidden();
+  const n = (await played(app)).length;
+  await dot(app, 'string 5 fret 3').click();
+  await expect.poll(async () => (await played(app)).length).toBe(n + 1);
+  expect(isBass((await played(app))[n])).toBe(false);
+});
+
+test('a progression goes on in silence while the bass samples load, and the guitar comes back without them', async ({ app }) => {
+  const release = await holdBass(app);
+  await loadAudio(app);
+  // A strum every 0.75 s, two in a lap.
+  await openProgression(app, [{ ...I, beats: 3 }, { ...V, beats: 3 }]);
+  const button = app.locator('button.grow');
+  const entries = app.locator('.rail .entry');
+  await app.getByRole('button', { name: 'Loop' }).click();
+  await button.click();
+
+  /** Changes to the bass, then goes to the start of the first lap that has it. */
+  const toSilence = async () => {
+    await pickTuning(app, 'Bass — standard');
+    await litAt(entries.nth(0));
+    await litAt(entries.nth(1));
+    await litAt(entries.nth(0));
+    return (await played(app)).length;
+  };
+  await expect.poll(async () => (await strums(app)).length).toBeGreaterThan(0);
+  const silent = await toSilence();
+  expect((await strums(app)).length % 2, 'the lap under way was finished').toBe(0);
+  await litAt(entries.nth(1));
+  await litAt(entries.nth(0));
+  expect(await played(app), 'a whole lap without a sample').toHaveLength(silent);
+  await expect(button).toHaveText('■ Stop');
+
+  await pickTuning(app, 'Standard');
+  await expect(app.getByText('Loading guitar sounds…')).toBeHidden();
+  // Heard by the start of the next lap, not later.
+  await litAt(entries.nth(1));
+  await litAt(entries.nth(0));
+  expect((await played(app)).length).toBeGreaterThan(silent);
+
+  const again = await toSilence();
+  await litAt(entries.nth(1));
+  expect(await played(app)).toHaveLength(again);
+  expect((await played(app)).some(isBass)).toBe(false);
+  release();
+  await expect.poll(async () => (await played(app)).filter(isBass).length).toBeGreaterThan(4);
+  expect((await played(app)).slice(again).every(isBass)).toBe(true);
+
+  const starts = await strums(app);
+  const beats = starts.map((at) => (at - starts[0]) / 0.75);
+  for (const beat of beats) expect(Math.abs(beat - Math.round(beat)), 'on the grid').toBeLessThan(0.02);
+  const guitar = (await played(app)).filter((s) => !isBass(s)).map(({ at }) => at);
+  const back = beats.find((_, i) => i > 0 && starts[i] - starts[i - 1] > 1);
+  expect(Math.round(back!) % 2, 'the guitar comes back at the start of a lap').toBe(0);
+  expect(guitar.some((at) => at > starts[0] + back! * 0.75 - 0.01)).toBe(true);
+});
+
+test('a scale changes instrument between two laps, its closing note included, and Stop silences it', async ({ app }) => {
+  await loadAudio(app);
+  await pickTuning(app, 'Bass — standard');
+  await expect(app.getByText('Loading bass sounds…')).toBeHidden();
+  await pickTuning(app, 'Standard');
+
+  const LAP = 12; // frets 5-9, as in the scale loop above
+  await app.getByLabel('Scale', { exact: true }).selectOption('Major pentatonic');
+  await app.getByRole('button', { name: 'Loop' }).click();
+  await app.getByLabel('BPM').fill('240');
+  await app.getByRole('button', { name: '▶ Play scale' }).click();
+  await expect.poll(async () => (await played(app)).length).toBeGreaterThan(0);
+  await pickTuning(app, 'Bass — standard');
+  await expect.poll(async () => (await played(app)).filter(isBass).length).toBeGreaterThan(4);
+
+  const notes = await played(app);
+  const change = notes.findIndex(isBass);
+  expect(change).toBeGreaterThan(0);
+  expect(change % LAP, 'whole laps on the guitar').toBe(0);
+  expect(notes.slice(change).every(isBass)).toBe(true);
+  inTime(notes, 0.125);
+
+  const { rang, started } = await press(app.getByRole('button', { name: '■ Stop' }));
+  expect(rang).toBeLessThan(CUT);
+  expect(started).toBe(0);
+
+  // One run up and back down on the bass, switched under way: the closing note stays on the bass.
+  await app.getByRole('button', { name: 'Loop' }).click();
+  await app.getByRole('button', { name: 'Up and back down' }).click();
+  const n = (await played(app)).length;
+  await app.getByRole('button', { name: '▶ Play scale' }).click();
+  await expect.poll(async () => (await played(app)).length).toBeGreaterThan(n);
+  await pickTuning(app, 'Standard');
+  await expect(app.getByRole('button', { name: '■ Stop' })).toBeVisible();
+  await expect(app.getByRole('button', { name: '▶ Play scale' })).toBeVisible();
+  const run = (await played(app)).slice(n);
+  expect(run.length % 2, 'up, down and the closing note').toBe(1);
+  expect(run.every(isBass)).toBe(true);
 });

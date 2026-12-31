@@ -21,8 +21,9 @@ interval formula and a tuning definition.
 - **Svelte 5** (runes: `$state`, `$derived`, `$effect`) + **TypeScript**, built with **Vite**.
 - **SVG** fretboard rendering — every note is a real, focusable, ARIA-labelled element.
 - **Tone.js** (`Tone.Sampler`) for audio, dynamically imported on first sound so it's not in
-  the initial bundle. Recorded guitar samples under `public/samples/guitar-acoustic/`,
-  pitch-shifted to cover the full range.
+  the initial bundle. Recorded guitar samples under `public/samples/guitar-acoustic/` and bass
+  samples under `public/samples/bass-electric/`, pitch-shifted to cover the full range. Each set is
+  downloaded when a tuning of that instrument is first used.
 - **`localStorage`** for persistence — favorites and custom tunings under `guitar-map/v1`, and the
   last active view under `guitar-map/session`. No backend, no accounts; the build output in
   `dist/` is a static bundle deployable anywhere.
@@ -44,7 +45,7 @@ interval formula and a tuning definition.
 | `src/lib/share.ts` | A view as a link: `encodeView` turns a `Snapshot` into a URL hash, `decodeView` reads one back through `parseSnapshot`, and `takeLink` reads the address bar's hash and removes it. |
 | `src/lib/export.ts` | The neck as a file: `standaloneSvg` copies the drawn neck with its styles inline and a title above it, `fitTitle` shrinks or cuts a long title, `svgBlob` and `pngBlob` make the files (the PNG at 2×), `fileSlug` makes the file name, and `downloadBlob` saves any blob. |
 | `src/lib/backup.ts` | The backup file: `backupText` and `backupFileName` write it, `parseBackup` reads an untrusted one, `mergeBackup` adds it to the saved favorites and custom tunings, and `importReport` words the result. |
-| `src/lib/audio.svelte.ts` | Sampler playback: single note, strum (chord), a scale or arpeggio run lap by lap, and a progression lap by lap as `planLap` times it, with a synthesised metronome click, reporting each chord as its strum falls due so the highlight follows, also when the chords are switched off. Each lap is asked for as it begins, so a change is heard from the next lap. One run plays at a time, through its own output, so Stop cuts what playback started, while notes and chords the player clicks ring on. Pure scheduling functions are unit-tested against a stubbed sampler. |
+| `src/lib/audio.svelte.ts` | Sampler playback: single note, strum (chord), a scale or arpeggio run lap by lap, and a progression lap by lap as `planLap` times it, with a synthesised metronome click, reporting each chord as its strum falls due so the highlight follows, also when the chords are switched off. Each lap is asked for as it begins, so a change is heard from the next lap. `setInstrument`, called by `App.svelte` with every tuning, chooses the guitar or the bass samples and loads each set once, after the first gesture; a run keeps one instrument for a whole lap, and its notes are dropped until that instrument's samples are ready. One run plays at a time, through its own output, so Stop cuts what playback started, while notes and chords the player clicks ring on. Pure scheduling functions are unit-tested against a stubbed sampler. |
 | `src/App.svelte` | Tab state, per-tab content stash, sidebar controls (the Identify tab's too), the tempo and loop of scale and arpeggio playback, wires `view.ts` output into `Fretboard.svelte`. |
 | `src/lib/Fretboard.svelte` | Whole-neck SVG render: note dots, fret window, drag-to-select, and the SVG, PNG and Print buttons. `lefty` mirrors the neck: nut on the right, frets running left, strings in the same order. With a capo it draws a labelled bar at fret 0, the sounding names of the open strings and the inlays at their physical frets, and ends at `lastFret(tuning)`: the drawing gets shorter, and a fret stays as wide. A neck wider than its column is scrolled to the nut when it is first drawn and when `lefty` or the length changes. With the optional `onPickCell`, a click on the neck only reports its string and fret, and dragging is off. Each component's own `@media print` rules hide what does not go on paper; `app.css` sets the page and its light colours. |
 | `src/lib/Progression.svelte` | The progression tab's own UI (separate from the sidebar-driven scale/chord/arpeggio tabs), with the tempo, beats-per-bar and chord-length controls and the Loop, Click, Count-in and Chords switches. |
@@ -100,7 +101,7 @@ Data flow is one-directional: `App.svelte` holds the selection state (`content`,
   ([TICKET-041](wayfinder/tickets/041-capo.md)).
 - **Instrument** (`instrumentFor(tuning)`) — `'bass'` if the highest open string, by pitch, is below G3, else
   `'guitar'`. It follows from the tuning alone, custom ones included, and is never stored; a capo does not change it.
-  It groups the presets in the tuning list; shapes are found the same way for both
+  It groups the presets in the tuning list and chooses the samples; shapes are found the same way for both
   ([TICKET-043](wayfinder/tickets/043-bass-support.md)).
 - **Shape name** — what the player holds with a capo: `G shape` for an A major chord with capo 2. Its root is
   `shapeRoot`, the sounding root minus the capo, spelled as tunings are. Chords and arpeggios get the full chord symbol,

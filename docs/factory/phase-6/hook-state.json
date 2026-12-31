@@ -3,17 +3,17 @@
   "owner_session": "b06c1863-18c9-4f6c-b78c-f40e90a1cf4a",
   "continuations": 0,
   "stalled": 0,
-  "agent_calls": 72,
+  "agent_calls": 77,
   "by_agent": {
     "dark-factory:replanner@opus": 1,
     "dark-factory:planner@opus": 1,
     "dark-factory:solver@sonnet": 12,
     "dark-factory:judge@opus": 6,
     "dark-factory:ticket-writer@opus": 1,
-    "dark-factory:implementer@default": 10,
-    "dark-factory:tester@sonnet": 11,
-    "dark-factory:reviewer@opus": 21,
-    "dark-factory:reviewer@sonnet": 8,
+    "dark-factory:implementer@default": 11,
+    "dark-factory:tester@sonnet": 12,
+    "dark-factory:reviewer@opus": 23,
+    "dark-factory:reviewer@sonnet": 9,
     "dark-factory:fixer@default": 1
   },
   "last_mark": null
